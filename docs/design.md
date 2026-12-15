@@ -108,6 +108,60 @@ RQ5 and hypotheses, written before fitting:
 The main risk is unchanged: the classes may be unidentifiable or meaningless. Mixture
 components that are not stable across random starts will not be interpreted.
 
+### 3.4 Lookahead: the choice model as a position evaluator (M9, specified 2026-12-16 before fitting)
+
+Motivation. The demo bot sampled from the 2200 model loses to a 1200 player. The model
+has no lookahead: every feature describes the move itself, so the gap between ratings
+that comes from calculation cannot be represented. Bolting on a search that scores lines
+by material alone would mix two targets. Instead the model is rewritten so that it *is* an
+evaluator, and lookahead becomes a parameter of one model fitted to one target.
+
+Features are split into two kinds (`src/ecp/lookahead.py`):
+
+- ψ(s, a), **move habits**: piece moved, capture, check, recapture, (under)promotion,
+  castles, forfeits castling, early queen, retreat, advance, centre pawn.
+- φ(t), **position features** of any position t, from the root mover's perspective:
+  material, the side to move's best SEE capture (`swing`), the other side's threat,
+  mate-in-1 for the side to move, checkmate, and own-minus-opponent centre control,
+  mobility, king shield, king-zone attacks, pawn structure, passed pawns, development, rook
+  files, king centralisation (split by endgame material), and simplification when ahead.
+
+With V_b(t) = v_b · φ(t), per rating band b:
+
+    d0:   Q(s, a) = r_b·ψ(s, a) + V_b(s_a)
+    d1:   Q(s, a) = r_b·ψ(s, a) + softmin_τ_b { V_b(s_{a a'}) : all legal replies a' }
+    mix:  P(a | s) = π_b P_d0(a | s) + (1 − π_b) P_d1(a | s)     (shared r_b, v_b)
+    P(a | s) = softmax_a Q(s, a)
+
+softmin_τ(x) = −τ log mean exp(−x/τ). τ → 0 is an opponent who finds the reply that is
+worst for us; τ → ∞ is a random opponent. Replies are full width, so there is no pruning
+by a fitted model. d0 is the v1 model in a new parametrisation; `mix` asks how often a
+player of each rating behaves as if they looked one reply ahead, with the *same* evaluator.
+
+This is the approach of van Opheusden et al. (2023) for four-in-a-row (feature-based
+heuristic value plus fitted search, planning depth rising with expertise), adapted to
+chess, a softmax choice rule, and rating bands.
+
+Data: positions sampled from v1 (stratified, 4,000 per band from train, 1,000 per band
+from validation; about 960 reply positions each), `scripts/build_lookahead.py`. Weights are
+per band only (no phase split) to keep the parameter count low; king centralisation is
+split by the material of the evaluated position instead.
+
+Hypotheses, written before fitting:
+
+- **S1 (sanity).** d0 is within 0.02 nats of a v1 per-band conditional logit fitted to the
+  same subsample. If it is much worse, the position-feature rewrite has lost information.
+- **H7.** d1 improves validation NLL over d0 (90% game-bootstrap interval above 0).
+- **H8.** The gain from lookahead grows with rating: the d1 − d0 gain, and the depth-1
+  share 1 − π_b in `mix`, increase from the 1000 band to the 2200 band.
+- **H9 (exploratory).** With lookahead, static tactical shortcuts (`swing`, `threat`,
+  `mate_threat`) lose weight relative to `material`, because the reply is played out
+  instead of estimated. Their meaning changes with the side to move, so this is
+  descriptive only.
+
+Playing strength by rating × depth (the "how much is one move of lookahead worth" grid)
+needs a game-playing harness and is a separate milestone (M10).
+
 ## 4. Features (initial set)
 
 All features are computed with python-chess, with no search beyond 1-ply checks. The
@@ -219,6 +273,8 @@ mobility) make individual weights less stable, so RQ4 measures stability explici
 | M6 | Report | Short research-style write-up with final test-set numbers |
 | M7 | Stretch: latent styles | Mixture logits fitted, style persistence tested (RQ5). Done |
 | M8 | Demo | Interactive browser demo running the real feature code. Done |
+| M9 | Lookahead | Position-evaluator reformulation; depth-0 vs depth-1 vs mix fitted by rating (§3.4). Done |
+| M10 | Playing strength | Bots by rating × lookahead play games; Elo and blunder rates vs humans |
 
 ## 8. Repository layout
 

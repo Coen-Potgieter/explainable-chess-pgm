@@ -130,3 +130,13 @@ is between faithfulness (true to the model) and plausibility (convincing to a hu
   explanations to compare against.
 - [ ] **Lichess puzzle database (database.lichess.org).** Puzzles tagged with tactical themes.
   Human labels for the tactical features.
+
+## Added for M9 (lookahead)
+
+- van Opheusden, B. et al. (2023). Expertise increases planning depth in human gameplay.
+  *Nature* 618, 1000–1005. Feature-based heuristic value plus fitted best-first search for
+  four-in-a-row; planning depth rises with expertise. The closest precedent for M9.
+- Russek, E., van Opheusden, B. et al. Expertise and resource allocation in planning,
+  using over 12 million online chess games (PMC12553403). **To read**: the closest chess
+  precedent. Check how it measures planning and how our results relate before claiming
+  novelty.

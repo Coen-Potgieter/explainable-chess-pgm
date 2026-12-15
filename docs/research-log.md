@@ -418,3 +418,78 @@ subsample (1,500 train / 1,000 val positions per band). This took 70 min on 8 co
 - Not propagated to the reported models (M2–M6 and the demo still use 34 features). The
   test split has been used, and the gain is small and confined to 0.4% of positions. It is
   the first item for a v2 feature set.
+
+## 2026-12-16: M9 design (lookahead), written before fitting
+
+- Prompt: playing the demo, a 1200 player beat the 2200 bot. The bot samples one move at a
+  time from a model with no lookahead, so it cannot represent the calculation that separates
+  ratings, and small per-move blunder probabilities add up over a game.
+- First idea: score lines by material only. Rejected (the user's objection): it would
+  graft a second, incoherent target onto the choice model.
+- Chosen design (design.md §3.4): split features into move habits ψ and position features
+  φ, so the logit is r·ψ + V(position after the move). Lookahead then evaluates V further
+  down the tree with the same weights, and depth becomes a model parameter fitted by
+  maximum likelihood. Hypotheses S1, H7–H9 are in the design doc.
+- Cost check: full-width depth-1 expansion takes about 0.4 s per position (about 960 reply
+  positions, 0.43 ms each, mostly SEE and mate-in-1 scans). A 28k/7k subsample takes about
+  30 minutes on 8 cores. Fitting on all 225k training positions would need about 26 GB
+  for the reply features, so M9 uses a subsample and compares models on it.
+
+## 2026-12-16: M9 results (validation subsample)
+
+Setup: 28,000 train positions (4,000 per band) with 29.2M reply positions, and 7,000
+validation positions (1,000 per band). Weights per band, L2 = 1e-4. `results/m9/summary.md`.
+
+| Model | Validation NLL | Top-1 |
+| --- | --- | --- |
+| v1 (34 features, per band, same positions) | 2.2344 | 34.6% |
+| d0 (habits + evaluator, no lookahead) | 2.2443 | 35.0% |
+| d1 (one reply, softmin) | 2.2221 | 35.9% |
+| mixscale (control: d0 mixed with a rescaled d0) | 2.2149 | 35.1% |
+| mix (d0 and d1 mixed, shared evaluator) | 2.1712 | 36.2% |
+
+- **S1 passes.** d0 is 0.010 [0.003, 0.017] nats worse than v1. Collapsing `see_gain`,
+  `hangs_value` and `escapes` into material plus `swing` costs a little, within the
+  pre-set 0.02.
+- **H7 supported.** d1 beats d0 by 0.022 [0.008, 0.038].
+- **H8 half supported.** The d1 − d0 gain rises with rating: about zero or negative for
+  1000–1400 (−0.014, +0.007, −0.017) and +0.03 to +0.05 from 1600 up; the slope is
+  +0.012 per band [0.005, 0.020]. The depth-1 *share* in `mix` does not rise: it is flat at
+  0.51–0.60. Stronger players are not "more often" deep. The depth-1 component describes
+  their choices better when it is used.
+- **A control I added after seeing the mix result.** In M7 any two-component mixture
+  gained about 0.1 nats, largely by pairing a sharp and a loose component. So `mix`
+  might gain without lookahead mattering. `mixscale` has the same parameter count, but
+  its second component is d0 with its utilities multiplied by κ_b. It gains 0.029 over
+  d0. Its loose component (κ ≈ 0.13–0.24) shrinks with rating (14% → 3%, except 2200 at
+  9%), reproducing M7's diffuse style. `mix` beats `mixscale` by 0.044 [0.032, 0.056]. That
+  advantage also rises with rating: −0.019 at 1000, +0.08 to +0.09 at 2000–2200. The control
+  was not pre-registered; it is reported as a robustness check.
+- **Where the gain is (exploratory).** In tactical positions, lookahead *hurts* for
+  1000–1599 (d1 − d0 = −0.035 [−0.069, −0.001]) and helps for 1600–2399 (+0.037
+  [−0.001, +0.070]). The largest gain is strong players in middlegames (+0.073). There is
+  none in openings, which fits memorised play. Low-rated players in sharp positions are
+  better described by a model that does not look at the reply.
+- **H9 (descriptive).** `material` gains weight with lookahead (3.34 → 4.13 standardised;
+  4.71 in mix), while `swing` barely moves (3.35 → 3.47). The static capture estimate
+  matters relatively less once the reply is played out, as predicted. The meanings of
+  `swing` differ between depths, so this stays descriptive.
+- The opponent temperature τ is about 0.5 in standardised value units in every band. The
+  model expects a fairly, but not perfectly, accurate reply.
+
+## 2026-12-16: Why the 2200 bot loses to a 1200: blunder rates
+
+- `analyze_m9_blunders.py`: on the 7,000 validation positions with Stockfish scores for
+  every legal move, compare the share of human moves that lose ≥ 300 cp with the
+  probability mass each model puts on such moves (the rate for a bot sampling from it).
+- Humans: 11.0% at 1000 falling steadily to 2.0% at 2200. Every model: 12–17%, nearly
+  flat across ratings. The 2200 bot blunders about seven times as often as a 2200 human.
+  At 2200, d1 cuts the rate from 14.1% to 11.7%; mix is at 10.9–14.7% across bands.
+  One reply of lookahead is not enough.
+- So the models are well calibrated in aggregate (ECE 0.004 for v2), but badly
+  calibrated *by move quality*. They cannot tell which unclear moves lose material
+  two or more moves later, so they spread probability over them. Aggregate calibration
+  hid this. It is the clearest single explanation of the user's game: the bot has a
+  2200's preferences and a 1000's blunder rate.
+- The NLL comparison replicates on this second validation sample: mix is best in every
+  band, and d1 beats d0 at 1600 and above (most at 2200) but not at 1000 or 1400.

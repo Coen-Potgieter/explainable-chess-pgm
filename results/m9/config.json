@@ -1,0 +1,17 @@
+{
+ "l2": 0.0001,
+ "maxiter": 400,
+ "n_boot": 1000,
+ "seed": 0,
+ "bands": 7,
+ "weights": "per band, no phase split",
+ "train_positions": 28000,
+ "val_positions": 7000,
+ "train_leaves": 29219868,
+ "n_iter": {
+  "d0": 134,
+  "d1": 128,
+  "mix": 98,
+  "mixscale": 148
+ }
+}

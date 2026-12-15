@@ -33,6 +33,14 @@ log-likelihood (2.28 vs 2.43 nats) but not on top-1 (33.6% vs 37.0%). Four findi
    loosely guided decisions falls from 20% at 1000 to 6% at 2200, while "careful"
    decisions rise from 36% to 48%. There is no detectable within-game persistence of
    style.
+5. **Looking one reply ahead describes strong players, not weak ones.** Rewritten as a
+   position evaluator plus move habits, the model can evaluate the position after each
+   possible reply with the same weights. On a 28k/7k subsample, this improves validation NLL
+   by 0.022 nats overall. The gain is about zero for 1000–1599 players and 0.03–0.05 for
+   1600–2399. In tactical positions it is *negative* for the weaker group and positive for
+   the stronger one. But a bot sampling from any of our models blunders (loses ≥ 3 pawns)
+   on 12–17% of moves at every rating, while humans range from 11% at 1000 down to 2% at
+   2200. One reply of lookahead closes little of that gap.
 
 Because the model is linear, it produces exact contrastive explanations of rating gaps, e.g.
 *"a 1200 most likely plays Bxc2+; a 2000 prefers Bg6, chiefly because they are more put off
@@ -57,13 +65,19 @@ about human choice, and specifically about how choice changes with skill.
 - **RQ4.** Are the resulting explanations, including rating contrasts, stable and faithful?
 - **RQ5.** Is there structure in choice beyond rating and phase (latent styles), and does it
   persist within a game?
+- **RQ6.** If the model is rewritten as a position evaluator, does letting it look one
+  reply ahead predict human moves better, and more so for stronger players?
 
 Hypotheses were recorded before any results (design doc): H1, tactics dominate outside
 quiet openings; H2, the weight on material and the penalty for hanging pieces rise with
 rating; H3, weaker players prefer checks, captures and forward moves and avoid retreats.
 H4–H6 (latent styles, §4.6) were added before the M7 fits: H4, a per-decision mixture
 improves NLL slightly (0.01–0.03 nats); H5, a player's style persists within a game; H6, the
-styles are interpretable and their mix shifts with rating.
+styles are interpretable and their mix shifts with rating. S1 and H7–H9 (lookahead, §4.7)
+were added before the M9 fits: S1, the evaluator rewrite loses at most 0.02 nats; H7, one
+reply of lookahead improves NLL; H8, the gain and the share of depth-1 decisions grow with
+rating; H9, static capture estimates lose weight relative to material once the reply is
+played out.
 
 ## 2. Model
 
@@ -318,6 +332,77 @@ The mixture is less explainable than the single logit. A mixture's preference be
 moves is not a sum of feature terms, so the demo and the §4.5 explanations still use the
 hierarchical v2 model.
 
+### 4.7 Lookahead (RQ6, S1, H7–H9)
+
+*Validation only; a band-stratified subsample. `results/m9/`.*
+
+**Model.** Features are split into move habits ψ(s, a) (piece moved, capture, check,
+castling, ...) and position features φ(t) of any position, from the root mover's view
+(material, the best capture for the side to move, threats, mate-in-1, and own-minus-opponent
+centre control, mobility, king safety, pawn structure, development). With V_b(t) = v_b·φ(t):
+
+    d0:  Q(s, a) = r_b·ψ(s, a) + V_b(s_a)
+    d1:  Q(s, a) = r_b·ψ(s, a) + softmin_τ_b { V_b(s_{a a'}) : every legal reply a' }
+    mix: P = π_b·P_d0 + (1 − π_b)·P_d1, with the same r_b and v_b at both depths
+
+softmin_τ(x) = −τ log mean exp(−x/τ) interpolates between a best-reply opponent (τ → 0)
+and a random one. Replies are full width (about 1,000 reply positions per position), so
+no fitted model prunes the tree. This follows van Opheusden et al. (2023), who fitted a
+feature-based evaluator plus search to human four-in-a-row play and found planning depth
+rising with expertise. Data: 4,000 train and 1,000 validation positions per band (29.2M
+reply positions), weights per band, L2 = 1e-4.
+
+| Model | Validation NLL | Top-1 |
+| --- | --- | --- |
+| v1 features, per band, same positions | 2.234 | 34.6% |
+| d0 | 2.244 | 35.0% |
+| d1 | 2.222 | 35.9% |
+| control: d0 mixed with a rescaled d0 | 2.215 | 35.1% |
+| mix | 2.171 | 36.2% |
+
+![Lookahead gain by band](../results/m9/lookahead_by_band.png)
+
+- **S1 holds.** The evaluator rewrite costs 0.010 [0.003, 0.017] nats against v1.
+- **H7 is supported.** d1 beats d0 by 0.022 [0.008, 0.038] (90% game bootstrap).
+- **H8 is half supported.** The d1 − d0 gain grows with rating, by +0.012 per band [0.005,
+  0.020]. It is about zero for 1000–1599 and +0.03 to +0.05 above. The share of depth-1
+  decisions in `mix` is flat (0.51–0.60), so stronger players are not deep *more often*.
+  When the depth-1 component is used, it fits them better.
+- **A control.** In §4.6 any two-component mixture gained about 0.1 nats, largely by
+  pairing a sharp and a diffuse component. The control below was added after seeing
+  `mix`, as a robustness check. It mixes d0 with a rescaled copy of itself, with the same
+  parameter count, and gains 0.029; its diffuse share falls with rating (14% → 3%), as in
+  §4.6. `mix` beats the control by 0.044 [0.032, 0.056], and that margin also grows with
+  rating: −0.02 at 1000 and +0.08 to +0.09 at 2000–2200.
+- **Where.** In tactical positions, lookahead hurts for 1000–1599 (−0.035 [−0.069,
+  −0.001]) and helps for 1600–2399 (+0.037 [−0.001, 0.070]). The largest gain is strong
+  players in middlegames (+0.073). There is none in openings.
+- **H9 (descriptive).** With lookahead the `material` weight grows (3.3 → 4.1
+  standardised) while the static `swing` weight barely moves, as predicted.
+
+**Does the bot now play like a human?** No: it still blunders far too often. On the 7,000
+validation positions with Stockfish scores for every legal move (`blunders.md`), we
+compare how often humans play a move that loses ≥ 3 pawns with the probability each model
+puts on such moves:
+
+| Band | Humans | v1 | d0 | d1 | mix |
+| --- | --- | --- | --- | --- | --- |
+| 1000 | 11.0% | 16.5% | 16.7% | 16.0% | 14.7% |
+| 1600 | 5.8% | 13.4% | 13.7% | 12.5% | 11.5% |
+| 2200 | 2.0% | 14.1% | 14.1% | 11.7% | 11.6% |
+
+![Blunder rates](../results/m9/blunders.png)
+
+Human blunder rates fall five-fold with rating; every model's is nearly flat. The models
+are calibrated in aggregate but not by move quality: they cannot tell which unclear moves
+lose material two or more moves later, so they spread probability over them. The NLL
+comparison replicates on this second sample (mix best in every band; d1 > d0 from 1600 up).
+
+**Reading.** The data support "stronger players behave more like one-reply calculators",
+with the same evaluator. But one reply is a small part of what separates a 2200 from a
+1000. A rating-appropriate bot needs deeper or more selective calculation, which full-width
+search cannot afford (about 0.4 s per position at depth 1 and about 30× that at depth 2).
+
 ## 5. Model criticism: v1 → v2
 
 The first hierarchy (v1) pooled only across bands. At 250 positions per band, it lost
@@ -352,6 +437,10 @@ with wide posteriors. We report all variants.
 - **Latent styles.** Most mixture fits stopped at the 300-iteration cap, so the NLLs are
   slight underestimates. K was not pushed beyond 8. Style persistence was tested with only
   about five non-consecutive moves per player-game. Class labels are interpretations.
+- **Lookahead.** M9 uses a 28k/7k subsample (memory for reply features), one reply of
+  full-width lookahead, weights per band only, and no test-split evaluation yet. The
+  `mixscale` control was added after seeing the `mix` result. `swing` and `threat` change
+  meaning with the side to move, so weight comparisons across depths are descriptive.
 - **Known feature bug.** The underpromotion artefact (§4.3) affects 0.4% of positions and
   about 0.004 nats. It is fixed in a side experiment but not in the reported models.
 
@@ -378,6 +467,15 @@ underpromotion bug (§4.3), which no aggregate metric had flagged.
 
 ## 8. Future work
 
+- **Playing strength by rating × depth (M10).** Have bots at each rating play games at
+  depths 0–2, with selective search pruned by the model's own move probabilities. Measure
+  Elo and blunder rate against Stockfish anchors, and ask how much calculation is worth
+  in rating bands of evaluator knowledge.
+- **Selective, human-like search.** Fit a depth that depends on the position (deeper
+  in forcing lines), as van Opheusden et al. do with best-first search.
+- **What wins vs what players value.** Fit the same position features to game *results*
+  by rating, and contrast that "true" value with the preferences revealed by choices.
+
 - A random-coefficients (continuous mixed) logit, motivated by §4.4 and §4.6, with
   explanations that account for the mixture.
 - Denser, consecutive moves per game to test style persistence and plan dynamics (HMM).
@@ -397,4 +495,5 @@ underpromotion bug (§4.3), which no aggregate metric had flagged.
 - Blei, D., Kucukelbir, A. & McAuliffe, J. (2017). Variational inference: a review for statisticians. JASA.
 - Greene, W. & Hensher, D. (2003). A latent class model for discrete choice analysis. Transportation Research B.
 - Blei, D., Ng, A. & Jordan, M. (2003). Latent Dirichlet allocation. JMLR.
+- van Opheusden, B., Kuperwajs, I., Galbiati, G., Bnaya, Z., Li, Y. & Ma, W. J. (2023). Expertise increases planning depth in human gameplay. Nature 618, 1000–1005.
 - Jacovi, A. & Goldberg, Y. (2020). Towards faithfully interpretable NLP systems. ACL.

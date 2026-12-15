@@ -45,6 +45,10 @@ curl -s https://database.lichess.org/standard/lichess_db_standard_rated_2026-11.
 .venv/bin/python scripts/run_m7.py   # latent-style mixtures (grid; fits cached in results/m7/fits)
 .venv/bin/python scripts/analyze_m7.py
 .venv/bin/python scripts/check_underpromotion.py   # feature-bug side experiment
+.venv/bin/python scripts/build_lookahead.py         # M9: reply-level features for a subsample (~85 min)
+.venv/bin/python scripts/build_lookahead.py --engine-val   # same, Stockfish-scored validation positions (~25 min)
+.venv/bin/python scripts/run_m9.py                  # lookahead models d0 / d1 / mix and controls
+.venv/bin/python scripts/analyze_m9_blunders.py     # blunder rates, humans vs models
 
 # 5. Final test-split evaluations (run once, after choices are frozen on validation).
 .venv/bin/python scripts/run_test_eval.py
