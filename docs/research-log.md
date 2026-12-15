@@ -317,3 +317,104 @@ subsample (1,500 train / 1,000 val positions per band). This took 70 min on 8 co
   1200-vs-2000 contrasts whose top driver is credible is 0.991 (k = 1), 0.982 (k = 1.22)
   and 0.943 (k = 2.17). The contrast claims are robust to the known SVI under-dispersion.
 - Report updated (limitations section, explanation table).
+
+## 2026-12-15: M7 design (latent styles), written before fitting
+
+- The original stretch goal was latent *plans* with HMM dynamics over consecutive moves.
+  Our positions are about 5 sampled plies per player per game, not consecutive, so an HMM
+  is not identifiable from this data. Replaced by latent *styles*: a class redrawn every
+  decision (per-decision mixture) or held fixed for one player through one game
+  (per-group mixture). Hypotheses H4–H6 and the control (shuffled groups) are written in
+  `docs/design.md` §3.3 before any fit.
+- Direct L-BFGS on the marginal likelihood instead of EM: one jitted objective, a
+  synthetic recovery test (`tests/test_models.py::test_group_mixture_recovers_styles_and_persistence`)
+  checks that it recovers two planted styles and that leave-one-out conditioning helps
+  when styles persist.
+
+## 2026-12-15: M8 demo, and a feature flaw it exposed
+
+- Static site in `web/`: Pyodide runs `src/ecp/features.py`, `explain.py` and a new thin
+  `web_api.py` in a Web Worker. There is no JavaScript re-implementation of the model, so the
+  demo cannot drift from the research code. The model bundle holds 100 posterior draws of the v2
+  W (0.29 MB). Two modes: *Explore* (likely moves per rating, the 1200-vs-2000 contrast,
+  per-move "why") and *Play the model* (a bot that samples moves as a chosen rating
+  would, plus coach feedback on each of your moves).
+- `explain.rating_contrast` was refactored into `pair_contrast(a, c)` so the coach can
+  explain "why a 2000 prefers X over the move you played", not only over the weak band's
+  top move. Behaviour of `rating_contrast` is unchanged (tests pass).
+- Contrast terms now carry an `identified` flag (from `results/m3/identified_cells.npy`)
+  so the demo can say when a weight is set mostly by the prior.
+- **Flaw found by playing with the demo: underpromotion.** `promotes` is 1 only for
+  promotion to a queen. Because promotions are rare, the standardised feature is large
+  (std 0.012), and its slightly negative weight (it is collinear with `see_gain`, which
+  already counts the promoted piece) pushes the model *away* from queening relative to
+  underpromotion. On validation: 117 positions (0.4%) have a promotion available. The
+  model's top move is an underpromotion in 44 of them, and humans underpromoted once. When
+  the human queened, the model still put 16% on underpromotions. The aggregate NLL effect
+  is about 0.001 nats, so no reported result changes, but the bot in the demo will
+  sometimes underpromote. Fix for the next feature version: an `underpromotes`
+  indicator (see M7/M8 follow-up below for a quick test).
+- Example gallery: validation positions only (never test), where 1200 and 2000 disagree,
+  both are fairly decisive (p ≥ 0.3), and the top driver is credible *and* identified.
+  The first build without the identified filter picked the underpromotion position above,
+  which is how the flaw was found.
+
+## 2026-12-15: M7 results (validation)
+
+- `run_m7.py`: grid over kind {hybrid, styles} × level {decision, group} × K {2, 3, 4}
+  × 2 seeds, then hybrid per-decision K {6, 8}. L-BFGS, L2 = 1e-4, maxiter 300 (most fits
+  stopped at the cap, so these are slight underestimates of what each K can do). About 3
+  minutes per fit on the full train split (6.98M move rows).
+- **H4: supported, and much larger than predicted.** Per-decision mixtures beat TPx (2.190):
+  K = 2: 2.130, K = 3: 2.104–2.109, K = 4: 2.089, K = 6: 2.072–2.076, K = 8: 2.065. I
+  predicted 0.01–0.03 nats, and K = 4 gives 0.10. There's no plateau by K = 8, which
+  suggests continuous heterogeneity (a random-coefficients logit) more than a few discrete
+  types. Seeds agree to within 0.005 nats.
+- **Rating as a mix of shared styles.** The styles-only mixture (weights shared by all
+  bands; rating only changes π) is as good as the hybrid (K = 4: 2.091 vs 2.089). For
+  comparison, giving each band its own weights without a mixture gains only 0.007 nats over
+  a single rating-blind model (TPx 2.190 vs 2.197).
+- **Interpretation (styles-only K = 4).** Matched-class weight correlation across seeds is 0.90.
+  - Class 0, "careful": the strongest weights on material and hanging pieces (SEE +5.0,
+    hanging −4.4), restricts the opponent's mobility. Most accurate on its own (top-1 0.36).
+  - Class 1, "diffuse": small weights everywhere (norm 3.7 vs 9–12), move-distribution
+    entropy 2.47 nats vs 1.6–1.7 for the others (uniform: 3.31). Loosely guided choice.
+  - Class 2, "principled": centre control, rescuing attacked pieces, threats, avoids early
+    queen moves and allowing mate.
+  - Class 3, "active": advances, threats, rescues; avoids captures.
+  - With π free per band (no ordering imposed), the diffuse share falls monotonically from
+    0.20 (1000–1199) to 0.06 (2200–2399), and the careful share rises from 0.36 to 0.48.
+    Stronger players have fewer loose moves and more careful ones, which is a cleaner
+    statement of skill than any single weight.
+  - Responsibilities do not vary with clock time (all positions have ≥ 30 s by
+    construction), phase, or tactical vs quiet. The class is a property of the decision,
+    not an obvious situational variable.
+- **H5: not supported.** There is no useful within-game style persistence.
+  - Per-group models (one class per player-game) fit worse per move (2.13–2.15 vs 2.09).
+  - Conditioning on the player's other moves makes their predictions *worse* than the prior
+    (2.159 vs 2.133). The fixed-style assumption is too strong, so the class posterior is
+    overconfident.
+  - It is still better than conditioning on a random game of the same band, by
+    +0.013 nats [0.007, 0.018].
+  - A mixed-membership layer on the per-decision model (θ_g ~ Dirichlet(α π_b), α fitted on
+    train by leave-one-out) chooses α = 40 against about 4 other moves per game, so it is
+    effectively "no persistence". The validation gain is 0.0001 [−0.0004, 0.0002].
+  - Caveat: about 5 sampled moves per player-game is a weak signal. The conclusion is
+    "none detectable at this sampling", not "none".
+- **H6: partly supported.** Interpretable classes (with the caveat that the labels are
+  mine) and a clear monotone shift of the mix with rating. They are not the
+  "materialist vs positional" split I guessed, and the most rating-sensitive class is a
+  diffuse "loose move" mode.
+- Per-decision LOO numbers in `grid.csv` (2.3–2.5) are not meaningful. Multiplying
+  per-decision likelihoods as if the class were shared is exactly the misspecification
+  shown above. They are kept in the table for completeness.
+
+## 2026-12-15: Underpromotion fix tested (validation)
+
+- `check_underpromotion.py`: TPx refitted with an extra `underpromotes` indicator,
+  derived from the move string. Validation NLL 2.1896 → 2.1861 overall. On the 117
+  promotion positions: 2.534 → 1.878. The model's top move is an underpromotion in 43 → 0
+  of 117 positions.
+- Not propagated to the reported models (M2–M6 and the demo still use 34 features). The
+  test split has been used, and the gain is small and confined to 0.4% of positions. It is
+  the first item for a v2 feature set.

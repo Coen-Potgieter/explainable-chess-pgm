@@ -42,6 +42,27 @@ curl -s https://database.lichess.org/standard/lichess_db_standard_rated_2026-11.
 .venv/bin/python scripts/run_m3.py   # hierarchical Bayesian model
 .venv/bin/python scripts/run_m4.py   # principles vs tactics, engine baseline
 .venv/bin/python scripts/run_m5.py   # explanation analysis
+.venv/bin/python scripts/run_m7.py   # latent-style mixtures (grid; fits cached in results/m7/fits)
+.venv/bin/python scripts/analyze_m7.py
+.venv/bin/python scripts/check_underpromotion.py   # feature-bug side experiment
+
+# 5. Final test-split evaluations (run once, after choices are frozen on validation).
+.venv/bin/python scripts/run_test_eval.py
+.venv/bin/python scripts/run_test_m7.py
 ```
+
+## Demo
+
+![Demo: what a 1200 and a 2000 would play, and why](docs/img/demo.png)
+
+`web/` is a static site that runs the research code in the browser (Pyodide). Build the
+model bundle and serve it locally:
+
+```bash
+.venv/bin/python scripts/build_web.py
+cd web && python3 -m http.server 8765   # open http://localhost:8765
+```
+
+See `web/README.md` for details and GitHub Pages deployment.
 
 Data goes in `data/` (git-ignored). Small result tables and figures go in `results/`.

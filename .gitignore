@@ -9,3 +9,7 @@ __pycache__/
 results/**/*.npz
 results/**/*.pkl
 results/**/*.npy
+
+# Demo: Python sources are copied from src/ecp at build/deploy time
+web/py/
+web/model/

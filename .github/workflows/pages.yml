@@ -1,0 +1,33 @@
+# Publishes the browser demo (web/) to GitHub Pages.
+# One-time setup: repository Settings -> Pages -> Source: "GitHub Actions".
+# The model bundle (web/model/) is produced by scripts/build_web.py and committed;
+# the Python sources the demo runs are copied from src/ecp here so they never drift.
+name: Deploy demo
+# Manual for now: the model bundle in web/model/ is git-ignored until we decide to commit it.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy research code into the site
+        run: |
+          mkdir -p web/py/ecp
+          cp src/ecp/__init__.py src/ecp/features.py src/ecp/explain.py src/ecp/web_api.py web/py/ecp/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v4

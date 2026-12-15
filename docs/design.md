@@ -65,12 +65,48 @@ principle's weight changes with rating (small τ means flat).
 Inference: NumPyro. MAP or SVI on the full data, and NUTS on a subsample to check posterior
 calibration. Rating-contrast explanations come from posterior draws of w_b - w_b'.
 
-### 3.3 Stretch goal: latent plans
+### 3.3 Stretch goal: latent styles (M7, specified 2026-12-15 before fitting)
 
-A latent class z ∈ {1..K} switches the weight vector (a latent-class logit), optionally with
-Markov dynamics across one player's consecutive moves (an HMM over plans). Fitted with EM. It
-is only pursued once the core is complete. The main risk is that the classes are
-unidentifiable or meaningless.
+The original idea was latent *plans* with Markov dynamics over a player's consecutive moves.
+Our positions are sampled (about 5 per player per game, not consecutive), so an HMM over
+moves is not identifiable from this data. What the data can support is a latent class that
+is either redrawn at every decision or held fixed for one player through one game.
+
+A latent class z ∈ {1..K} selects the weight vector:
+
+    P(a | s, b, p) = Σ_k π_{b,k} · softmax_a( w_{k,p} · φ(s, a) )
+
+- **Per-decision mixture.** z is redrawn for every move. This is a discrete mixed logit. It
+  relaxes IIA and tests whether the M3 posterior-predictive gain (a mixture over weight
+  draws beat the plug-in) reflects real heterogeneity.
+- **Per-player-game mixture ("style").** One z for all of a player's sampled moves in a game:
+  P(a_1..a_T) = Σ_k π_{b,k} Π_t p_k(a_t). Within-game persistence is what makes this a style
+  rather than noise.
+- Two parametrisations:
+  - **Styles-only:** w_{k,p} shared by all bands; rating enters only through the mixing
+    weights π_b. This asks whether rating differences can be described as different mixes
+    of a few shared styles.
+  - **Hybrid:** w_{k,b,p} = w_{b,p} + δ_{k,p}. Band-specific base weights plus shared style
+    offsets. This is the strict extension of TPx.
+- Fitted by direct maximisation of the marginal likelihood (L-BFGS on JAX gradients, L2 =
+  1e-4, several random starts), not EM. Same optimum, simpler code. K is chosen on
+  validation.
+
+RQ5 and hypotheses, written before fitting:
+
+- **RQ5.** Is there structure in human move choice beyond rating and phase, and does it
+  persist within a game?
+- **H4.** A per-decision mixture (K ≥ 2) improves validation NLL over TPx, by a small
+  margin (about 0.01–0.03 nats). This is consistent with the M3 posterior-predictive result.
+- **H5 (style persistence).** For a per-player-game model, conditioning on the player's
+  *other* sampled moves in the same game improves prediction of a held-out move. The
+  control conditions on moves from a random other game in the same band, and should give
+  no gain. If the real gain is about zero, there is no detectable within-game style.
+- **H6.** The styles are interpretable, for example "materialist/tactical" vs "positional",
+  and the mixing weights shift with rating.
+
+The main risk is unchanged: the classes may be unidentifiable or meaningless. Mixture
+components that are not stable across random starts will not be interpreted.
 
 ## 4. Features (initial set)
 
@@ -181,7 +217,8 @@ mobility) make individual weights less stable, so RQ4 measures stability explici
 | M4 | Principles vs tactics, engine baseline | Ablation tables by phase/band; B2 evaluated |
 | M5 | Explanations | Explanation generator, rating contrasts, stability and deletion tests |
 | M6 | Report | Short research-style write-up with final test-set numbers |
-| M7 | Stretch: latent plans | Latent-class logit fitted and analysed |
+| M7 | Stretch: latent styles | Mixture logits fitted, style persistence tested (RQ5). Done |
+| M8 | Demo | Interactive browser demo running the real feature code. Done |
 
 ## 8. Repository layout
 

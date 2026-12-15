@@ -40,5 +40,7 @@ across rating bands. Stretch goal: latent plans.
 - Setup: `python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt` (and `brew install stockfish`)
 - Tests: `.venv/bin/pytest`
 - Pipeline and experiments: see README "Pipeline". Each `scripts/run_mN.py` writes `results/mN/summary.md`.
-- Final test-split evaluation: `.venv/bin/python scripts/run_test_eval.py` (run only when model choices are frozen).
+- Final test-split evaluation: `.venv/bin/python scripts/run_test_eval.py` and `scripts/run_test_m7.py` (run only when model choices are frozen).
+- Demo: `.venv/bin/python scripts/build_web.py`, then serve `web/` (see `web/README.md`). The demo runs
+  `src/ecp/{features,explain,web_api}.py` in Pyodide, so keep those free of non-numpy dependencies.
 - Long jobs (collection, features, Stockfish, M3) take 15–70 min. Run them in the background and log to `data/*.log`.

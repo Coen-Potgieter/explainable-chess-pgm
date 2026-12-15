@@ -132,6 +132,17 @@ def rating_contrast(view: PositionView, W_draws: np.ndarray, band_weak: int, ban
     a, c = int(ps.argmax()), int(pw.argmax())
     if a == c:
         return None
+    return pair_contrast(view, W_draws, band_weak, band_strong, a, c, top)
+
+
+def pair_contrast(view: PositionView, W_draws: np.ndarray, band_weak: int, band_strong: int, a: int, c: int,
+                  top: int = 4) -> Contrast:
+    """Decompose why the strong band prefers move index a over move index c more than the
+    weak band does: sum_f (w_strong - w_weak)[f] * (x_a - x_c)[f], with posterior intervals."""
+    p = view.phase_idx
+    W_mean = W_draws.mean(axis=0)
+    pw = move_probs(W_mean[band_weak, p], view.X)
+    ps = move_probs(W_mean[band_strong, p], view.X)
     dx = view.X[a] - view.X[c]  # (F,)
     dW = W_draws[:, band_strong, p] - W_draws[:, band_weak, p]  # (S, F)
     contrib = dW * dx  # (S, F)

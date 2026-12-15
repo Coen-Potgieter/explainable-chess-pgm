@@ -12,7 +12,7 @@ weights vary across seven rating bands (1000–2399) under a hierarchical Bayesi
 random-walk prior. On 280,000 positions from Lichess rapid games, it predicts the played move
 with test top-1 accuracy of 36.0% and top-3 of 63.9% (Maia reports about 50% top-1 on its own
 data), and it is well calibrated (ECE 0.004). It beats an engine-softmax baseline on
-log-likelihood (2.28 vs 2.43 nats) but not on top-1 (33.6% vs 37.0%). Three findings stand out.
+log-likelihood (2.28 vs 2.43 nats) but not on top-1 (33.6% vs 37.0%). Four findings stand out.
 
 1. **Principles matter mainly in quiet openings.** Principle features account for about
    70% of the model's unique explanatory gain in quiet opening positions, but only 2% in
@@ -26,12 +26,23 @@ log-likelihood (2.28 vs 2.43 nats) but not on top-1 (33.6% vs 37.0%). Three find
    reliably beats no-pooling MLE when data per band is scarce. At 250 and 1,000 positions
    per band, its *posterior predictive* beats the tuned MLE on all 10 subsamples, while
    its plug-in posterior mean loses on one. That gap is not explained by calibration.
+4. **Skill is a mix of decision styles.** A mixture of conditional logits, with styles
+   shared across ratings and only the mix varying by rating, improves test NLL by 0.10
+   nats over the per-band model (K = 4; top-1 38.4%). With K = 8 it reaches 38.8%, above
+   the engine baseline. Without any ordering imposed, the share of "diffuse",
+   loosely guided decisions falls from 20% at 1000 to 6% at 2200, while "careful"
+   decisions rise from 36% to 48%. There is no detectable within-game persistence of
+   style.
 
 Because the model is linear, it produces exact contrastive explanations of rating gaps, e.g.
 *"a 1200 most likely plays Bxc2+; a 2000 prefers Bg6, chiefly because they are more put off
 by checks and by losing material."* These are stable across posterior draws (96%) and
 refits (94%). Building them taught us that a faithful model does not guarantee faithful
 *sentences*: our first renderer stated about half its explanations backwards.
+
+An interactive demo (§7) runs the same Python feature and explanation code in the browser:
+pick a rating and a comparison rating, and see what each would play and why. You can also
+play against the model sampling moves at a chosen rating.
 
 ## 1. Motivation and research questions
 
@@ -44,10 +55,15 @@ about human choice, and specifically about how choice changes with skill.
 - **RQ2.** How do feature weights change with rating, and which changes are credible?
 - **RQ3.** Where (phase, quiet vs tactical positions) do principles matter beyond tactics?
 - **RQ4.** Are the resulting explanations, including rating contrasts, stable and faithful?
+- **RQ5.** Is there structure in choice beyond rating and phase (latent styles), and does it
+  persist within a game?
 
 Hypotheses were recorded before any results (design doc): H1, tactics dominate outside
 quiet openings; H2, the weight on material and the penalty for hanging pieces rise with
 rating; H3, weaker players prefer checks, captures and forward moves and avoid retreats.
+H4–H6 (latent styles, §4.6) were added before the M7 fits: H4, a per-decision mixture
+improves NLL slightly (0.01–0.03 nats); H5, a player's style persists within a game; H6, the
+styles are interpretable and their mix shifts with rating.
 
 ## 2. Model
 
@@ -89,7 +105,8 @@ evaluation and 1-ply mate checks.
   the mover had less than 30 s or only one legal move. That gives 280,000 positions with
   31 legal moves on average.
 - **Splits.** By game: 80/10/10. Every model choice was made on validation. The test split
-  was used once, for §4's final numbers.
+  was used once for the M2–M6 numbers, and once more for the two M7 models frozen on
+  validation (§4.6).
 - **Engine.** Stockfish 19 at depth 10 with MultiPV over all legal moves, on a stratified
   subsample (1,500 train / 1,000 val / 1,000 test positions per band).
 
@@ -171,6 +188,11 @@ feature varies in fewer than 30 positions are omitted.*
   - `king_exposure` is positive in openings and endgames (moves that let enemy pieces bear
     on one's own king are preferred). It probably proxies for active, central play.
   - `promotes` is slightly negative, because its value is already counted in SEE gain.
+    Because it marks only queen promotions, this makes the model prefer *under*promotion:
+    on validation its top move is an underpromotion in 43 of the 117 positions where
+    promotion is possible (humans: 1). This was found by playing with the demo. Adding an
+    `underpromotes` indicator fixes it (43 → 0; NLL on those positions 2.53 → 1.88), but it
+    is not propagated to the reported models (§6).
 
 ### 4.4 Partial pooling and the posterior predictive (PGM results)
 
@@ -189,8 +211,8 @@ validation at each size.
   on validation itself recovers only 0.025 of the 0.15-nat gap at 250 per band. The
   predictive is a mixture of logits, effectively a random-coefficients logit that relaxes
   IIA. The effect vanishes when the posterior is narrow (full data: T = 1.00).
-- This suggests an explicit mixture model (latent plans, or a latent-class logit) is a
-  well-motivated next step.
+- This suggested an explicit mixture model, which §4.6 confirms: it is worth 0.10–0.12
+  nats on test.
 
 **Calibration.** On the test split, the hierarchical model's expected calibration error
 over all legal moves is 0.004 (reliability table in `results/test/reliability.csv`). When
@@ -241,6 +263,61 @@ values that it is a capture"). It was caught only by reading examples. The fixed
 states both facts and shows raw feature values, and a regression test guards it.
 Explanation *text* needs its own verification, separate from the model.
 
+### 4.6 Latent styles (RQ5, H4–H6)
+
+The positions are about five sampled plies per player per game, not consecutive moves, so
+the planned HMM over plans is not identifiable. Instead, a latent class z selects the
+weights, P(a | s) = Σ_k π[b, k] softmax(w[k, p] · x). z is either redrawn at each decision
+or fixed for one player through one game. In the *styles-only* variant, the weights are
+shared by all bands and rating enters only through the mix π[b]. In the *hybrid*
+variant, band × phase base weights get shared style offsets. Fits are direct L-BFGS on the
+marginal likelihood, on train. K, level and variant were chosen on validation, and the two
+frozen models were scored once on test.
+
+| Test split | NLL | Gain vs TPx [90% CI] | Top-1 | Top-3 |
+| --- | --- | --- | --- | --- |
+| TPx (per band × phase, no mixture) | 2.188 | — | 0.357 | 0.638 |
+| Styles-only per-decision mixture, K = 4 | 2.092 | 0.096 [0.091, 0.101] | 0.384 | 0.653 |
+| Hybrid per-decision mixture, K = 8 | **2.065** | 0.124 [0.119, 0.129] | **0.388** | **0.658** |
+
+- **H4 holds, at five times the predicted size.** On validation, NLL falls steadily with K
+  (2.130, 2.104, 2.089, 2.074, 2.065 for K = 2, 3, 4, 6, 8) with no plateau. This points to
+  continuous heterogeneity in how sharply and on what players decide, which a
+  random-coefficients logit would model directly. It is the same phenomenon that made the
+  posterior predictive beat the plug-in in §4.4.
+- **Rating as a mix of shared styles.** Styles-only matches the hybrid (K = 4: 2.091 vs
+  2.089 on validation). Band-specific weights *without* a mixture are worth only 0.007
+  nats over a rating-blind model. Most of what separates ratings can be stated as how often
+  each shared style is used.
+
+![Style mix by rating](../results/m7/mix_by_rating_decision.png)
+
+- **The styles (K = 4, styles-only; labels are ours).** Matched classes correlate at 0.90
+  across random starts.
+  - *Careful*: the largest material weights (SEE +5.0, hanging −4.4) and restricting the
+    opponent's mobility. The most accurate class alone (top-1 0.36).
+  - *Diffuse*: small weights everywhere. Its move distribution has 2.47 nats of entropy,
+    vs 1.6–1.7 for the others and 3.31 for uniform.
+  - *Principled*: centre control, rescuing attacked pieces, threats, no early queen.
+  - *Active*: advancing, threats, avoiding captures.
+- **How the mix changes with rating.** π is free per band, yet the diffuse share falls
+  monotonically (0.20 → 0.06) and the careful share rises (0.36 → 0.48). Class membership
+  does not vary with clock time, phase, or tactical vs quiet position.
+- **H5 is not supported.** A class fixed per player-game fits worse (validation 2.13–2.15
+  vs 2.09 per decision). Conditioning on the player's other moves in the game makes the
+  prediction worse than the prior (2.159 vs 2.133), although less so than conditioning on a
+  random game (persistence +0.013 [0.007, 0.018] nats). A mixed-membership layer
+  (θ_game ~ Dirichlet(α π_b), α fitted on train) picks α = 40 against about 4 other moves,
+  effectively no persistence: gain 0.0001 [−0.0004, 0.0002]. With five sampled moves per
+  player-game, the honest conclusion is that within-game style is not detectable here.
+- **H6 is partly supported.** The classes are interpretable and the mix shifts cleanly with
+  rating. But the split is not the "materialist vs positional" one we guessed, and the
+  most skill-sensitive class is a diffuse mode.
+
+The mixture is less explainable than the single logit. A mixture's preference between two
+moves is not a sum of feature terms, so the demo and the §4.5 explanations still use the
+hierarchical v2 model.
+
 ## 5. Model criticism: v1 → v2
 
 The first hierarchy (v1) pooled only across bands. At 250 positions per band, it lost
@@ -270,16 +347,44 @@ with wide posteriors. We report all variants.
   narrow by roughly that factor.
 - **Plausibility.** Explanations were checked for faithfulness and stability, and by
   reading examples, but not with a human study.
-- **Ceiling.** At about 36% top-1, the model is far from Maia's ~50%. Its value is
-  interpretability, not accuracy.
+- **Ceiling.** At about 36% top-1 (39% for the mixture), the model is far from Maia's ~50%.
+  Its value is interpretability, not accuracy.
+- **Latent styles.** Most mixture fits stopped at the 300-iteration cap, so the NLLs are
+  slight underestimates. K was not pushed beyond 8. Style persistence was tested with only
+  about five non-consecutive moves per player-game. Class labels are interpretations.
+- **Known feature bug.** The underpromotion artefact (§4.3) affects 0.4% of positions and
+  about 0.004 nats. It is fixed in a side experiment but not in the reported models.
 
-## 7. Future work
+## 7. Interactive demo
 
-- An explicit mixed or latent-class logit (latent plans), motivated by §4.4.
-- A move-history (Markov) structure over plans within a game.
+`web/` is a static site that runs `src/ecp/features.py`, `explain.py` and a thin
+`web_api.py` in the browser with Pyodide, using 100 posterior draws of the v2 weights
+(0.29 MB). There is no JavaScript port of the model, so the demo computes exactly the
+features and explanations reported here.
+
+- **Explore.** For any position (board, FEN, or a gallery of validation positions where
+  1200 and 2000 disagree for a credible reason), it shows the likely moves at two chosen
+  ratings, each move's probability across all ratings, and the rating contrast. Every term
+  shows its 90% interval and is flagged when it is not credible or when its weight is set
+  mostly by the prior. Clicking a move explains why the comparison rating ranks it above
+  or below its top choice.
+- **Play the model.** A bot samples moves as a chosen rating would: it draws weights from
+  the posterior, then a move from the softmax, so it blunders like the model does. After
+  each of your moves, the coach compares it with what the comparison rating would play,
+  and says why.
+
+Building the demo was also a test of the model. Its first gallery pick exposed the
+underpromotion bug (§4.3), which no aggregate metric had flagged.
+
+## 8. Future work
+
+- A random-coefficients (continuous mixed) logit, motivated by §4.4 and §4.6, with
+  explanations that account for the mixture.
+- Denser, consecutive moves per game to test style persistence and plan dynamics (HMM).
+- A v2 feature set: an underpromotion indicator, SEE-aware promotion, and a less ad-hoc
+  king-safety measure.
 - Maia-2 run on the same test split for a like-for-like ceiling.
 - A small human evaluation of rating-contrast explanations with club players.
-- Feature cleanup: SEE-aware promotion, a less ad-hoc king-safety measure.
 
 ## References
 
@@ -290,4 +395,6 @@ with wide posteriors. We report all variants.
 - Regan, K. & Haworth, G. (2011). Intrinsic chess ratings. AAAI.
 - Gelman, A. et al. (2013). *Bayesian Data Analysis*, 3rd ed.
 - Blei, D., Kucukelbir, A. & McAuliffe, J. (2017). Variational inference: a review for statisticians. JASA.
+- Greene, W. & Hensher, D. (2003). A latent class model for discrete choice analysis. Transportation Research B.
+- Blei, D., Ng, A. & Jordan, M. (2003). Latent Dirichlet allocation. JMLR.
 - Jacovi, A. & Goldberg, Y. (2020). Towards faithfully interpretable NLP systems. ACL.
