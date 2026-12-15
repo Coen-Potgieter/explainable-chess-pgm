@@ -1,0 +1,11 @@
+{
+  "positions": 27760,
+  "contrast_top_move_differs": 4210,
+  "contrast_share": 0.15165706051873198,
+  "contrast_top_driver_credible_share": 0.9907363420427553,
+  "stability_posterior_top_feature_agreement": 0.963564,
+  "stability_subsample_top_feature_agreement": 0.9447200000000001,
+  "stability_subsample_spearman_mean": 0.9993053016055847,
+  "deletion_flip_rate_top": 0.5492,
+  "deletion_flip_rate_random": 0.2188
+}

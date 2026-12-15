@@ -4,3 +4,8 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .DS_Store
+
+# Model artefacts (regenerable by scripts/run_m*.py)
+results/**/*.npz
+results/**/*.pkl
+results/**/*.npy

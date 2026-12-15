@@ -1,0 +1,41 @@
+feature,strong_band_is,phrase,count,share
+hangs_value,more put off by,leaves material hanging,636,0.15106888361045132
+is_check,more put off by,gives check,586,0.13919239904988123
+see_gain,more drawn to,wins material (after exchanges),552,0.1311163895486936
+piece_knight,more put off by,moves a knight,497,0.11805225653206651
+king_pressure,more put off by,attacks the enemy king,293,0.06959619952494062
+rook_open_file,more drawn to,puts a rook on an open file,199,0.04726840855106888
+develops,more drawn to,develops a minor piece,192,0.04560570071258908
+piece_bishop,more put off by,moves a bishop,156,0.03705463182897862
+mobility,more drawn to,increases own mobility,128,0.030403800475059382
+opp_mobility,more put off by,leaves the opponent more moves,118,0.028028503562945367
+is_capture,more put off by,is a capture,93,0.022090261282660333
+center_control,more drawn to,controls the centre,88,0.020902612826603325
+creates_isolated,more put off by,creates isolated pawns,78,0.01852731591448931
+passed_push,more put off by,pushes a passed pawn,75,0.017814726840855107
+creates_doubled,more put off by,creates doubled pawns,71,0.0168646080760095
+king_exposure,more drawn to,lets enemy pieces bear on the king,64,0.015201900237529691
+escapes,more put off by,rescues a piece that was under attack,58,0.013776722090261283
+center_pawn,more put off by,puts a pawn in the centre,54,0.012826603325415678
+allows_mate,more put off by,allows mate in one,48,0.01140142517814727
+simplify_when_ahead,more drawn to,trades pieces when ahead,38,0.009026128266033254
+piece_king,more put off by,moves the king,32,0.007600950118764846
+advance,more put off by,advances a piece,26,0.006175771971496437
+advance,more drawn to,advances a piece,24,0.005700712589073635
+threat_value,more put off by,creates a threat on enemy material,19,0.004513064133016627
+early_queen,more put off by,brings the queen out early,18,0.004275534441805225
+king_pressure,more drawn to,attacks the enemy king,16,0.003800475059382423
+castles,more drawn to,castles,12,0.0028503562945368173
+piece_rook,more put off by,moves a rook,9,0.0021377672209026127
+is_mate,more drawn to,delivers checkmate,8,0.0019002375296912114
+is_recapture,more put off by,recaptures,5,0.0011876484560570072
+forfeits_castling,more drawn to,gives up castling rights,4,0.0009501187648456057
+king_shield,more put off by,keeps the king's pawn shield,3,0.0007125890736342043
+promotes,more put off by,promotes a pawn,2,0.00047505938242280285
+king_exposure,more put off by,lets enemy pieces bear on the king,2,0.00047505938242280285
+simplify_when_ahead,more put off by,trades pieces when ahead,1,0.00023752969121140142
+develops,more put off by,develops a minor piece,1,0.00023752969121140142
+center_pawn,more drawn to,puts a pawn in the centre,1,0.00023752969121140142
+creates_doubled,more drawn to,creates doubled pawns,1,0.00023752969121140142
+creates_isolated,more drawn to,creates isolated pawns,1,0.00023752969121140142
+king_activity,more drawn to,activates the king,1,0.00023752969121140142

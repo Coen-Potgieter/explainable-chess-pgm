@@ -1,0 +1,303 @@
+# Research Log
+
+A dated lab notebook: what was done, what was decided and why, and what was observed,
+including dead ends. Newest entries at the bottom.
+
+## 2026-12-15: M0, design and environment
+
+- Wrote `docs/design.md`: four research questions, hypotheses H1–H3 (recorded before any
+  results), model, features, data, evaluation and milestones.
+- Environment: Python 3.12 venv, python-chess 2.0.0, pandas 3.1, JAX 0.12 / NumPyro 0.22.
+- Constraint: about 13 GB free disk. The full Lichess monthly dump (~30 GB compressed) won't
+  fit, so the pipeline **streams** the head of the dump and stops once the per-band quotas
+  are full. Consequence: the sample comes from the first day(s) of one month. This is noted
+  as a limitation.
+- Decision: phase is an observed variable (computed from material and ply), not latent.
+  Latent structure is reserved for plans (stretch goal).
+- Decision: the hierarchy across rating bands is a Gaussian random walk, not an exchangeable
+  prior, because bands are ordered and neighbouring skill levels should behave alike.
+
+## 2026-12-15: M1, data pipeline (code)
+
+- `collect_games.py` streams `lichess_db_standard_rated_2026-11.pgn.zst` through `zstd -dc`
+  and keeps rated rapid/classical games (Lichess's own `Event` category), with normal or
+  time-forfeit termination, both players in the same 200-point band from 1000 to 2399, at
+  least 20 plies, and clock data. Throughput: about 11.5k games/s scanned.
+- Observation: the 2200–2399 band is rare. About 0.09% of all scanned games qualify, versus
+  15k games for the 1000–1999 bands within the first ~1.3M games. Filling it needs about
+  17M scanned games, so it dominates collection time.
+- Features (`src/ecp/features.py`): 10 tactical and 24 principle features, as in the design
+  doc. Implementation notes:
+  - SEE uses the *legal* capture generator recursively (least valuable attacker first), so
+    pins are handled correctly. Promotions during exchanges are approximate.
+  - Many features are computed as "value after the move" rather than "change". In a
+    conditional logit these are equivalent, because terms constant across a position's legal
+    moves cancel in the softmax.
+  - "Our threats" and "our mobility" are computed after a null move (a pass), which is
+    standard but approximate when the move gives check.
+- Feature extraction costs about 11 ms per position (opening) on one core. Building the
+  move-level table in memory as Python dicts would need >10 GB at full scale, so the
+  builder writes float32 Parquet parts every 2,000 games.
+- Test bugs found while writing feature tests (all in the *tests*, not the features): a
+  pawn on e7 doesn't attack d5; a queen next to its king isn't free; a rook can interpose
+  against a back-rank "mate". Kept as a reminder that hand-built chess test positions need
+  care.
+- Installed Stockfish 19 via Homebrew for the engine baseline. Homebrew also ran its
+  automatic cleanup, which removed some stale `__pycache__` files from the system Python
+  3.14 site-packages. That is harmless and unrelated to this project's venv.
+
+## 2026-12-15: M1, data built
+
+- Collection scanned 17.8M games in 26 min and kept 105,000 (15,000 per band). The games
+  span UTC 2026-11-01 to 2026-11-06. 98% are rapid; 80% are 10+0. Median game length grows
+  with rating, from 55 plies (1000–1199) to 73 (2200–2399). Time forfeits are 9–11%.
+- Features: 4,000 games per band × up to 10 positions gives 280,000 positions and 8.67M
+  legal-move rows (71 MB Parquet). This took 16 min on 8 cores. Splits by game: train
+  225,350 / val 27,760 / test 26,890 positions. Average of 31 legal moves per position. 50%
+  of positions are "tactical" by the design-doc definition.
+- Phase mix: about 40% opening (moves 1–10), 52% middlegame, 8% endgame. Endgames become
+  more common with rating (2.5k → 3.5k positions per band).
+- Bug: pandas 3 `groupby(...).apply` drops the grouping column, which broke per-band
+  sampling. Replaced with `groupby(...).sample(n=...)`.
+
+## 2026-12-15: M2, baselines and flat conditional logit (validation)
+
+| Model | NLL | Top-1 | Top-3 |
+| --- | --- | --- | --- |
+| B0 uniform | 3.311 | 0.050 | 0.144 |
+| B1 material (SEE) | 2.883 | 0.174 | 0.302 |
+| T tactical-only | 2.450 | 0.302 | 0.524 |
+| P principle-only | 2.964 | 0.182 | 0.399 |
+| TP full, per band | 2.235 | 0.344 | 0.623 |
+| TPx full, per band × phase | 2.190 | 0.356 | 0.640 |
+
+- L2 = 1e-4 was best of {1e-4, 1e-3, 1e-2}. That is the edge of the grid, but with
+  ~200k training positions and 34–102 parameters per group, regularisation barely matters.
+- Predictability is nearly flat across rating (top-1 between 0.34 and 0.37 for TPx). This is
+  consistent with Maia's finding that move-matching accuracy for a rating-matched model is
+  similar across levels. Our ceiling is well below Maia's (~0.5 top-1 on their data, not
+  directly comparable).
+- Tactics carry most of the signal overall, but in the **opening** principles do better
+  than tactics on top-3 (0.47 vs 0.38). This is a first sign for H1.
+- Per-band weights of TP (first look at RQ2):
+  - The penalty for leaving material hanging almost doubles from 1000–1199 to 2200–2399
+    (−1.21 → −2.31 per s.d.).
+  - The weight on SEE material gain rises from 2.27 to 3.21, and the penalty for allowing
+    mate in one from −0.10 to −0.46. This supports H2.
+  - The weights on checks, knight moves, captures and king pressure decline with rating,
+    which supports part of H3. Retreat aversion does *not* decline: the strongest band
+    avoids retreats slightly more, contrary to H3.
+  - Possible feature-validity problems: `king_exposure` has a positive weight (moves that
+    let more enemy pieces bear on one's own king are *preferred*), and `promotes` is
+    negative. The second is probably collinearity with `see_gain`, which already includes
+    the promotion gain. The first needs investigation; see M4/M5 notes.
+
+## 2026-12-15: M3, hierarchical model, first run
+
+- SVI (AutoNormal, 800 full-batch Adam steps, initialised at the band × phase MLE): val
+  NLL 2.1870 vs 2.1896 for the independent MLE. A small gain, as expected with ~32k
+  positions per band.
+- Learning curve, first version, 2 seeds: pooling helped at 1,000 and 4,000 positions per
+  band, and was mixed at 250. **Problem found:** the no-pooling baseline's L2 grid at each
+  size was {1e-3, 1e-2, 1e-1}, which omits 1e-4, the best value on the full data. That
+  could unfairly handicap the baseline at larger sizes. Rerunning with
+  {1e-4, 1e-3, 1e-2, 1e-1}, 5 seeds, and sizes {250, 1000, 4000, 16000}. The first-run
+  numbers are not reported.
+- The weight-vs-rating plot shows a clear skill gradient in principle features in the
+  **opening**: centre control 0.69 → 0.95 and development 0.19 → 0.36. Opening checks and
+  king pressure become strongly negative with rating (premature attacks are avoided).
+- Concern: the posterior intervals look very narrow, which is typical of mean-field VI.
+  Added `scripts/check_svi_vs_nuts.py` to compare against NUTS on a reduced problem.
+- Some cells are unidentified: `early_queen` is zero by construction outside the opening, and
+  castling is rare in endgames. The plot now omits cells with fewer than 30 positions where
+  the feature varies across legal moves.
+
+## 2026-12-15: M4, principles vs tactics, and the engine baseline (validation)
+
+**A. Decomposition (RQ3).** principle_value = NLL(T) − NLL(TP), tactical_value =
+NLL(P) − NLL(TP). Each "unique share" is that value divided by TP's gain over uniform.
+
+| Positions | Principles' unique share | Tactics' unique share |
+| --- | --- | --- |
+| opening / quiet | 0.71 | 0.28 |
+| opening / tactical | 0.10 | 0.68 |
+| middlegame / quiet | 0.30 | 0.69 |
+| middlegame / tactical | 0.02 | 0.80 |
+| endgame / quiet | 0.19 | 0.94 |
+| endgame / tactical | −0.01 (n.s.) | 0.86 |
+
+- **H1 is supported, and sharply.** Principles are the main explanatory signal in quiet
+  opening positions, a minority signal in quiet middlegames, and nearly irrelevant once
+  material is en prise. In tactical endgames their contribution is indistinguishable from
+  zero (90% CI −0.04 to 0.02 nats). The shares don't sum to 1, because the two groups
+  overlap: a shared part is explained by either group.
+- The principle share is flat across rating (0.18–0.21 in every band). Rating changes
+  *how* principles are weighted (M3), not *how much* of choice they explain.
+- Caveat: "opening/quiet" mixes genuine principle-driven choice with memorised theory.
+  Principle features like centre pawn moves and development correlate with book moves, so
+  part of this share may be memory that looks like principles. To be tested by excluding
+  plies < 10, or by comparing with an opening-book indicator (future work).
+
+**B. Engine.** Stockfish 19 at depth 10 with MultiPV = all legal moves, on a stratified
+subsample (1,500 train / 1,000 val positions per band). This took 70 min on 8 cores, about
+4× my estimate, because middlegames with many legal moves dominate the cost.
+
+| Model (val engine subsample, n = 7,000) | NLL | Top-1 | Top-3 |
+| --- | --- | --- | --- |
+| B0 uniform | 3.307 | 0.051 | 0.146 |
+| B1 material | 2.880 | 0.176 | 0.305 |
+| B2 engine-softmax (Regan-style) | 2.390 | 0.380 | 0.647 |
+| TP full (refit on same subsample) | 2.248 | 0.340 | 0.616 |
+| E+TP (engine loss as an extra feature) | 2.064 | 0.403 | 0.685 |
+
+- The interpretable model beats the engine-softmax baseline on likelihood (−0.14 nats) but
+  loses on top-1 (−4 points). It is better calibrated about *which alternatives* humans
+  consider, and worse at pinpointing the single best move.
+- Principles and tactics add 0.33 nats on top of the engine (E+TP vs B2). Much of human
+  choice is not explained by how good a move is. This is evidence the feature set captures
+  human-specific tendencies, not just a crude engine.
+- The engine-softmax weight per pawn of loss doubles with rating (0.72 → 1.47): stronger
+  players' choices track engine evaluation more closely. This is a sanity check that the
+  band labels carry the signal we expect.
+- **Follow-up on the memorisation caveat.** Quiet opening positions split by ply: the
+  principle unique share is 0.78 at moves 1–5 (n = 3,813) and 0.63 at moves 6–10
+  (n = 2,947), with tactical shares of 0.21 and 0.37. Principles still dominate at moves
+  6–10, where memorisation is weaker for these rating levels. The opening result is not
+  just a book effect, though early moves probably inflate it. (One-off analysis; numbers
+  from `results/m2/per_pos_val.pkl`.)
+
+## 2026-12-15: M3, model criticism and revision (v1 → v2)
+
+- The corrected learning curve (L2 grid {1e-4, …, 1e-1}, 5 seeds) at **250 positions per
+  band** for v1 gave hierarchical vs MLE validation NLL of 2.420 vs 2.398, 2.371 vs 2.410,
+  **2.642** vs 2.411, 2.360 vs 2.462, and 2.297 vs 2.396. v1 wins on 3 of 5 seeds but has one
+  catastrophic seed. (Run stopped after n = 250 to switch to the combined comparison below;
+  log in `data/m3_lc_v1_partial.log`.)
+- **Diagnosis.** In v1, the first band's weights have an independent wide prior,
+  Normal(0, 3), per phase, and the random walk only pools *across bands*. With 250
+  positions per band, each band's endgame cell has about 15 positions for 34 weights.
+  Nothing shrinks those weights or shares information across phases, so a sparse cell can
+  overfit and the random walk propagates the error to every band.
+- **v2.** The first band's phase weights are partially pooled towards a shared per-feature
+  mean: `w0[p, f] = mu[f] + sigma_ph[f] * z[p, f]`, with `mu ~ N(0, 2)` and
+  `sigma_ph ~ HalfNormal(0.5)`. The random walk over bands is unchanged. Sparse phases now
+  borrow strength from the others, and the model learns per feature how much phases differ.
+  This is the standard fix (a deeper hierarchy). It is chosen *before* seeing v2's results.
+- Rerunning the learning curve with MLE, v1 and v2 on identical subsamples, and refitting
+  the full-data posterior with v2. The v1 full-data posterior is kept as
+  `results/m3/posterior_v1.npz`.
+
+## 2026-12-15: M3, v2 results
+
+- Full data: v2 val NLL 2.1872 (v1 2.1870, MLE 2.1896). The models are indistinguishable at
+  ~32k positions per band, as expected.
+- Learning curve. MLE L2 tuned on validation from {1e-4, …, 1e-1}; 5 seeds per size;
+  identical subsamples for all three models.
+
+| Positions per band | MLE | v1 | v2 | v2 gain (sd) | v2 wins |
+| --- | --- | --- | --- | --- | --- |
+| 250 | 2.415 | 2.418 | **2.342** | 0.073 (0.101) | 4/5 |
+| 1,000 | 2.259 | 2.211 | **2.207** | 0.052 (0.003) | 5/5 |
+| 4,000 | 2.203 | 2.194 | **2.194** | 0.010 (0.001) | 5/5 |
+
+  - Partial pooling gives a reliable gain that shrinks as data grows. This is the expected
+    shape, and it is the main predictive argument for the hierarchical model.
+  - With the corrected grid, the MLE at 4,000 per band is 2.203. The first run's 2.228
+    confirms the original grid handicapped the baseline.
+  - At 250 per band, v2 still loses on one seed (seed 2: 2.496 vs 2.411). Diagnosis: v2
+    inflates `see_gain` and `hangs_value` in sparse cells (for example, 2200+ opening
+    `see_gain` 5.4 vs MLE 1.6). Plug-in predictions then become confidently wrong on a few
+    validation positions, costing up to 177 nats each; the worst 50 positions account for
+    the entire excess. This is near-separation with a too-permissive Normal(0, 2) prior on
+    standardised weights.
+  - Follow-up (`scripts/run_m3_priors.py`): compare prior scale 2 vs 1, scored by the
+    plug-in posterior mean vs the posterior predictive, at 250 and 1,000 per band.
+- The v2 posterior (`results/m3/posterior.npz`) is the one used for M5's explanations.
+
+## 2026-12-15: M3, prior scale, scoring rule, and why the predictive helps
+
+- `run_m3_priors.py`: v2 with prior scale 2 vs 1, scored by plug-in vs posterior
+  predictive (50 draws), on 5 seeds at 250 and 1,000 positions per band.
+
+| Positions per band | MLE (tuned) | v2 plug-in | v2 predictive | Predictive wins | Worst seed vs MLE |
+| --- | --- | --- | --- | --- | --- |
+| 250 | 2.415 | 2.342 | **2.229** | 5/5 | −0.166 |
+| 1,000 | 2.259 | 2.207 | **2.199** | 5/5 | −0.057 |
+
+  - **Prior scale makes no difference** (scale 1 vs 2: ≤ 0.002 nats). The seed-2 failure
+    was not a prior problem.
+  - **The scoring rule makes all the difference.** Under the posterior predictive, the
+    hierarchical model beats the tuned MLE on every seed, and even its worst seed is 0.17
+    nats better. The inflated weights in sparse cells come with wide posteriors, so
+    averaging over draws neutralises them. The plug-in mean throws that information away.
+- `check_predictive_calibration.py`: is it just calibration? An oracle temperature is
+  fitted on validation itself, an upper bound for calibration alone (3 seeds).
+
+| Positions per band | v2 plug-in | Oracle-T plug-in (T) | v2 predictive |
+| --- | --- | --- | --- |
+| 250 | 2.382 | 2.357 (1.23) | **2.231** |
+| 1,000 | 2.208 | 2.207 (1.05) | **2.200** |
+| all (~32k) | 2.1872 | 2.1872 (1.00) | 2.1867 |
+
+  - Calibration explains only a small part of the gap (0.025 of 0.15 nats at 250 per
+    band). The rest comes from the predictive being a **mixture of conditional logits**.
+    This is effectively a random-coefficients (mixed) logit, which relaxes IIA and is more
+    expressive than any single logit (Train, ch. 6). The effect vanishes on the full data,
+    where the posterior is narrow (T = 1.00, predictive ≈ plug-in).
+  - Implication for the report: (a) Bayesian evaluation should use the posterior predictive;
+    (b) the gain from a mixture over weight vectors hints that an explicit mixed or
+    latent-class logit (the latent-plans stretch goal) may beat the single-logit models
+    even with full data. That is now a concrete, motivated hypothesis for M7.
+- Caveat: the MLE's L2 and the v2 initialisation are both tuned on validation. That gives
+  slight validation leakage, applied equally to both sides. Final numbers come from the
+  untouched test split.
+
+## 2026-12-15: M5, explanation analysis, and a wording bug
+
+- First M5 run (1200–1399 vs 2000–2199 contrast, validation split): the most likely move
+  differs between the two bands in 15.2% of positions. The top driver is "credible" (90%
+  interval excludes 0) in 99% of them. Top-feature agreement is 96% across posterior draws
+  and 94% across MLE refits on 63% game subsamples. Deleting the top term flips the
+  predicted move in 55% of positions, vs 22% for a random non-zero term.
+- **Bug found by reading the worked examples.** The renderer collapsed two signs (which move
+  has more of a feature, and which band weights it more) into one verb. That produced
+  sentences such as "the 2000 player prefers O-O because it values that it is a capture".
+  The actual content was "dxe5 is a capture, and the stronger player is less drawn to
+  captures". About half of the rendered lines were misleading. The numbers were right; the
+  words were wrong.
+  - Fix: each term now states both facts ("{move} {feature} more than {other}; a 2000
+    player is more drawn to / more put off by this"). Added a regression test,
+    `tests/test_explain.py`.
+- Second issue: castling sets both `castles` and `piece_king`, so explanations showed
+  "+0.68 castles, −0.50 moves the king" for one idea. When either move is castling, the
+  king-move term is now merged into the castling term.
+- Lesson for the report: being faithful to the model doesn't make an explanation correct as
+  written. The natural-language layer needs its own tests, and the only reason this was
+  caught is that the examples were read by hand.
+- Caveat: the 99% credible share uses mean-field SVI intervals, which are likely too
+  narrow. The NUTS comparison (running) will quantify how much.
+
+## 2026-12-15: M6, final test-split evaluation (run once)
+
+- `scripts/run_test_eval.py`: all models fitted on train, with hyperparameters frozen from
+  validation (L2 = 1e-4; v2 posterior from M3). The test split was not used before this run.
+
+| Model | NLL [90% CI] | Top-1 | Top-3 |
+| --- | --- | --- | --- |
+| B0 uniform | 3.308 | 0.051 | 0.145 |
+| B1 material | 2.885 | 0.175 | 0.303 |
+| T tactical-only | 2.448 | 0.302 | 0.522 |
+| P principle-only | 2.957 | 0.181 | 0.395 |
+| TP full, per band | 2.233 | 0.345 | 0.621 |
+| TPx full, per band × phase | 2.188 [2.174, 2.202] | 0.357 | 0.638 |
+| Hierarchical v2, plug-in | 2.186 [2.171, 2.201] | 0.360 | 0.639 |
+| Hierarchical v2, predictive | 2.186 [2.170, 2.200] | 0.360 | 0.639 |
+
+- Test numbers replicate validation to within 0.005 nats for every model. There is no sign
+  of overfitting to validation through the many model choices made there.
+- Calibration: expected calibration error of the hierarchical plug-in over all legal moves
+  is 0.004.
+- Engine test subsample (n = 7,000): engine-softmax 2.431 / 0.370 top-1; TP 2.280 / 0.336;
+  E+TP 2.109 / 0.394. Same conclusions as on validation.
+- By band (hierarchical): top-1 ranges from 0.347 to 0.370 with no trend. NLL is lowest at
+  2000–2199 (2.140) and highest at 1000–1399 (2.217).

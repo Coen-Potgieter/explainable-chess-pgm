@@ -1,0 +1,13 @@
+chess==2.0.0
+jax==0.12.1
+jaxlib==0.12.1
+matplotlib==3.11.2
+numpy==2.5.5
+numpyro==0.22.0
+pandas==3.1.2
+pyarrow==26.0.1
+pytest==9.2.0
+scipy==1.18.1
+tabulate==0.10.0
+tqdm==4.70.1
+zstandard==0.26.0

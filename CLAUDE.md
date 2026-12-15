@@ -9,7 +9,7 @@ Core model (tentative): a hierarchical Bayesian conditional logit over legal mov
 interpretable principle features plus cheap tactical features, and weights partially pooled
 across rating bands. Stretch goal: latent plans.
 
-- Design and current milestone: `docs/design.md` (not written yet)
+- Design: `docs/design.md`; lab notebook: `docs/research-log.md`; report: `docs/report.md`
 - Reading list: `docs/reading-list.md`
 
 ## Working style
@@ -37,4 +37,8 @@ across rating bands. Stretch goal: latent plans.
 - Experiments must be reproducible: fixed seeds, and configs saved alongside results.
 
 ## Commands
-(Fill in once they exist: setup, tests, feature extraction, training, evaluation.)
+- Setup: `python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt` (and `brew install stockfish`)
+- Tests: `.venv/bin/pytest`
+- Pipeline and experiments: see README "Pipeline". Each `scripts/run_mN.py` writes `results/mN/summary.md`.
+- Final test-split evaluation: `.venv/bin/python scripts/run_test_eval.py` (run only when model choices are frozen).
+- Long jobs (collection, features, Stockfish, M3) take 15–70 min. Run them in the background and log to `data/*.log`.

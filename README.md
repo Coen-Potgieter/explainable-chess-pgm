@@ -1,1 +1,47 @@
 # explainable-chess-pgm
+
+An interpretable, rating-conditioned probabilistic model of human chess move choice.
+
+Each legal move is scored by a weighted sum of named chess principles (development, king
+safety, centre control, ...) and cheap tactical signals (material won, pieces left hanging,
+threats). A softmax over legal moves gives the probability that a player of a given rating
+plays each move. The weights vary across rating bands under a hierarchical Bayesian
+random-walk prior. Because the model is linear in its features, every prediction comes with
+an exact explanation, including contrastive ones such as "a 2000-rated player would prefer
+O-O here, mainly because they weight king safety more and material grabs less".
+
+- Design and research questions: [`docs/design.md`](docs/design.md)
+- Lab notebook: [`docs/research-log.md`](docs/research-log.md)
+- Report: [`docs/report.md`](docs/report.md) (once written)
+- Reading list: [`docs/reading-list.md`](docs/reading-list.md)
+
+## Setup
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+brew install stockfish   # only for the engine baseline (scripts/engine_evals.py)
+.venv/bin/pytest
+```
+
+## Pipeline
+
+```bash
+# 1. Stream the head of a Lichess monthly dump; keep filtered games per rating band.
+curl -s https://database.lichess.org/standard/lichess_db_standard_rated_2026-11.pgn.zst \
+  | zstd -dc | .venv/bin/python scripts/collect_games.py --per-band 15000
+
+# 2. Sample positions and compute features for every legal move.
+.venv/bin/python scripts/build_features.py --games-per-band 4000 --positions-per-game 10
+
+# 3. Stockfish evals for a stratified subsample (engine baseline only).
+.venv/bin/python scripts/engine_evals.py
+
+# 4. Experiments (each writes results/mN/summary.md).
+.venv/bin/python scripts/run_m2.py   # baselines + flat conditional logit
+.venv/bin/python scripts/run_m3.py   # hierarchical Bayesian model
+.venv/bin/python scripts/run_m4.py   # principles vs tactics, engine baseline
+.venv/bin/python scripts/run_m5.py   # explanation analysis
+```
+
+Data goes in `data/` (git-ignored). Small result tables and figures go in `results/`.
