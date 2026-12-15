@@ -37,3 +37,13 @@ The single largest term behind each contrast: the feature, and whether the stron
 | creates_doubled  | more put off by  | creates doubled pawns           |      71 |  0.0169 |
 
 See `examples.md` for worked examples.
+
+## Stress test: credible top drivers under wider posteriors
+
+Posterior deviations inflated by k to correct for mean-field SVI's narrow intervals (SVI/NUTS SD ratio: median 0.82, worst decile 0.46).
+
+| k | Credible top-driver share |
+| --- | --- |
+| 1.00 | 0.991 |
+| 1.22 | 0.982 |
+| 2.17 | 0.943 |

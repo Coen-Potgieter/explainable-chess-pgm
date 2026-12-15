@@ -87,3 +87,10 @@ Mean over 3 seeds. `*_oracle_T` rescales plug-in utilities by the temperature th
 |         1000 |       2.2599 |         2.255  |   1.096 |      2.2082 |        2.207  | 1.0458 |          2.1996 |
 
 Full-data v2 posterior: plug-in 2.1872, oracle-T 2.1872 (T = 0.998), predictive 2.1867.
+
+## Calibration check: mean-field SVI vs NUTS (middlegame, 1000 positions/band)
+
+- NUTS: 2 chains × 400 draws, divergences = 4, max R-hat = 1.024, min ESS = 218
+- Posterior SD ratio SVI/NUTS over all band × feature weights: 10% = 0.46, median = 0.82, 90% = 1.17
+- |SVI mean - NUTS mean| in NUTS SDs: median = 0.30, 90% = 0.78
+- Correlation of tau (SVI vs NUTS) across features: 0.98

@@ -301,3 +301,19 @@ subsample (1,500 train / 1,000 val positions per band). This took 70 min on 8 co
   E+TP 2.109 / 0.394. Same conclusions as on validation.
 - By band (hierarchical): top-1 ranges from 0.347 to 0.370 with no trend. NLL is lowest at
   2000–2199 (2.140) and highest at 1000–1399 (2.217).
+
+## 2026-12-15: Posterior calibration, SVI vs NUTS
+
+- `check_svi_vs_nuts.py`: the same v2-style random-walk model on middlegame positions,
+  1,000 per band (7,000 positions, 230k rows). SVI (3,000 steps) vs NUTS (2 chains × 400
+  warmup + 400 draws, 54 min).
+  - NUTS diagnostics: max R-hat 1.024, min ESS 218, 4 divergences. Acceptable for a
+    calibration check, but not perfect.
+  - SVI/NUTS posterior SD ratio: median 0.82, 10th percentile 0.46, 90th 1.17. The worst
+    are correlated features: `opp_mobility` (0.44), `is_check` (0.52), `advance` (0.61),
+    `mobility` (0.69).
+  - Means agree (median |diff| 0.30 NUTS SDs), and τ correlates at 0.98 across features.
+- `check_contrast_credibility.py`: posterior deviations widened by k. The share of
+  1200-vs-2000 contrasts whose top driver is credible is 0.991 (k = 1), 0.982 (k = 1.22)
+  and 0.943 (k = 2.17). The contrast claims are robust to the known SVI under-dispersion.
+- Report updated (limitations section, explanation table).

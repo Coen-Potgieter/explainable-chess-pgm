@@ -206,7 +206,7 @@ differ in 15% of positions.
 | Top feature stable across posterior draws | 96% |
 | Top feature stable across refits on 63% game subsamples | 94% (mean Spearman of attributions 0.999) |
 | Deletion test: removing the top term flips the predicted move | 55% (random non-zero term: 22%) |
-| Top driver of a contrast "credible" (90% interval excludes 0) | 99% (**overstated**: see SVI vs NUTS) |
+| Top driver of a contrast "credible" (90% interval excludes 0) | 99% with SVI intervals; 98% / 94% with intervals widened to correct for SVI (see §6) |
 
 Most frequent top drivers of rating contrasts, where the stronger player is:
 
@@ -260,9 +260,14 @@ with wide posteriors. We report all variants.
   mobility use a null move, and some features are collinear (`promotes`/`see_gain`,
   `castles`/`piece_king`). Weights are partial effects given the other features, not
   "importance".
-- **Inference.** Mean-field SVI understates posterior uncertainty (NUTS_PLACEHOLDER).
-  Credible-interval claims, including the 99% credible-driver share, should be read as
-  optimistic.
+- **Inference.** Mean-field SVI understates posterior uncertainty. Against NUTS on a
+  reduced problem (middlegame, 1,000 positions per band; R-hat ≤ 1.024, 4 divergences),
+  SVI posterior SDs are 0.82× NUTS's at the median and 0.46× in the worst decile. The
+  worst cases are correlated features such as mobility, checks and advance. Posterior
+  means agree (median gap 0.30 SD), and τ correlates at 0.98. Widening all intervals by
+  1/0.82 or 1/0.46 lowers the credible-driver share of rating contrasts from 99% to 98%
+  or 94%. The qualitative claims survive, but per-weight intervals in the figure are too
+  narrow by roughly that factor.
 - **Plausibility.** Explanations were checked for faithfulness and stability, and by
   reading examples, but not with a human study.
 - **Ceiling.** At about 36% top-1, the model is far from Maia's ~50%. Its value is
