@@ -12,4 +12,4 @@ results/**/*.npy
 
 # Demo: Python sources are copied from src/ecp at build/deploy time
 web/py/
-web/model/
+# web/model/ (0.29 MB of posterior draws) is committed as an exception so the Pages demo works.

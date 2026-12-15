@@ -34,6 +34,7 @@ across rating bands. Stretch goal: latent plans.
 - Python 3.12, dependencies managed with pip (`requirements.txt`) in a virtual environment.
 - Data: pandas, with Parquet for intermediate data.
 - Raw and derived data live in `data/` and are git-ignored. Never commit data or model files.
+  Exception, agreed with the user: the small demo bundle `web/model/` is committed for GitHub Pages.
 - Experiments must be reproducible: fixed seeds, and configs saved alongside results.
 
 ## Commands

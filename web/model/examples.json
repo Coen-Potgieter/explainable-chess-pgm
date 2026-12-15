@@ -1,0 +1,184 @@
+[
+ {
+  "fen": "r1b2rk1/2p1qppn/p1n4p/1p2P3/8/P1N3PP/1P3PBK/R1BQR3 w - - 1 17",
+  "history": [
+   "g2c6"
+  ],
+  "phase": "middlegame",
+  "band": 3,
+  "played": "e7e6",
+  "weak": "Ra7",
+  "strong": "Rb8",
+  "driver": "increases own mobility",
+  "pos_id": "M2euNeWk-33"
+ },
+ {
+  "fen": "3r1r2/1p3pk1/p2p2pp/2p5/P1PRP3/4qPP1/6BP/3Q1RK1 w - - 1 27",
+  "history": [
+   "f1f2"
+  ],
+  "phase": "middlegame",
+  "band": 6,
+  "played": "c5d4",
+  "weak": "cxd4",
+  "strong": "Qxd4",
+  "driver": "creates isolated pawns",
+  "pos_id": "UdJrepqr-53"
+ },
+ {
+  "fen": "1r3rk1/2p2pp1/3p1q1p/4p1n1/1PB5/P1PQN1P1/5PKP/1R6 w - - 7 27",
+  "history": [
+   "e3g4"
+  ],
+  "phase": "middlegame",
+  "band": 3,
+  "played": "f6g6",
+  "weak": "Qf3+",
+  "strong": "Qe7",
+  "driver": "wins material (after exchanges)",
+  "pos_id": "R4YJwoEv-53"
+ },
+ {
+  "fen": "r3r3/pp5p/4b1p1/PkpR4/1n6/1Q5P/2P3PK/q7 w - - 3 28",
+  "history": [
+   "c2c4"
+  ],
+  "phase": "middlegame",
+  "band": 1,
+  "played": "b5c6",
+  "weak": "Kxa5",
+  "strong": "Kc6",
+  "driver": "leaves material hanging",
+  "pos_id": "wH4M7uMr-55"
+ },
+ {
+  "fen": "2k5/pp3pp1/2p1p1p1/8/3P4/1PP2B1K/P4q2/R2R4 b - - 0 29",
+  "history": [
+   "f2f3"
+  ],
+  "phase": "middlegame",
+  "band": 5,
+  "played": "h3h2",
+  "weak": "Kh2",
+  "strong": "Kh4",
+  "driver": "lets enemy pieces bear on the king",
+  "pos_id": "kRvsarhQ-58"
+ },
+ {
+  "fen": "8/1p6/3n4/PP1pkp2/4p3/4P3/4KN2/8 w - - 0 46",
+  "history": [
+   "a5a6"
+  ],
+  "phase": "endgame",
+  "band": 3,
+  "played": "b7a6",
+  "weak": "Nxb5",
+  "strong": "bxa6",
+  "driver": "leaves material hanging",
+  "pos_id": "N7ma4yq3-91"
+ },
+ {
+  "fen": "r1bq1rk1/p3bppp/2n2n2/1pp5/3p1P2/2PP1N2/PPBN2PP/R1BQ1RK1 w - - 0 11",
+  "history": [
+   "c3d4"
+  ],
+  "phase": "middlegame",
+  "band": 5,
+  "played": "c6d4",
+  "weak": "cxd4",
+  "strong": "Nxd4",
+  "driver": "creates isolated pawns",
+  "pos_id": "sNhannxB-21"
+ },
+ {
+  "fen": "r2k1bnr/p1p2Qpp/1p1p4/1B6/4q3/7P/PPP2PP1/RN2K2R w KQ - 0 12",
+  "history": [
+   "e1f1"
+  ],
+  "phase": "middlegame",
+  "band": 2,
+  "played": "g8f6",
+  "weak": "Nh6",
+  "strong": "Nf6",
+  "driver": "allows mate in one",
+  "pos_id": "1h2HrQtc-23"
+ },
+ {
+  "fen": "2b5/pp2kp2/2p2p2/2r5/P4PP1/4PK2/4B3/7R w - - 0 33",
+  "history": [
+   "h1h8"
+  ],
+  "phase": "middlegame",
+  "band": 6,
+  "played": "c8e6",
+  "weak": "Bxg4+",
+  "strong": "Be6",
+  "driver": "gives check",
+  "pos_id": "ANGO494g-65"
+ },
+ {
+  "fen": "8/r7/7k/b3p2P/4P3/5B2/3p1K2/R7 w - - 13 59",
+  "history": [
+   "f2e2"
+  ],
+  "phase": "middlegame",
+  "band": 4,
+  "played": "a7d7",
+  "weak": "d1=Q+",
+  "strong": "d1=R",
+  "driver": "promotes a pawn",
+  "pos_id": "OaYRGEo2-117"
+ },
+ {
+  "fen": "rnbr2k1/pp3pbp/6p1/2p5/2P1PpP1/5N2/PP3PP1/RN2KB1R w KQ - 0 12",
+  "history": [
+   "f1e2"
+  ],
+  "phase": "middlegame",
+  "band": 3,
+  "played": "b8c6",
+  "weak": "Bxb2",
+  "strong": "Bxg4",
+  "driver": "develops a minor piece",
+  "pos_id": "3tLIxneC-23"
+ },
+ {
+  "fen": "rnbqk1nr/ppp2ppp/4p3/4P3/1bBp4/3P4/PPP2PPP/RNBQK1NR w KQkq - 1 5",
+  "history": [
+   "c1d2"
+  ],
+  "phase": "opening",
+  "band": 0,
+  "played": "b4d2",
+  "weak": "Bxd2+",
+  "strong": "Nc6",
+  "driver": "leaves the opponent more moves",
+  "pos_id": "ppkM2wGu-9"
+ },
+ {
+  "fen": "r7/pp1k1ppp/3p4/2bNp3/P1B1P2q/3P3P/RPn2nP1/2B2RK1 b - - 1 16",
+  "history": [
+   "f2e4"
+  ],
+  "phase": "middlegame",
+  "band": 3,
+  "played": "g1h1",
+  "weak": "d4",
+  "strong": "Kh1",
+  "driver": "wins material (after exchanges)",
+  "pos_id": "54bMMTkm-32"
+ },
+ {
+  "fen": "rn1qk2r/ppp2ppp/5nb1/3p4/1b1P3N/2N3P1/PP2PPBP/R1BQK2R b KQkq - 2 8",
+  "history": [
+   "c7c6"
+  ],
+  "phase": "opening",
+  "band": 2,
+  "played": "e1g1",
+  "weak": "Nxg6",
+  "strong": "O-O",
+  "driver": "attacks the enemy king",
+  "pos_id": "kMn8Kodq-16"
+ }
+]

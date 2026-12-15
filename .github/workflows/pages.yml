@@ -3,8 +3,10 @@
 # The model bundle (web/model/) is produced by scripts/build_web.py and committed;
 # the Python sources the demo runs are copied from src/ecp here so they never drift.
 name: Deploy demo
-# Manual for now: the model bundle in web/model/ is git-ignored until we decide to commit it.
 on:
+  push:
+    branches: [main]
+    paths: ["web/**", "src/ecp/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions:
   contents: read
