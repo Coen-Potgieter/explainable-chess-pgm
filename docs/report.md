@@ -12,7 +12,7 @@ weights vary across seven rating bands (1000–2399) under a hierarchical Bayesi
 random-walk prior. On 280,000 positions from Lichess rapid games, it predicts the played move
 with test top-1 accuracy of 36.0% and top-3 of 63.9% (Maia reports about 50% top-1 on its own
 data), and it is well calibrated (ECE 0.004). It beats an engine-softmax baseline on
-log-likelihood (2.28 vs 2.43 nats) but not on top-1 (33.6% vs 37.0%). Four findings stand out.
+log-likelihood (2.28 vs 2.43 nats) but not on top-1 (33.6% vs 37.0%). Six findings stand out.
 
 1. **Principles matter mainly in quiet openings.** Principle features account for about
    70% of the model's unique explanatory gain in quiet opening positions, but only 2% in
@@ -41,6 +41,14 @@ log-likelihood (2.28 vs 2.43 nats) but not on top-1 (33.6% vs 37.0%). Four findi
    the stronger one. But a bot sampling from any of our models blunders (loses ≥ 3 pawns)
    on 12–17% of moves at every rating, while humans range from 11% at 1000 down to 2% at
    2200. One reply of lookahead closes little of that gap.
+6. **Calculation makes the bots play at different strengths.** Adding a depth-k search's
+   verdict ("this move loses N pawns") as a feature, weighted per rating band, improves NLL
+   by 0.19 nats (top-1 40.4%). It brings the bots' blunder and mistake rates close to human
+   ones (2200: 2.8% vs 2.0% blunders, 45 vs 41 cp mean loss). In 1,080 rated games,
+   bots without it play at about 900 Elo whatever rating they imitate. With depth-10
+   calculation they rise from about 1080 (1000 band) to 1560 (2200 band). Calculation and
+   judgement interact: going from depth 1 to 10 is worth about 70 Elo with a 1000's weights
+   and about 330 with a 2200's.
 
 Because the model is linear, it produces exact contrastive explanations of rating gaps, e.g.
 *"a 1200 most likely plays Bxc2+; a 2000 prefers Bg6, chiefly because they are more put off
@@ -67,6 +75,8 @@ about human choice, and specifically about how choice changes with skill.
   persist within a game?
 - **RQ6.** If the model is rewritten as a position evaluator, does letting it look one
   reply ahead predict human moves better, and more so for stronger players?
+- **RQ7.** How strong are the model bots in actual games, and how much do calculation
+  depth and rating-specific judgement each contribute?
 
 Hypotheses were recorded before any results (design doc): H1, tactics dominate outside
 quiet openings; H2, the weight on material and the penalty for hanging pieces rise with
@@ -77,7 +87,11 @@ styles are interpretable and their mix shifts with rating. S1 and H7–H9 (looka
 were added before the M9 fits: S1, the evaluator rewrite loses at most 0.02 nats; H7, one
 reply of lookahead improves NLL; H8, the gain and the share of depth-1 decisions grow with
 rating; H9, static capture estimates lose weight relative to material once the reply is
-played out.
+played out. H10–H13 (calculation and playing strength, §4.8) were added before the M10 fits:
+H10, a depth-k calculation feature improves NLL, more so for larger k; H11, its weight rises
+with rating, more steeply at deeper k; H12, it calibrates the bot's blunder rate to within
+1.5 points of humans in every band; H13, bots with calculation get stronger with band and
+depth, and bots without it do not.
 
 ## 2. Model
 
@@ -403,6 +417,77 @@ with the same evaluator. But one reply is a small part of what separates a 2200 
 1000. A rating-appropriate bot needs deeper or more selective calculation, which full-width
 search cannot afford (about 0.4 s per position at depth 1 and about 30× that at depth 2).
 
+### 4.8 Calculation and playing strength (RQ7, H10–H13)
+
+*Validation and games. `results/m10/`.*
+
+§4.7 left the bots blundering as often at 2200 as at 1000. A diagnosis on the
+Stockfish-scored positions showed why: of the 11.7% of probability the depth-1 model puts
+on moves losing ≥ 3 pawns at 2200, 10.4 points are on losses that neither the move's own
+features nor one reply of lookahead can show. Humans avoid exactly those more as rating
+rises (7.9% → 1.7%). So we add an explicit calculation module. A Stockfish search of
+depth k scores every legal move, and its verdict enters the logit as two named
+features, `loss_k` (pawns lost vs the best move, clipped at 15) and `blunder_k`
+(≥ 3 pawns), with weights per band:
+
+    U(a) = w_b · x(s, a) + c_b · loss_k(s, a) + d_b · blunder_k(s, a)
+
+The principle features keep their meaning. The calculation module is a black box, but its
+role is explicit: one feature, one weight per rating, and a refutation line that can be
+shown. Data: 1,500 train and 1,000 validation Stockfish-scored positions per band.
+Blunders are always judged at depth 10.
+
+| Model | Validation NLL | Top-1 | Gain vs v1 [90%] |
+| --- | --- | --- | --- |
+| v1 (same positions) | 2.249 | 34.2% | – |
+| + depth 1 | 2.094 | 39.0% | 0.155 [0.140, 0.169] |
+| + depth 2 | 2.059 | 39.5% | 0.190 [0.176, 0.205] |
+| + depth 4 | 2.059 | 39.9% | 0.190 [0.173, 0.206] |
+| + depth 10 | 2.054 | 40.4% | 0.195 [0.179, 0.213] |
+
+![Calculation](../results/m10/calculation.png)
+
+- **H10 partly supported.** Calculation helps a lot at every depth, but the gain
+  saturates at depth 2. Depth 10 over depth 2 helps most at 2200 (+0.049 [−0.007, 0.102])
+  and not at 1000–1200. That is suggestive, not significant.
+- **H11 mostly supported.** Aversion per pawn lost roughly triples from 1000 to 2200 at
+  every depth, with a jump between 1400 and 1600. The depth-1 weight levels off above
+  1800, while deeper weights keep rising. Strong players act on what deeper search shows.
+- **H12 mostly supported.** The blunder rate of a bot sampling from the depth-10 model is
+  within 1.5 points of humans in five of seven bands (2200: 2.8% vs 2.0%). At 1000–1200 the
+  bot is now slightly *too careful* (9.1% vs 11.0%). Smaller mistakes match too: at 2200,
+  13.2% of moves lose ≥ 1 pawn (humans 11.2%; v1 36%), with mean loss 45 vs 41 cp.
+
+**Games.** Fifteen bots (v1 and depths 1, 2, 4, 10, at the 1000, 1600 and 2200 bands)
+each played 30 games against Stockfish 19 anchors at UCI_Elo 1320, 1600 and 2000
+(UCI_LimitStrength, 0.1 s per move) and 6 against every other bot. That makes 1,080 games;
+the bots sample their moves. Ratings come from a joint Bradley–Terry fit with the anchors
+fixed. Bot-vs-bot games place the weak bots, which lose almost every game to the
+weakest anchor.
+
+| Bot | 1000 band | 1600 band | 2200 band |
+| --- | --- | --- | --- |
+| v1 | 884 [795, 950] | 1037 [971, 1102] | 898 [818, 964] |
+| + depth 1 | 1007 [945, 1065] | 1118 [1048, 1174] | 1224 [1170, 1284] |
+| + depth 2 | 1047 [985, 1117] | 1294 [1238, 1361] | 1484 [1416, 1560] |
+| + depth 4 | 1118 [1049, 1184] | 1379 [1309, 1437] | 1469 [1407, 1534] |
+| + depth 10 | 1076 [998, 1131] | 1411 [1325, 1505] | 1558 [1491, 1630] |
+
+![Elo](../results/m10/elo.png)
+
+- **H13 supported.** Without calculation, the bots are about equally weak whatever band
+  they imitate (about 900 Elo). This explains why a 1200 player beat the demo's "2200". With
+  calculation, strength rises with band at every depth.
+- **Calculation and judgement interact.** With a 1000's weights, depth 1 → 10 is worth
+  about 70 Elo. With a 2200's weights it is worth about 330. Conversely, at depth 10, moving
+  from 1000 to 2200 weights is worth about 480. A deep search helps only a player who acts
+  on it, which here is a fitted, rating-specific weight.
+- **Still short of the label.** The "2200" bot rates about 1560 on Stockfish's nominal
+  scale, although its per-move quality is close to a 2200 human's. Two explanations
+  remain and we cannot separate them. Lichess rapid ratings sit well above
+  engine-calibrated Elo at these levels, and anchor Elos at 0.1 s per move are nominal.
+  Also, a per-move model treats mistakes as independent, while human errors cluster.
+
 ## 5. Model criticism: v1 → v2
 
 The first hierarchy (v1) pooled only across bands. At 250 positions per band, it lost
@@ -441,6 +526,11 @@ with wide posteriors. We report all variants.
   full-width lookahead, weights per band only, and no test-split evaluation yet. The
   `mixscale` control was added after seeing the `mix` result. `swing` and `threat` change
   meaning with the side to move, so weight comparisons across depths are descriptive.
+- **Calculation and games.** The calculation module is Stockfish, a black box; only its
+  role is interpretable. Stockfish "depth" is nominal (extensions, pruning). Fits use the
+  1,500-per-band scored subsample. Elo is on Stockfish's nominal UCI_Elo scale at 0.1 s per
+  move, not on the Lichess scale. Bots sample from fixed weights (no posterior draws).
+  No test-split evaluation of M9 or M10 yet.
 - **Known feature bug.** The underpromotion artefact (§4.3) affects 0.4% of positions and
   about 0.004 nats. It is fixed in a side experiment but not in the reported models.
 
@@ -467,10 +557,13 @@ underpromotion bug (§4.3), which no aggregate metric had flagged.
 
 ## 8. Future work
 
-- **Playing strength by rating × depth (M10).** Have bots at each rating play games at
-  depths 0–2, with selective search pruned by the model's own move probabilities. Measure
-  Elo and blunder rate against Stockfish anchors, and ask how much calculation is worth
-  in rating bands of evaluator knowledge.
+- **A transparent calculation module.** Replace Stockfish in §4.8 with our own evaluator
+  (§4.7) plus a selective search, and see how much of the strength curve survives.
+- **A demo bot with calculation.** Ship a WebAssembly Stockfish with the demo so the Play
+  mode uses the §4.8 bots, and let the coach show refutation lines. This needs an engine
+  build whose scores match those the weights were fitted on.
+- **Human anchors.** Rate the bots against human players, or Lichess-rated bots, to tie the
+  Elo scale to Lichess ratings.
 - **Selective, human-like search.** Fit a depth that depends on the position (deeper
   in forcing lines), as van Opheusden et al. do with best-first search.
 - **What wins vs what players value.** Fit the same position features to game *results*

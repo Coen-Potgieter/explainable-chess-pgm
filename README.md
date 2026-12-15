@@ -49,6 +49,10 @@ curl -s https://database.lichess.org/standard/lichess_db_standard_rated_2026-11.
 .venv/bin/python scripts/build_lookahead.py --engine-val   # same, Stockfish-scored validation positions (~25 min)
 .venv/bin/python scripts/run_m9.py                  # lookahead models d0 / d1 / mix and controls
 .venv/bin/python scripts/analyze_m9_blunders.py     # blunder rates, humans vs models
+for k in 1 2 4 6; do .venv/bin/python scripts/engine_evals.py --reuse train val --depth $k --out-name evals_d$k.parquet; done
+.venv/bin/python scripts/run_m10.py                 # principles + depth-k calculation features
+.venv/bin/python scripts/play_m10.py play           # 1,080 rated games vs Stockfish anchors (~45 min)
+.venv/bin/python scripts/play_m10.py rate
 
 # 5. Final test-split evaluations (run once, after choices are frozen on validation).
 .venv/bin/python scripts/run_test_eval.py

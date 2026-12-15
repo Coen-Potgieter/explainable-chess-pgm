@@ -162,6 +162,40 @@ Hypotheses, written before fitting:
 Playing strength by rating × depth (the "how much is one move of lookahead worth" grid)
 needs a game-playing harness and is a separate milestone (M10).
 
+### 3.5 Calculation depth and playing strength (M10, specified 2026-12-16 before fitting)
+
+M9 showed that the bot's blunders (moves losing ≥ 3 pawns by Stockfish depth 10) are
+mostly invisible to its own features, even one reply ahead. Humans avoid exactly those
+blunders more as rating rises (7.9% → 1.7% of moves from 1000 to 2200). Rather than
+grow our own search, M10 adds an explicit **calculation module**: a search of depth k
+whose verdict on each move enters the logit as features. The weights are fitted per
+band from human choices.
+
+    U(a) = w_b · x(s, a) + c_b · loss_k(s, a) + d_b · blunder_k(s, a)
+
+- x: the 34 v1 features. loss_k: pawns lost against the best move by Stockfish at depth k
+  (clipped at 15). blunder_k: 1 if loss_k ≥ 3.
+- k ∈ {1, 2, 4, 6, 10}. Stockfish depth is nominal (it extends and prunes), so k orders
+  search effort rather than counting plies exactly.
+- The principles stay interpretable; the module is a named, checkable claim ("this loses
+  a piece; the refutation is ..."). Its weight per band says how strongly players of that
+  rating act on what a depth-k search would show.
+- Data: the Stockfish-scored subsample (1,500 train and 1,000 validation positions per
+  band). Weights per band. Blunders are always judged by depth 10.
+
+Hypotheses, written before fitting:
+
+- **H10.** Every k improves validation NLL over v1; the gain grows with k.
+- **H11.** The calculation weights rise with rating at every k (as M4 found for depth 10).
+  The 2200/1000 ratio is larger at deeper k: the rating gap lies mostly in deeper
+  calculation.
+- **H12.** With depth-10 calculation, the expected blunder rate of a bot sampling from the
+  model is within 1.5 percentage points of the human rate in every band (calibration by
+  move quality). Without it (v1), it is not (M9: 12–17% vs 2–11%).
+- **H13 (games).** Bots play rated games against Stockfish anchors (UCI_LimitStrength).
+  Bots with calculation get stronger with band and with k; v1 bots are about equally
+  strong at every band.
+
 ## 4. Features (initial set)
 
 All features are computed with python-chess, with no search beyond 1-ply checks. The
@@ -274,7 +308,7 @@ mobility) make individual weights less stable, so RQ4 measures stability explici
 | M7 | Stretch: latent styles | Mixture logits fitted, style persistence tested (RQ5). Done |
 | M8 | Demo | Interactive browser demo running the real feature code. Done |
 | M9 | Lookahead | Position-evaluator reformulation; depth-0 vs depth-1 vs mix fitted by rating (§3.4). Done |
-| M10 | Playing strength | Bots by rating × lookahead play games; Elo and blunder rates vs humans |
+| M10 | Calculation and strength | Depth-k calculation features (§3.5); blunder calibration; bots' Elo vs Stockfish anchors. Done |
 
 ## 8. Repository layout
 

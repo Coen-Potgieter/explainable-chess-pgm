@@ -493,3 +493,74 @@ validation positions (1,000 per band). Weights per band, L2 = 1e-4. `results/m9/
   2200's preferences and a 1000's blunder rate.
 - The NLL comparison replicates on this second validation sample: mix is best in every
   band, and d1 beats d0 at 1600 and above (most at 2200) but not at 1000 or 1400.
+
+## 2026-12-16: Blunders are deep; M10 design
+
+- Diagnosis (on the Stockfish-scored validation positions): for each move that loses
+  ≥ 300 cp at depth 10, can our own features see the loss? "After the move" means static
+  material plus swing drops by ≥ 2.5 pawns. "After the reply" means the worst reply does.
+  - At 2200, d1 puts 11.7% on blunders: 1.2% visible after the move, 0.1% after the reply,
+    and 10.4% deeper. The pattern is the same at every band.
+  - Humans' deeper blunders fall from 7.9% (1000) to 1.7% (2200).
+  - About 14 of the roughly 31 legal moves in a position are blunders by this definition.
+  So better weights cannot fix the bot. It needs calculation deeper than one reply.
+- Design (design.md §3.5, H10–H13 written before fitting): add the verdict of a depth-k
+  search (Stockfish depth k: pawns lost vs best, and a ≥ 3 pawn indicator) as features,
+  with weights per band. The MLE score equations match the model's expected blunder rate
+  to the observed one in training, so calibration by move quality is targeted directly.
+  Then measure playing strength in games.
+- The user asked to push. The push was blocked by the permission classifier, consistent
+  with the standing "never push" rule, so commits stay local.
+
+## 2026-12-16: M10 results, calculation features (validation)
+
+Train 10,500 / validation 7,000 Stockfish-scored positions, weights per band
+(`results/m10/summary.md`).
+
+| Model | NLL | Top-1 | Gain vs v1 [90%] |
+| --- | --- | --- | --- |
+| v1 | 2.2488 | 34.2% | – |
+| + depth 1 | 2.0941 | 39.0% | 0.155 [0.140, 0.169] |
+| + depth 2 | 2.0587 | 39.5% | 0.190 [0.176, 0.205] |
+| + depth 4 | 2.0588 | 39.9% | 0.190 [0.173, 0.206] |
+| + depth 6 | 2.0561 | 40.3% | 0.193 [0.176, 0.208] |
+| + depth 10 | 2.0542 | 40.4% | 0.195 [0.179, 0.213] |
+
+- **H10 partly supported.** Every depth helps a lot, but the gain saturates at depth 2.
+- **Depth 10 vs depth 2 by band** (exploratory): about zero or negative for 1000–1200
+  (−0.013, −0.020) and largest at 2200 (+0.049 [−0.007, 0.102]). The trend is suggestive;
+  no single band is significant.
+- **H11 mostly supported.** Aversion per pawn lost rises with rating at every depth, from
+  about 0.4 at 1000 to 0.9–1.3 at 2200, with a jump between 1400 and 1600. The depth-1
+  weight levels off above 1800 (0.79 → 0.89) while depth ≥ 2 keeps rising (to 1.24–1.34).
+  The 2200/1000 ratio is 2.2 at depth 1 and 3.0–3.6 at depth ≥ 2. Strong players act on
+  what a deeper search shows.
+- **H12 mostly supported.** Expected blunder rate of a depth-10 bot vs humans: 2200 2.8%
+  vs 2.0%, 2000 3.2% vs 3.4%, 1600 4.4% vs 5.8%; within 1.5 points in five of seven
+  bands. It fails at 1000 (9.1% vs 11.0%) and 1200 (6.0% vs 7.6%), where the bot is now
+  *too careful*. The feature and the blunder label both come from depth 10, so in-sample
+  matching is by construction. The validation numbers are the real test.
+- Caveat on interpretability. The calculation module is a black-box engine. What stays
+  interpretable is its *role*: a named feature ("loses N pawns against best play"), a
+  per-band weight, and a refutation line that can be shown. The principle features keep
+  their meaning.
+
+## 2026-12-16: M10 results, playing strength (games)
+
+- First pilot: v1 at 2200 lost 4 of 4 to Stockfish UCI_Elo 1320 (its minimum). With
+  anchors only, the weak bots cannot be rated. Changed the design before the main run:
+  every bot also plays every other bot, and ratings come from a joint Bradley–Terry fit
+  with the Stockfish anchors fixed (tested on a synthetic chain).
+- 1,080 games (`results/m10/elo.md`). Elo on the nominal Stockfish scale:
+  - v1: 884 / 1037 / 898 for the 1000 / 1600 / 2200 bands. Flat: the label does not matter.
+  - depth 1: 1007 / 1118 / 1224. Depth 2: 1047 / 1294 / 1484. Depth 4: 1118 / 1379 / 1469.
+    Depth 10: 1076 / 1411 / 1558.
+- **H13 supported.** The interaction is the interesting part: depth 1 → 10 is worth
+  about +70 Elo with 1000 weights and +330 with 2200 weights.
+- Per-move quality of the depth-10 bot is close to human (2200: 13.2% of moves lose ≥ 1
+  pawn vs 11.2%; 45 vs 41 cp mean loss), yet it rates about 1560 nominal. I cannot
+  separate the rating-scale offset (Lichess vs engine-calibrated Elo; 0.1 s anchors) from
+  clustering of human errors that a per-move model ignores. Human anchors would settle it.
+- Decided *not* to put the calculation bots in the browser demo yet. It needs a WASM
+  Stockfish whose scores match Stockfish 19's (the weights were fitted on those), plus GPL
+  attribution. That is a decision for the user.
