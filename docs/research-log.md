@@ -564,3 +564,29 @@ Train 10,500 / validation 7,000 Stockfish-scored positions, weights per band
 - Decided *not* to put the calculation bots in the browser demo yet. It needs a WASM
   Stockfish whose scores match Stockfish 19's (the weights were fitted on those), plus GPL
   attribution. That is a decision for the user.
+
+## 2026-12-19: Feature review, drop-one ablation (validation)
+
+- Prompted by the user's review of the features. TPx (band × phase MLE, L2 = 1e-4) refitted
+  without one feature at a time; the cost is the rise in validation NLL, with a 90% game bootstrap.
+  One-off analysis; the script was not added to the repo.
+
+| Dropped feature | Validation NLL cost |
+| --- | --- |
+| `threat_value` | +0.0294 [0.0268, 0.0322] |
+| `mobility` | +0.0240 [0.0219, 0.0261] |
+| `opp_mobility` | +0.0026 [0.0019, 0.0033] |
+| `king_exposure` | +0.0022 [0.0016, 0.0029] |
+| `king_pressure` | +0.0018 [0.0010, 0.0026] |
+| `simplify_when_ahead` | +0.0018 [0.0011, 0.0025] |
+| `king_activity` | +0.0012 [0.0006, 0.0018] |
+
+- `threat_value` and `mobility` carry real signal. The king-safety features, the material
+  interaction and `king_activity` are each worth about 0.001–0.003 nats.
+- Concern: does `threat_value` reward hanging material to threaten material? Per pawn
+  (middlegame), threat is +0.19 against hanging −0.54 (1000) and −1.18 (2200), so no. Moves
+  that hang ≥ 3 pawns while threatening ≥ 3 get 0.81% of model mass vs 1.24% of human moves:
+  the model plays them *less* often than humans.
+- `king_exposure` is worth only 0.002 nats, yet it is the top driver of 1.5% of rating
+  contrasts, rendered as "more drawn to letting enemy pieces bear on the king". That text
+  misleads, so for a v2 feature set it should be redefined or dropped.
