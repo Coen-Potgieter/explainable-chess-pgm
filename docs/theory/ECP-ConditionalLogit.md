@@ -14,7 +14,7 @@ source: "Project docs (docs/report.md §2, docs/design.md §3.1, src/ecp/clogit.
 ```table-of-contents
 ```
 
-See [[ECP-Notation]].
+See [[ECP-Notation]]. Features are defined in [[ECP-Features]]; NLL and top-1 in [[ECP-Evaluation]].
 
 # Overview
 
@@ -98,12 +98,13 @@ $$\nabla_w \ell = \sum_n \Big( x(s_n, a^*_n) - \mathbb{E}_{a \sim P(\cdot \mid s
 
 - ie. "features of the move humans played" minus "features the model expects them to play"
 - At the optimum the two match on average: if humans leave 0.2 pawns hanging per move, the fitted model also leaves 0.2 on average (moment matching)
-- The project uses L-BFGS on this (with a small L2 penalty) for the MLE fits, and NumPyro for the Bayesian one
+- The project uses L-BFGS on this (with a small L2 penalty, ie. a weak Gaussian prior, see [[ECP-BayesianBasics]]) for the MLE fits, and NumPyro for the Bayesian one (see [[ECP-HierarchicalPrior]])
+- This moment matching is what later calibrates the bots' blunder rate (see [[ECP-Calculation]])
 
 > [!warning] IIA
 > - The conditional logit assumes **independence of irrelevant alternatives**: the odds of $a$ vs $c$ don't depend on what other moves exist
 > - Consequence: adding a near-duplicate of $a$ steals probability from every move proportionally, instead of mostly from $a$ (not in source)
-> - The M7 mixture models and the Bayesian posterior predictive both relax this, which is part of why they predict better
+> - The M7 mixture models (see [[ECP-Mixtures]]) and the Bayesian posterior predictive both relax this, which is part of why they predict better
 
 # Full Worked Example
 

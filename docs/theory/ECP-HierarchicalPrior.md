@@ -14,7 +14,7 @@ source: "Project docs (docs/report.md §2, §4.4, §5; docs/design.md §3.2; src
 ```table-of-contents
 ```
 
-See [[ECP-Notation]]. Builds on [[ECP-ConditionalLogit]].
+See [[ECP-Notation]]. Builds on [[ECP-BayesianBasics]], [[ECP-ConditionalLogit]] and [[ECP-GraphicalModels]].
 
 # Overview
 
@@ -32,7 +32,7 @@ See [[ECP-Notation]]. Builds on [[ECP-ConditionalLogit]].
 - Gives each weight a posterior **interval**, so rating contrasts in explanations can be checked ("is this difference real or noise?")
 - Helps most when data per band is scarce: at 250 positions per band it beats the separately fitted (no-pooling) MLE on all 5 subsamples (report §4.4)
 - $\tau_f$ is itself a finding: in the fits, the largest step sizes by far belong to material features (SEE gain, hanging material, allowing mate), ie. **rating mostly changes how players see material**
-- This is the "PGM" in the project: a graphical model over weights across skill levels, on top of the conditional logit
+- This is the main "PGM" part of the project: a graphical model over weights across skill levels, on top of the conditional logit (see [[ECP-GraphicalModels]])
 
 # Method
 
@@ -51,7 +51,7 @@ See [[ECP-Notation]]. Builds on [[ECP-ConditionalLogit]].
 
 ## What Makes It "Hierarchical"
 
-- Ordinary Bayesian model: parameters get a fixed prior, eg. $w_b \sim \mathcal{N}(0, 3^2)$
+- Ordinary Bayesian model (see [[ECP-BayesianBasics]]): parameters get a fixed prior, eg. $w_b \sim \mathcal{N}(0, 3^2)$
 - Hierarchical model: the prior has its own unknown parameters (**hyperparameters**), which get their own prior and are learned jointly with everything else
 - Here the hyperparameter is $\tau_f$: we don't choose how similar neighbouring bands are, the data does
     - If bands really do differ, the steps $w_b - w_{b-1}$ are big, which makes a large $\tau_f$ likely
@@ -108,23 +108,16 @@ $$\mathbb{E}[w_b] \approx \frac{\hat{w}_b / \text{se}_b^2 + \bar{w}_{\text{nbr}}
 
 - Thus: lots of data (small $\text{se}_b$) → trust the band; little data or small $\tau$ → trust the neighbours
 
-## Bayesian Inference
+## Inference
 
-- We want the **posterior** $p(w, \tau, \dots \mid \text{data})$, not just one best $w$
-- No closed form (the softmax likelihood isn't conjugate to a Gaussian), so we approximate:
-    - **SVI** (stochastic variational inference): fit a simple distribution (independent Gaussians, "mean-field") to the posterior by optimisation; fast, used on the full 225k training positions
-    - **NUTS** (MCMC): draws exact posterior samples, slow, used on a subsample to check SVI's intervals are honest
-- **Non-centred parametrisation**: instead of sampling $w_b$ directly, sample $\varepsilon_{b,p,f} \sim \mathcal{N}(0,1)$ and build $w_b = w_0 + \sum_{k \le b} \tau_f \, \varepsilon_k$ (a cumulative sum)
-    - Same model, but removes the "funnel" where small $\tau_f$ forces all the $w_b$ into a narrow region, which samplers handle badly (`src/ecp/hier.py`)
+- No closed-form posterior (the softmax likelihood isn't conjugate to a Gaussian), so it's approximated: mean-field SVI on the full 225k training positions, NUTS on a subsample to check SVI's intervals, and the random walk written in non-centred form to avoid a funnel; see [[ECP-ApproximateInference]]
 
 ## Plug-In vs Posterior Predictive
 
-- **Plug-in**: average the posterior into one weight vector $\bar{w}$, then predict $P(a \mid s, \bar{w})$
-- **Posterior predictive**: average the *predictions* over posterior draws, $P(a \mid s) = \frac{1}{S} \sum_{i=1}^{S} P(a \mid s, w^{(i)})$
-- These differ because the softmax is non-linear: an average of softmaxes isn't the softmax of the average
+- Defined in [[ECP-BayesianBasics]]; here the predictive averages the softmax over posterior draws of $w$
 - When data is scarce the predictive wins clearly (2.229 vs 2.342 nats at 250 positions per band, report §4.4)
     - Weights inflated in sparse cells come with wide posteriors, so averaging over draws tempers their confidently wrong predictions
-    - A mixture of logits also relaxes IIA (see [[ECP-ConditionalLogit]]), which a single plug-in logit can't
+    - An average of logits is a mixture of logits, which relaxes IIA; this is what led to the explicit mixtures in [[ECP-Mixtures]]
 
 # Full Worked Example
 
