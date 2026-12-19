@@ -65,7 +65,7 @@ $$\frac{p(\theta' \mid \mathcal{D})}{p(\theta \mid \mathcal{D})} = \frac{p(\math
 
 $$w_{b,p,f} = w_{0,p,f} + \sum_{j=1}^{b} \tau_f\, \varepsilon_{j,p,f}$$
 
-- Same model, but the sampler now explores $(\tau, \varepsilon)$, which are roughly independent, instead of the funnel-shaped $(\tau, w)$
+- Same model, but the sampler now explores $(\tau, \varepsilon)$, which are roughly independent, instead of the funnel-shaped $(\tau, \mathbf{w})$
 - The project writes the random walk this way (`assemble_W` in `src/ecp/hier.py`), and it helps SVI too
 
 # Variational Inference and SVI

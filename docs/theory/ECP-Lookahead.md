@@ -5,7 +5,7 @@ source: "Project code and docs (src/ecp/lookahead.py, src/ecp/depth.py; docs/rep
 ---
 
 > [!summary] Short Version
-> - To let the model look ahead coherently, we rewrite it as **move habits + a position evaluator**: $Q(s, a) = r_b \cdot \psi(s, a) + V_b(s_a)$, where $V_b$ scores any position
+> - To let the model look ahead coherently, we rewrite it as **move habits + a position evaluator**: $Q(s, a) = \mathbf{r}_b \cdot \boldsymbol{\psi}(s, a) + V_b(s_a)$, where $V_b$ scores any position
 > - Depth 1 evaluates the position after **every reply** and combines them with a **softmin**, a soft "assume the opponent finds a good reply", with a temperature $T_b$ for how good the opponent is assumed to be
 > - The same evaluator weights are used at both depths, so lookahead adds no new judgement, only calculation
 > - Result: one reply of lookahead describes 1600+ players better (+0.03 to +0.05 nats) and 1000–1599 players not at all
@@ -37,21 +37,21 @@ See [[ECP-Notation]]. Builds on [[ECP-ConditionalLogit]] and [[ECP-Mixtures]].
 
 - The original features are *changes caused by a move*; you can't apply them to "the position after the reply" in a consistent way
 - Splitting into two parts fixes that:
-    - **Move habits** $\psi(s, a)$: properties of the move itself (piece moved, capture, check, castling, retreat, ...)
-    - **Position features** $\phi(t)$: properties of any position $t$ (material, best capture available, threats, mate-in-1, and own-minus-opponent centre control, mobility, king safety, pawn structure, development)
+    - **Move habits** $\boldsymbol{\psi}(s, a)$: properties of the move itself (piece moved, capture, check, castling, retreat, ...)
+    - **Position features** $\boldsymbol{\phi}(t)$: properties of any position $t$ (material, best capture available, threats, mate-in-1, and own-minus-opponent centre control, mobility, king safety, pawn structure, development)
 - Position features are always from the **root mover's perspective** ("us"), whoever is to move in $t$; so "material +2" always means *we* are 2 up
-- $V_b(t) = v_b \cdot \phi(t)$ is then a rating-specific position evaluator, like a tiny hand-crafted engine evaluation with learned weights
+- $V_b(t) = \mathbf{v}_b \cdot \boldsymbol{\phi}(t)$ is then a rating-specific position evaluator, like a tiny hand-crafted engine evaluation with learned weights
 
 ## Depth 0
 
-$$Q_0(s, a) = r_b \cdot \psi(s, a) + V_b(s_a), \qquad P(a \mid s) = \text{softmax}_a\, Q_0(s, a)$$
+$$Q_0(s, a) = \mathbf{r}_b \cdot \boldsymbol{\psi}(s, a) + V_b(s_a), \qquad P(a \mid s) = \text{softmax}_a\, Q_0(s, a)$$
 
 - Score the move's habits plus the position it creates
 - Nearly the same model as v1 (costs 0.010 nats against v1, the pre-registered check S1)
 
 ## Depth 1 and the Softmin
 
-$$Q_1(s, a) = r_b \cdot \psi(s, a) + \text{softmin}_{T_b} \big\{ V_b(s_{a a'}) : a' \in A(s_a) \big\}$$
+$$Q_1(s, a) = \mathbf{r}_b \cdot \boldsymbol{\psi}(s, a) + \text{softmin}_{T_b} \big\{ V_b(s_{a a'}) : a' \in A(s_a) \big\}$$
 
 $$\text{softmin}_T(x_1, \dots, x_m) = -T \log \frac{1}{m} \sum_{j=1}^{m} e^{-x_j / T}$$
 
@@ -65,7 +65,7 @@ $$\text{softmin}_T(x_1, \dots, x_m) = -T \log \frac{1}{m} \sum_{j=1}^{m} e^{-x_j
 
 ## The Mix and the Control
 
-- **Mix**: $P = \pi_b \, P_{d0} + (1 - \pi_b)\, P_{d1}$, a two-component mixture (see [[ECP-Mixtures]]) where the components differ only in depth, with the **same** $r_b, v_b$
+- **Mix**: $P = \pi_b \, P_{d0} + (1 - \pi_b)\, P_{d1}$, a two-component mixture (see [[ECP-Mixtures]]) where the components differ only in depth, with the **same** $\mathbf{r}_b, \mathbf{v}_b$
     - $\pi_b$ = share of decisions made without looking ahead
 - **Control** (`mixscale`, added after seeing `mix`): mixes depth 0 with a rescaled copy of itself, same parameter count
     - Why needed: any sharp + diffuse mixture gained ~0.1 nats in M7, so `mix` beating d0 could be "mixture benefit", not lookahead

@@ -6,7 +6,7 @@ source: "Project code and docs (scripts/run_m10.py; results/m10/calc_weights.csv
 
 > [!summary] Short Version
 > - The bots blundered because their features can't see losses more than one move deep; so we add **calculation** as a feature: how many pawns a Stockfish search of depth $k$ says each move loses
-> - Model: $U(a) = w_b \cdot x(s, a) + c_b\, \ell_k(s, a) + d_b\, \beta_k(s, a)$, with per-band weights on "pawns lost" and "loses ≥ 3 pawns"
+> - Model: $U(a) = \mathbf{w}_b \cdot \mathbf{x}(s, a) + c_b\, \ell_k(s, a) + d_b\, \beta_k(s, a)$, with per-band weights on "pawns lost" and "loses ≥ 3 pawns"
 > - Because the blunder indicator is a feature, MLE's moment matching makes the bot's blunder rate match humans' **by construction** (on training data)
 > - Result: 0.19 nats better, top-1 40.4%, blunder rates near human; aversion per pawn lost roughly triples from 1000 to 2200
 > - The search is a black box (Stockfish); only its *role* is interpretable: one feature, one weight per rating

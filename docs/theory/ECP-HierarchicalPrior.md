@@ -7,7 +7,7 @@ source: "Project docs (docs/report.md §2, §4.4, §5; docs/design.md §3.2; src
 > [!summary] Short Version
 > - We fit a separate weight vector per rating band, but bands with little data give noisy weights
 > - **Hierarchical**: the band weights aren't independent; they're tied together by a prior whose own parameters are learned from the data
-> - **Random walk**: bands are ordered, so each band's weight is the previous band's weight plus a small Gaussian step, $w_b \sim \mathcal{N}(w_{b-1}, \tau_f^2)$
+> - **Random walk**: bands are ordered, so each band's weight is the previous band's weight plus a small Gaussian step, $\mathbf{w}_b \sim \mathcal{N}(\mathbf{w}_{b-1}, \tau_f^2)$
 > - The step size $\tau_f$ is learned per feature: small $\tau_f$ means "this feature's weight is flat across ratings", large means "it changes with skill"
 > - **Bayesian**: we get a full posterior over weights, so every weight comes with an interval, and "a 2000 weights this more than a 1200" can be checked for credibility
 
@@ -40,7 +40,7 @@ See [[ECP-Notation]]. Builds on [[ECP-BayesianBasics]], [[ECP-ConditionalLogit]]
 
 | | No pooling | Complete pooling | Partial pooling (hierarchical) |
 |:--|:--|:--|:--|
-| Model | Separate $w_b$ per band, fitted independently | One $w$ for everyone | $w_b$ separate, but tied by a learned prior |
+| Model | Separate $\mathbf{w}_b$ per band, fitted independently | One $\mathbf{w}$ for everyone | $\mathbf{w}_b$ separate, but tied by a learned prior |
 | Sparse bands | Noisy, overfits | Fine, but ignores rating | Pulled towards neighbours |
 | Rating differences | Captured, plus noise | Lost entirely | Captured where the data supports them |
 | Who decides | — | — | The data, through $\tau_f$ |
@@ -51,12 +51,12 @@ See [[ECP-Notation]]. Builds on [[ECP-BayesianBasics]], [[ECP-ConditionalLogit]]
 
 ## What Makes It "Hierarchical"
 
-- Ordinary Bayesian model (see [[ECP-BayesianBasics]]): parameters get a fixed prior, eg. $w_b \sim \mathcal{N}(0, 3^2)$
+- Ordinary Bayesian model (see [[ECP-BayesianBasics]]): parameters get a fixed prior, eg. $\mathbf{w}_b \sim \mathcal{N}(0, 3^2)$
 - Hierarchical model: the prior has its own unknown parameters (**hyperparameters**), which get their own prior and are learned jointly with everything else
 - Here the hyperparameter is $\tau_f$: we don't choose how similar neighbouring bands are, the data does
-    - If bands really do differ, the steps $w_b - w_{b-1}$ are big, which makes a large $\tau_f$ likely
+    - If bands really do differ, the steps $\mathbf{w}_b - \mathbf{w}_{b-1}$ are big, which makes a large $\tau_f$ likely
     - If they don't, the steps are small and $\tau_f$ shrinks, pulling bands together even harder
-- Three levels: data (moves) ← band weights $w_{b,p}$ ← hyperparameters ($\tau_f$, $\mu_f$, $\sigma_f$)
+- Three levels: data (moves) ← band weights $\mathbf{w}_{b,p}$ ← hyperparameters ($\tau_f$, $\mu_f$, $\sigma_f$)
 
 ## The Random Walk
 
@@ -99,6 +99,7 @@ graph LR
 
 ## Why Shrinkage Happens
 
+- This works one feature at a time, so the $w$s below are single numbers (not bold) for one feature in one phase
 - For an interior band, the random walk implies (given its two neighbours) a prior $w_b \mid w_{b-1}, w_{b+1} \sim \mathcal{N}\big(\tfrac{w_{b-1} + w_{b+1}}{2}, \tfrac{\tau^2}{2}\big)$ (not in source)
     - Why: $w_b$ appears in two Gaussian steps, $(w_b - w_{b-1})^2$ and $(w_{b+1} - w_b)^2$; adding the two quadratics gives a Gaussian centred on the neighbours' average with half the variance
 - The band's own data says roughly $w_b \approx \hat{w}_b$ with standard error $\text{se}_b$
@@ -114,7 +115,7 @@ $$\mathbb{E}[w_b] \approx \frac{\hat{w}_b / \text{se}_b^2 + \bar{w}_{\text{nbr}}
 
 ## Plug-In vs Posterior Predictive
 
-- Defined in [[ECP-BayesianBasics]]; here the predictive averages the softmax over posterior draws of $w$
+- Defined in [[ECP-BayesianBasics]]; here the predictive averages the softmax over posterior draws of $\mathbf{w}$
 - When data is scarce the predictive wins clearly (2.229 vs 2.342 nats at 250 positions per band, report §4.4)
     - Weights inflated in sparse cells come with wide posteriors, so averaging over draws tempers their confidently wrong predictions
     - An average of logits is a mixture of logits, which relaxes IIA; this is what led to the explicit mixtures in [[ECP-Mixtures]]

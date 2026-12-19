@@ -6,7 +6,7 @@ source: "Project docs (docs/report.md §4.4, §4.6; docs/design.md §3.3; src/ec
 
 > [!summary] Short Version
 > - A **mixture of conditional logits**: each decision is made in one of $K$ hidden "styles", each with its own weights, and we never observe which
-> - The likelihood sums over the styles: $P(a \mid s, b) = \sum_k \pi_{b,k} \, P(a \mid s, w_k)$
+> - The likelihood sums over the styles: $P(a \mid s, b) = \sum_k \pi_{b,k} \, P(a \mid s, \mathbf{w}_k)$
 > - In the **styles-only** model the styles are shared by all ratings, and rating only changes **how often** each style is used ($\pi_b$)
 > - Result: 0.10–0.12 nats better than the per-band model on test; the "diffuse" style falls from 20% of decisions at 1000 to 6% at 2200
 > - Costs: classes can be unidentifiable, and a mixture's preferences aren't a sum of feature terms, so explanations still use the single logit
@@ -35,12 +35,12 @@ See [[ECP-Notation]]. Builds on [[ECP-ConditionalLogit]].
 
 ## The Model
 
-$$P(a \mid s, b) = \sum_{k=1}^{K} \pi_{b,k} \, \frac{\exp(w_{k} \cdot x(s, a))}{\sum_{a' \in A(s)} \exp(w_{k} \cdot x(s, a'))}$$
+$$P(a \mid s, b) = \sum_{k=1}^{K} \pi_{b,k} \, \frac{\exp(\mathbf{w}_{k} \cdot \mathbf{x}(s, a))}{\sum_{a' \in A(s)} \exp(\mathbf{w}_{k} \cdot \mathbf{x}(s, a'))}$$
 
 - $\pi_{b,k} \ge 0$ with $\sum_k \pi_{b,k} = 1$: how often band $b$ uses style $k$
-- Each style $k$ has its own weights $w_k$ (per phase in practice, $w_{k,p}$)
-- **Styles-only**: $w_k$ shared by all bands, so rating enters only through $\pi_b$
-- **Hybrid**: $w_{k,b,p} = w_{b,p} + \delta_{k,p}$, band-specific base weights plus shared style offsets
+- Each style $k$ has its own weights $\mathbf{w}_k$ (per phase in practice, $\mathbf{w}_{k,p}$)
+- **Styles-only**: $\mathbf{w}_k$ shared by all bands, so rating enters only through $\pi_b$
+- **Hybrid**: $\mathbf{w}_{k,b,p} = \mathbf{w}_{b,p} + \delta_{k,p}$, band-specific base weights plus shared style offsets
 
 ## Per-Decision vs Per-Game
 
@@ -60,7 +60,7 @@ $$P(a \mid s, b) = \sum_{k=1}^{K} \pi_{b,k} \, \frac{\exp(w_{k} \cdot x(s, a))}{
 
 - After seeing the move, Bayes' rule gives the posterior over styles for that decision:
 
-$$P(c = k \mid a^*, s, b) = \frac{\pi_{b,k}\, P(a^* \mid s, w_k)}{\sum_j \pi_{b,j}\, P(a^* \mid s, w_j)}$$
+$$P(c = k \mid a^*, s, b) = \frac{\pi_{b,k}\, P(a^* \mid s, \mathbf{w}_k)}{\sum_j \pi_{b,j}\, P(a^* \mid s, \mathbf{w}_j)}$$
 
 - This is how one can ask "which style was this move played in?", and the E-step of EM
 

@@ -11,20 +11,24 @@ source: "Project docs (docs/report.md §2, §4.6–4.8; src/ecp/hier.py, src/ecp
 ```table-of-contents
 ```
 
+# Conventions
+
+- **Bold** symbols are vectors ($\mathbf{w}$, $\mathbf{x}(s, a)$, $\mathbf{r}_b$, $\boldsymbol{\phi}$); plain symbols with a feature index are their entries ($w_f$, $x_f$)
+
 # Positions and Moves
 
 - $s \equiv \text{Position (the board before the move)}$
 - $A(s) \equiv \text{Set of legal moves in } s$, 31 on average in the data
 - $a \equiv \text{A legal move}$, $a^* \equiv \text{The move the human actually played}$
-- $x(s, a) \equiv \text{Feature vector of move } a \text{ in } s$, length $F$ (`design.md` writes this as $\phi(s, a)$)
+- $\mathbf{x}(s, a) \equiv \text{Feature vector of move } a \text{ in } s$, length $F$ (`design.md` writes this as $\boldsymbol{\phi}(s, a)$)
     - $x_f(s, a)$ is feature $f$, eg. `hangs_value` = pawns' worth of material the move leaves hanging
     - Features are standardised before fitting (see [[ECP-Features]])
 - $n \equiv \text{Index over positions in a dataset}$, $N \equiv \text{Number of positions}$
 
 # Weights and Probabilities
 
-- $w \equiv \text{Weight vector}$, length $F$, one weight per feature
-- $U(a) \equiv w \cdot x(s, a)$, the **utility** (score) of move $a$
+- $\mathbf{w} \equiv \text{Weight vector}$, length $F$, one weight per feature
+- $U(a) \equiv \mathbf{w} \cdot \mathbf{x}(s, a)$, the **utility** (score) of move $a$
 - $P(a \mid s) \equiv \text{Probability the player picks } a$
 - $\text{NLL} \equiv -\frac{1}{N}\sum_n \log P(a^*_n \mid s_n)$, in nats
 
@@ -33,7 +37,7 @@ source: "Project docs (docs/report.md §2, §4.6–4.8; src/ecp/hier.py, src/ecp
 - $b \equiv \text{Rating band}$, $b = 0, \dots, B-1$ with $B = 7$ (1000–1199, ..., 2200–2399)
 - $p \equiv \text{Game phase}$ (opening, middlegame, endgame), $P = 3$
 - $f \equiv \text{Feature index}$, $F = 34$
-- $w_{b,p} \equiv \text{Weight vector for band } b \text{ and phase } p$, so the full parameter is a $(B \times P \times F) = (7 \times 3 \times 34)$ array
+- $\mathbf{w}_{b,p} \equiv \text{Weight vector for band } b \text{ and phase } p$, so the full parameter is a $(B \times P \times F) = (7 \times 3 \times 34)$ array
 
 # Bayesian Inference
 
@@ -59,14 +63,14 @@ source: "Project docs (docs/report.md §2, §4.6–4.8; src/ecp/hier.py, src/ecp
 - $K \equiv \text{Number of latent classes (styles)}$, $k \equiv \text{Class index}$
 - $c \equiv \text{Latent class of a decision (or of a player-game)}$
 - $\pi_{b,k} \equiv P(c = k \mid b)$, the **mixing weights**: how often band $b$ uses style $k$
-- $w_k \equiv \text{Weights of style } k$
+- $\mathbf{w}_k \equiv \text{Weights of style } k$
 
 # Lookahead (M9)
 
-- $\psi(s, a) \equiv \text{Move-habit features}$ (piece moved, check, capture, ...)
-- $\phi(t) \equiv \text{Position features of any position } t$, from the root mover's perspective
+- $\boldsymbol{\psi}(s, a) \equiv \text{Move-habit features}$ (piece moved, check, capture, ...)
+- $\boldsymbol{\phi}(t) \equiv \text{Position features of any position } t$, from the root mover's perspective
 - $s_a \equiv \text{Position after move } a$, $s_{a a'} \equiv \text{Position after } a \text{ then reply } a'$
-- $r_b \equiv \text{Habit weights}$, $v_b \equiv \text{Position-value weights}$, $V_b(t) \equiv v_b \cdot \phi(t)$
+- $\mathbf{r}_b \equiv \text{Habit weights}$, $\mathbf{v}_b \equiv \text{Position-value weights}$, $V_b(t) \equiv \mathbf{v}_b \cdot \boldsymbol{\phi}(t)$
 - $Q(s, a) \equiv \text{Value of move } a$ under a given depth
 - $T_b \equiv \text{Softmin temperature}$ (report: $\tau_b$), $\pi_b \equiv \text{Share of depth-0 decisions}$
 

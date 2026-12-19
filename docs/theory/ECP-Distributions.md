@@ -171,7 +171,7 @@ $$p(x) = \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{(x - \mu)^2}{2\sigma^2}\
 
 ### Diagram
 
-![[ECP-Distributions-normal.png | center | 700]]
+![[ECP-Distributions-normal.png | center | 1200]]
 
 - Left: changing $\mu$ moves the bell, changing $\sigma$ makes it narrower and taller (same area)
 - Right: the shaded bands are the 68% and 95% rule of thumb
@@ -187,7 +187,7 @@ $$p(x) = \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{(x - \mu)^2}{2\sigma^2}\
 
 ### Diagram
 
-![[ECP-Distributions-halfnormal.png | center | 700]]
+![[ECP-Distributions-halfnormal.png | center | 1200]]
 
 - The dashed Normal's left half is folded onto the right, which doubles the height: HalfNormal(0.5) peaks at 1.6 where the Normal peaks at 0.8
 - Dotted line is HalfNormal(0.5)'s mean, 0.40; HalfNormal(1.0) is the weaker prior, allowing larger step sizes
@@ -204,7 +204,7 @@ $$p(x) = \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{(x - \mu)^2}{2\sigma^2}\
 
 ### Diagram
 
-![[ECP-Distributions-normal-laplace.png | center | 700]]
+![[ECP-Distributions-normal-laplace.png | center | 1200]]
 
 - Left: the dashed Normal shows a smaller $\sigma$, ie. a stronger prior pulling weights to 0
 - Right: the log densities are the (negated) penalties
@@ -220,7 +220,7 @@ $$p(x) = \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{(x - \mu)^2}{2\sigma^2}\
 
 ### Diagram
 
-![[ECP-Distributions-gumbel.png | center | 700]]
+![[ECP-Distributions-gumbel.png | center | 1200]]
 
 - Dotted line is the Gumbel's mean, 0.58, right of its peak at 0; the long right tail is what "occasionally a move looks much better than it is" looks like
 
@@ -247,7 +247,7 @@ $$p(\theta) = \frac{\theta^{\alpha - 1} (1 - \theta)^{\beta - 1}}{B(\alpha, \bet
 
 ### Diagram
 
-![[ECP-Distributions-beta-shapes.png | center | 700]]
+![[ECP-Distributions-beta-shapes.png | center | 1200]]
 
 ## Dirichlet
 
@@ -261,7 +261,7 @@ $$p(\theta) = \frac{\theta^{\alpha - 1} (1 - \theta)^{\beta - 1}}{B(\alpha, \bet
 
 ### Diagram
 
-![[ECP-Distributions-dirichlet.png | center | 700]]
+![[ECP-Distributions-dirichlet.png | center | 1200]]
 
 - Each triangle is the set of all 3-outcome probability vectors; each corner is "all probability on one outcome", the centre is $(\frac13, \frac13, \frac13)$; dots are 1,500 samples
 - $(1, 1, 1)$ is uniform over the triangle; $(0.3, 0.3, 0.3)$ prefers sparse vectors (near edges and corners); $(20, 20, 20)$ is confident the vector is near uniform; $(6, 3, 1)$ leans towards outcome 1 and away from outcome 3
@@ -294,7 +294,7 @@ $$\underbrace{\theta^{\alpha - 1} (1 - \theta)^{\beta - 1}}_{\text{Beta kernel}}
 
 ### Diagram
 
-![[ECP-Distributions-beta-pseudocounts.png | center | 700]]
+![[ECP-Distributions-beta-pseudocounts.png | center | 1200]]
 
 - Left: the likelihood of 1 blunder in 18 moves (rescaled) lies exactly on the Beta(2, 18) density
 - Right: each update adds counts and the curve narrows

@@ -47,8 +47,8 @@ $$p(x_1, \dots, x_m) = \prod_{j=1}^{m} p(x_j \mid \text{parents}(x_j))$$
 
 - In a chain $A \to B \to C$: $A \perp C \mid B$ (knowing $B$ blocks the path)
 - But without observing $B$, $A$ and $C$ are dependent: information flows along the chain
-- **In the project:** the band weights form a chain $w_0 \to w_1 \to \dots \to w_6$ (see [[ECP-HierarchicalPrior]])
-    - Given $w_2$ and $w_4$, the band-3 weights don't depend on any other band's weights
+- **In the project:** the band weights form a chain $\mathbf{w}_0 \to \mathbf{w}_1 \to \dots \to \mathbf{w}_6$ (see [[ECP-HierarchicalPrior]])
+    - Given $\mathbf{w}_2$ and $\mathbf{w}_4$, the band-3 weights don't depend on any other band's weights
     - But we never observe the weights, only moves, so data from every band flows along the chain and informs every other band, most strongly its neighbours
 - Other structures (forks, colliders, "explaining away") matter in general but not for this model, so we skip them (see the video)
 
@@ -61,7 +61,7 @@ $$p(x_1, \dots, x_m) = \prod_{j=1}^{m} p(x_j \mid \text{parents}(x_j))$$
 $$p(y) = \frac{1}{Z} \prod_j \Phi_j(y_{C_j}), \qquad Z = \sum_{y} \prod_j \Phi_j(y_{C_j})$$
 
 - Factors aren't probabilities, just "compatibility scores"; $Z$ (the **partition function**) makes it sum to 1
-- **Log-linear** factors: $\Phi(y) = \exp(w \cdot x(y))$, so the log-probability is linear in the weights
+- **Log-linear** factors: $\Phi(y) = \exp(\mathbf{w} \cdot \mathbf{x}(y))$, so the log-probability is linear in the weights
 
 ## CRFs and the Conditional Logit
 
@@ -69,7 +69,7 @@ $$p(y) = \frac{1}{Z} \prod_j \Phi_j(y_{C_j}), \qquad Z = \sum_{y} \prod_j \Phi_j
     - The input isn't modelled, only conditioned on; we never ask "how likely is this position?"
 - The conditional logit is the CRF with **one output variable** (the move) and **one log-linear factor**:
 
-$$P(a \mid s) = \frac{\exp(w \cdot x(s, a))}{Z(s)}, \qquad Z(s) = \sum_{a' \in A(s)} \exp(w \cdot x(s, a'))$$
+$$P(a \mid s) = \frac{\exp(\mathbf{w} \cdot \mathbf{x}(s, a))}{Z(s)}, \qquad Z(s) = \sum_{a' \in A(s)} \exp(\mathbf{w} \cdot \mathbf{x}(s, a'))$$
 
 - $Z(s)$ is the softmax denominator, and it's cheap here (a sum over ~31 moves); in big CRFs (eg. labelling every word in a sentence jointly) $Z$ is the hard part
 - Why mention it: the feature-weight-factor view is what generalises, eg. adding a second output (the opponent's reply) would be a two-variable CRF
@@ -80,7 +80,7 @@ $$P(a \mid s) = \frac{\exp(w \cdot x(s, a))}{Z(s)}, \qquad Z(s) = \sum_{a' \in A
 
 - For the hierarchical v2 model, with plates over phases $p$, bands $b$ and positions $n$:
 
-$$p(\mu, \sigma, \tau, W, a^*_{1:N} \mid s_{1:N}) = \underbrace{p(\mu)\,p(\sigma)\,p(\tau)}_{\text{hyperpriors}} \; \prod_{p} \Big[ \underbrace{p(w_{0,p} \mid \mu, \sigma)}_{\text{band 0}} \prod_{b=1}^{6} \underbrace{p(w_{b,p} \mid w_{b-1,p}, \tau)}_{\text{random walk}} \Big] \; \prod_{n} \underbrace{P(a^*_n \mid s_n, w_{b_n, p_n})}_{\text{conditional logit}}$$
+$$p(\mu, \sigma, \tau, W, a^*_{1:N} \mid s_{1:N}) = \underbrace{p(\mu)\,p(\sigma)\,p(\tau)}_{\text{hyperpriors}} \; \prod_{p} \Big[ \underbrace{p(\mathbf{w}_{0,p} \mid \mu, \sigma)}_{\text{band 0}} \prod_{b=1}^{6} \underbrace{p(\mathbf{w}_{b,p} \mid \mathbf{w}_{b-1,p}, \tau)}_{\text{random walk}} \Big] \; \prod_{n} \underbrace{P(a^*_n \mid s_n, \mathbf{w}_{b_n, p_n})}_{\text{conditional logit}}$$
 
 - The directed part is the hierarchy; each choice term is the one-factor CRF above
 - Each position's choice depends only on its own band and phase's weights: that's the conditional independence that makes the likelihood a cheap sum over positions
@@ -97,7 +97,7 @@ graph LR
     W["style weights w_k"] --> A
 ```
 
-- Because $c_n$ is never observed, the likelihood sums it out: $P(a^* \mid s, b) = \sum_k P(c = k \mid b)\, P(a^* \mid s, w_k)$ (see [[ECP-Mixtures]])
+- Because $c_n$ is never observed, the likelihood sums it out: $P(a^* \mid s, b) = \sum_k P(c = k \mid b)\, P(a^* \mid s, \mathbf{w}_k)$ (see [[ECP-Mixtures]])
 
 > [!info] How "PGM" Is This?
 > - The graph is simple: a chain over parameters plus one factor per decision, with no loops and no hard inference over many output variables

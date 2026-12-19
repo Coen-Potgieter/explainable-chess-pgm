@@ -74,6 +74,19 @@ $$\frac{\alpha + h}{\alpha + \beta + m} = \underbrace{\frac{\alpha + \beta}{\alp
 - Today's posterior is tomorrow's prior: updating on batch 1 then batch 2 gives the same answer as updating on both at once
 - Why: the counts just add, and addition doesn't care about order
 
+> [!info] Is This a Training Method?
+> - No: it's a **property** of Bayesian updating, not a procedure to choose; batching gives exactly the same posterior as using all the data at once, so it can't make the answer better or worse
+> - It doesn't favour the data either: the prior's counts are still inside the final posterior, eg. the $2$ and $18$ in $\text{Beta}(6, 44)$; the data only dominates once it far outweighs them, which happens with or without batches
+> - Its value is in when the data **arrives in pieces**, not in splitting data we already have
+
+- **Online use**: the data arrives over time, eg. a player's games one by one
+    - Update after each game; the current posterior's two numbers are all we need to keep, never the old games
+    - Thus "everything learned so far" fits in $(\alpha, \beta)$, and the estimate is always up to date
+- **What a prior is**: yesterday's posterior *is* today's prior; this is the cleanest justification for priors, since a prior is just a summary of earlier evidence
+- **Coherence check**: any sensible learning rule should give the same belief however the evidence was chunked; Bayes does, exactly
+- **Contrast with non-conjugate models** (like the project's softmax): the posterior after batch 1 has no closed form, so we'd have to approximate it before using it as the next prior, and those approximation errors build up batch after batch; this is why the project fits all data at once
+- Rating systems run on this idea: Elo updates a rating after every game instead of refitting from the full history, and Glicko additionally tracks a rating deviation, ie. an approximate Bayesian update of both a guess and its uncertainty (see [[ECP-EloRatings]])
+
 ## Normal–Normal
 
 - Prior $\mu \sim \mathcal{N}(m_0, v_0)$; $m$ observations with known noise variance $s^2$ and sample mean $\bar{y}$
@@ -86,8 +99,8 @@ $$\frac{1}{v_{\text{post}}} = \frac{1}{v_0} + \frac{m}{s^2}, \qquad m_{\text{pos
 
 ## Limits
 
-- The conditional logit's likelihood is a product of softmaxes, $\prod_n \frac{e^{w \cdot x(s_n, a^*_n)}}{\sum_{a'} e^{w \cdot x(s_n, a')}}$
-- No standard prior on $w$ combines with that to give a named distribution, and the Gaussian prior we actually want isn't conjugate to it
+- The conditional logit's likelihood is a product of softmaxes, $\prod_n \frac{e^{\mathbf{w} \cdot \mathbf{x}(s_n, a^*_n)}}{\sum_{a'} e^{\mathbf{w} \cdot \mathbf{x}(s_n, a')}}$
+- No standard prior on $\mathbf{w}$ combines with that to give a named distribution, and the Gaussian prior we actually want isn't conjugate to it
 - So the posterior has no closed form, and we approximate it (see [[ECP-ApproximateInference]])
 
 # Examples

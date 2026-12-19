@@ -6,7 +6,7 @@ source: "Project docs (docs/report.md §2, docs/design.md §3.1, src/ecp/clogit.
 
 > [!summary] Short Version
 > - A conditional logit picks one item from a **menu of options**: give every option a score, then softmax the scores into probabilities
-> - The score is a weighted sum of the option's features, $U(a) = w \cdot x(s, a)$, with **one weight vector shared by all options**
+> - The score is a weighted sum of the option's features, $U(a) = \mathbf{w} \cdot \mathbf{x}(s, a)$, with **one weight vector shared by all options**
 > - "Conditional" because the menu changes every time (each position has its own legal moves) and the features describe the options, not the chooser
 > - In this project: options = legal moves, features = tactics and principles, weights = how much a player of a given rating cares about each
 > - Each move's score splits exactly into per-feature contributions, which is what makes the explanations faithful
@@ -33,25 +33,39 @@ See [[ECP-Notation]]. Features are defined in [[ECP-Features]]; NLL and top-1 in
 - We want a model of *human* choice, not best play: humans pick the "obvious" move most of the time and something else sometimes, and a probability distribution captures that
 - The weights are readable: $w_{\texttt{hangs\_value}} = -3.3$ for 2200s vs $-1.8$ for 1000s (opening) literally says "strong players avoid hanging material about twice as hard"
 - Explanations are exact, not post-hoc (see [Explanations](#explanations))
-- The log-likelihood is concave in $w$, so fitting has one optimum and no local-minima drama
+- The log-likelihood is concave in $\mathbf{w}$, so fitting has one optimum and no local-minima drama
 
 # Method
 
 ## The Model
 
-$$U(a) = w \cdot x(s, a)$$
+$$U(a) = \mathbf{w} \cdot \mathbf{x}(s, a)$$
 
-$$P(a \mid s) = \frac{\exp U(a)}{\sum_{a' \in A(s)} \exp U(a')}$$
+- **Bold means vector**, here and in every note: $\mathbf{w}$ and $\mathbf{x}(s, a)$ both have length $F$ (34), one entry per feature; plain $w_f$, $x_f$ are single entries
+- The dot product turns two vectors into one number, so the score $U(a)$ is a scalar:
+
+$$U(a) = \mathbf{w} \cdot \mathbf{x}(s, a) = \sum_{f=1}^{F} w_f \, x_f(s, a) = w_1 x_1(s, a) + w_2 x_2(s, a) + \dots + w_F x_F(s, a)$$
+
+- $\mathbf{w}$ is the same for every move; only $\mathbf{x}(s, a)$ changes from move to move
+- The softmax then takes the vector of all the position's scores, $\mathbf{U} = \big(U(a)\big)_{a \in A(s)}$, one entry per legal move, and returns a vector of probabilities of the same length; $P(a \mid s)$ is its entry for move $a$
+
+$$
+\begin{aligned}
+    P(a \mid s) &= \text{softmax}(\mathbf{U})_a \\
+    &= \frac{\exp U(a)}{\sum_{a' \in A(s)} \exp U(a')}
+\end{aligned}
+$$
 
 - The denominator sums over the legal moves of *this* position only, so probabilities sum to 1 over $A(s)$
-- In the project the weights also depend on band and phase: $w \to w_{b,p}$ (see [[ECP-HierarchicalPrior]])
+- In the project the weights also depend on band and phase: $\mathbf{w} \to \mathbf{w}_{b,p}$ (see [[ECP-HierarchicalPrior]])
+- **Note:** If you're a touch lost, this second equation is simply the softmax function
 
 ## Why a Softmax? (Random Utility)
 
 - The softmax isn't arbitrary; it falls out of a simple story about noisy decisions (McFadden's random utility model) (not in source)
 - Suppose the player's true value for move $a$ is $U(a) + \epsilon_a$, where $\epsilon_a$ is noise from things we didn't model (mood, time pressure, a feature we don't have)
 - The player picks the move with the highest true value
-- If the $\epsilon_a$ are independent with a **Gumbel** distribution, then $P(a = \arg\max) $ is exactly the softmax above (not in source)
+- If the $\epsilon_a$ are independent with a **Gumbel** distribution, then $P(a = \arg\max)$ is exactly the softmax above (not in source)
     - Gumbel is the distribution of a maximum of many random things, so it's a natural choice for "noise"; the real reason it's used is that it gives this closed form
 - Thus a weight's size is measured *relative to the noise*: doubling all weights is like halving the noise, ie. a more deterministic player
 
@@ -72,29 +86,31 @@ $$P(a \mid s) = \frac{\exp U(a)}{\sum_{a' \in A(s)} \exp U(a')}$$
 
 - Adding a constant $c$ to every move's score changes nothing: $\frac{e^{U(a)+c}}{\sum e^{U(a')+c}} = \frac{e^{U(a)}}{\sum e^{U(a')}}$
 - So a feature that is the same for every legal move (eg. the player's rating, or the material count *before* the move) has no effect at all
-- This is why most features are *changes caused by the move* (change in king safety, material won), and why rating enters through the weights $w_b$ rather than as a feature
+- This is why most features are *changes caused by the move* (change in king safety, material won), and why rating enters through the weights $\mathbf{w}_b$ rather than as a feature
 
 ## Explanations
 
 - Compare two moves $a$ and $c$:
 
-$$U(a) - U(c) = \sum_f w_f \big(x_f(s, a) - x_f(s, c)\big)$$
+$$
+U(a) - U(c) = \sum_f w_f \big(x_f(s, a) - x_f(s, c)\big)
+$$
 
 - Each term $w_f (x_f(s,a) - x_f(s,c))$ is exactly how much feature $f$ pushes the model towards $a$ over $c$
 - The terms add up to the whole difference, and the log-odds of $a$ over $c$ is $\log \frac{P(a)}{P(c)} = U(a) - U(c)$
 - Thus the explanation is the model itself, not an approximation of it (unlike SHAP/LIME on a neural net)
-- Rating contrasts come from the same thing with two weight vectors: "a 2000 prefers $c$ because $w_{2000} \cdot \Delta x$ is bigger"
+- Rating contrasts come from the same thing with two weight vectors: "a 2000 prefers $c$ because $\mathbf{w}_{2000} \cdot \Delta \mathbf{x}$ is bigger"
 
 ## Fitting
 
 - Maximise the log-likelihood of the moves humans actually played, over all positions $n$:
 
-$$\ell(w) = \sum_n \log P(a^*_n \mid s_n) = \sum_n \Big( U(a^*_n) - \log \sum_{a' \in A(s_n)} e^{U(a')} \Big)$$
+$$\ell(\mathbf{w}) = \sum_n \log P(a^*_n \mid s_n) = \sum_n \Big( U(a^*_n) - \log \sum_{a' \in A(s_n)} e^{U(a')} \Big)$$
 
-- Concave in $w$: the first term is linear and log-sum-exp is convex
+- Concave in $\mathbf{w}$: the first term is linear and log-sum-exp is convex
 - The gradient has a nice reading:
 
-$$\nabla_w \ell = \sum_n \Big( x(s_n, a^*_n) - \mathbb{E}_{a \sim P(\cdot \mid s_n)}\big[x(s_n, a)\big] \Big)$$
+$$\nabla_\mathbf{w} \ell = \sum_n \Big( \mathbf{x}(s_n, a^*_n) - \mathbb{E}_{a \sim P(\cdot \mid s_n)}\big[\mathbf{x}(s_n, a)\big] \Big)$$
 
 - ie. "features of the move humans played" minus "features the model expects them to play"
 - At the optimum the two match on average: if humans leave 0.2 pawns hanging per move, the fitted model also leaves 0.2 on average (moment matching)
@@ -102,7 +118,7 @@ $$\nabla_w \ell = \sum_n \Big( x(s_n, a^*_n) - \mathbb{E}_{a \sim P(\cdot \mid s
 - This moment matching is what later calibrates the bots' blunder rate (see [[ECP-Calculation]])
 
 > [!warning] IIA
-> - The conditional logit assumes **independence of irrelevant alternatives**: the odds of $a$ vs $c$ don't depend on what other moves exist
+> - The conditional logit assumes **independence of irrelevant alternatives** (IIA): the odds of $a$ vs $c$ don't depend on what other moves exist
 > - Consequence: adding a near-duplicate of $a$ steals probability from every move proportionally, instead of mostly from $a$ (not in source)
 > - The M7 mixture models (see [[ECP-Mixtures]]) and the Bayesian posterior predictive both relax this, which is part of why they predict better
 
@@ -117,8 +133,8 @@ $$\nabla_w \ell = \sum_n \Big( x(s_n, a^*_n) - \mathbb{E}_{a \sim P(\cdot \mid s
 | $c$: dxe5 | 1 | 0 | 0 |
 
 - Weights:
-    - 1200: $w = (1.0, -0.3, 0.8)$, likes checks, barely cares about hanging pieces
-    - 2000: $w = (1.2, -0.6, 0.3)$
+    - 1200: $\mathbf{w} = (1.0, -0.3, 0.8)$, likes checks, barely cares about hanging pieces
+    - 2000: $\mathbf{w} = (1.2, -0.6, 0.3)$
 
 ---
 

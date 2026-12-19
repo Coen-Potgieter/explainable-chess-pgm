@@ -63,7 +63,7 @@ $$
 > $$
 
 - **MLE**: $\hat{\theta} = \arg \max_{\theta} \log p(\mathcal{D} \mid \theta)$
-- In the project: $\log p(\mathcal{D} \mid w) = \sum_n \log P(a^*_n \mid s_n)$, see [[ECP-ConditionalLogit]]
+- In the project: $\log p(\mathcal{D} \mid \mathbf{w}) = \sum_n \log P(a^*_n \mid s_n)$, see [[ECP-ConditionalLogit]]
 - MLE overfits when parameters outnumber the evidence, eg. 34 weights from 15 endgame positions in a band (report §5)
 
 ## Bayes' Rule
@@ -87,25 +87,25 @@ $$p(\theta \mid \mathcal{D}) = \frac{p(\mathcal{D} \mid \theta)\, p(\theta)}{p(\
 
 $$
 \begin{aligned}
-    p(w) &= \prod_{f=1}^{F} \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{w_f^2}{2\sigma^2}\right) && \text{[independent Gaussians]} \\
-    \implies \log p(w) &= \sum_{f=1}^{F} \left[ -\tfrac{1}{2}\log(2\pi\sigma^2) - \frac{w_f^2}{2\sigma^2} \right] && \text{[log product rule, } \log e^x = x \text{]} \\
+    p(\mathbf{w}) &= \prod_{f=1}^{F} \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{w_f^2}{2\sigma^2}\right) && \text{[independent Gaussians]} \\
+    \implies \log p(\mathbf{w}) &= \sum_{f=1}^{F} \left[ -\tfrac{1}{2}\log(2\pi\sigma^2) - \frac{w_f^2}{2\sigma^2} \right] && \text{[log product rule, } \log e^x = x \text{]} \\
     &= -\frac{1}{2\sigma^2} \sum_{f=1}^{F} w_f^2 \; \underbrace{- \tfrac{F}{2}\log(2\pi\sigma^2)}_{\text{const}} \\
-    &= -\frac{1}{2\sigma^2} \|w\|^2 + \text{const}
+    &= -\frac{1}{2\sigma^2} \|\mathbf{w}\|^2 + \text{const}
 \end{aligned}
 $$
 
-- Here the constant is the log of the Gaussian's normalising factor $\frac{1}{\sqrt{2\pi\sigma^2}}$; it has no $w$ in it, so it doesn't move the $\arg\max$
+- Here the constant is the log of the Gaussian's normalising factor $\frac{1}{\sqrt{2\pi\sigma^2}}$; it has no $\mathbf{w}$ in it, so it doesn't move the $\arg\max$
 - This is a different constant from the $-\log p(\mathcal{D})$ above; in the MAP objective both get lumped into one "$+\,\text{const}$"
 - Every prior has some such term, but what's left over depends on the prior:
     - **Laplace** prior $p(w_f) \propto e^{-|w_f|/b}$ gives $-\frac{1}{b}\sum_f |w_f|$, ie. **L1** (lasso) instead of L2
-    - **Flat** prior ($p(w)$ the same everywhere): $\log p(w)$ is *entirely* constant, so MAP = MLE
+    - **Flat** prior ($p(\mathbf{w})$ the same everywhere): $\log p(\mathbf{w})$ is *entirely* constant, so MAP = MLE
 - "Constant" is relative to what we optimise: if $\sigma$ were also learned, $-\tfrac{F}{2}\log(2\pi\sigma^2)$ would depend on it and could no longer be dropped; that's exactly the situation in the hierarchical model, where $\tau_f$ is learned (see [[ECP-HierarchicalPrior]])
 
-- So MAP = maximise log-likelihood minus $\frac{1}{2\sigma^2} \|w\|^2$, which is **exactly L2-regularised MLE** with $\lambda = 1/\sigma^2$ (in the $\frac{\lambda}{2}\|w\|^2$ convention)
-    - **Recall:** $\|w\|$ is the Euclidean (L2) norm, that are applied for vectors: 
+- So MAP = maximise log-likelihood minus $\frac{1}{2\sigma^2} \|\mathbf{w}\|^2$, which is **exactly L2-regularised MLE** with $\lambda = 1/\sigma^2$ (in the $\frac{\lambda}{2}\|\mathbf{w}\|^2$ convention)
+    - **Recall:** $\|\mathbf{w}\|$ is the Euclidean (L2) norm, that are applied for vectors: 
         $$
         \begin{aligned}
-            \|w\| &= \sqrt{(w_1^2 + w_2^2 + w_3^2 + \dots + w_n^2)} \\
+            \|\mathbf{w}\| &= \sqrt{(w_1^2 + w_2^2 + w_3^2 + \dots + w_n^2)} \\
             &= \sqrt{\sum_n w_n^2}
         \end{aligned}
         $$
