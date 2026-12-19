@@ -80,25 +80,65 @@ def normal_laplace():
     save(fig, "normal-laplace")
 
 
-def halfnormal_gumbel():
+def uniform():
+    fig, ax = plt.subplots(figsize=(5.5, 3.4))
+    for (a, b), c in [((0, 1), C[0]), ((-1, 3), C[1])]:
+        x = np.linspace(-1.5, 3.5, 1001)
+        ax.plot(x, stats.uniform.pdf(x, a, b - a), color=c, label=f"Uniform({a}, {b}), mean {(a + b) / 2:g}")
+        ax.axvline((a + b) / 2, color=c, ls=":", lw=1)
+    ax.set_title("Uniform: flat, height 1 / width")
+    ax.set_xlabel("$x$")
+    ax.legend(frameon=False, fontsize=8)
+    save(fig, "uniform")
+
+
+def normal():
+    x = np.linspace(-4, 5, 901)
     fig, ax = plt.subplots(1, 2, figsize=(10, 3.4))
 
-    x = np.linspace(0, 2, 401)
-    for s, c in [(0.5, C[0]), (1.0, C[1])]:
-        ax[0].plot(x, stats.halfnorm.pdf(x, scale=s), color=c, label=f"HalfNormal({s})")
-    ax[0].axvline(0.5 * np.sqrt(2 / np.pi), color=C[0], ls=":", lw=1)
-    ax[0].set_title(r"HalfNormal: prior on a step size $\tau_f$")
-    ax[0].set_xlabel(r"$\tau$")
+    for (m, s), c, ls in [((0, 1), C[0], "-"), ((0, 0.5), C[0], "--"), ((2, 1), C[1], "-")]:
+        ax[0].plot(x, stats.norm.pdf(x, m, s), color=c, ls=ls, label=rf"Normal($\mu={m}, \sigma={s}$)")
+    ax[0].set_title(r"$\mu$ slides, $\sigma$ stretches")
+    ax[0].set_xlabel("$x$")
     ax[0].legend(frameon=False, fontsize=8)
 
+    x = np.linspace(-4, 4, 801)
+    y = stats.norm.pdf(x)
+    ax[1].plot(x, y, color=C[0])
+    for k, alpha in [(2, 0.15), (1, 0.3)]:
+        m = np.abs(x) <= k
+        ax[1].fill_between(x[m], y[m], color=C[0], alpha=alpha, lw=0)
+    ax[1].text(0, 0.15, "68%", ha="center")
+    ax[1].text(1.5, 0.03, "95% within $\\pm2\\sigma$", ha="left", fontsize=8)
+    ax[1].set_title(r"Normal(0, 1): mass within $\pm1\sigma$ and $\pm2\sigma$")
+    ax[1].set_xlabel(r"$x$ (in units of $\sigma$)")
+    save(fig, "normal")
+
+
+def halfnormal():
+    x = np.linspace(-2, 2, 801)
+    fig, ax = plt.subplots(figsize=(5.5, 3.4))
+    ax.plot(x, stats.norm.pdf(x, scale=0.5), color="grey", ls="--", label=r"Normal($0, 0.5^2$) before folding")
+    xp = x[x >= 0]
+    ax.plot(xp, stats.halfnorm.pdf(xp, scale=0.5), color=C[0], label="HalfNormal(0.5)")
+    ax.plot(xp, stats.halfnorm.pdf(xp, scale=1.0), color=C[1], label="HalfNormal(1.0)")
+    ax.axvline(0.5 * np.sqrt(2 / np.pi), color=C[0], ls=":", lw=1)
+    ax.set_title(r"HalfNormal: prior on a step size $\tau_f$")
+    ax.set_xlabel(r"$\tau$")
+    ax.legend(frameon=False, fontsize=8)
+    save(fig, "halfnormal")
+
+
+def gumbel():
     x = np.linspace(-3, 6, 901)
-    ax[1].plot(x, stats.gumbel_r.pdf(x), color=C[0], label="Gumbel(0, 1)")
-    ax[1].plot(x, stats.norm.pdf(x), color="grey", ls="--", label="Normal(0, 1) for comparison")
-    ax[1].axvline(np.euler_gamma, color=C[0], ls=":", lw=1)
-    ax[1].set_title("Gumbel: skewed right (mean 0.58 dotted)")
-    ax[1].set_xlabel(r"noise $\epsilon$")
-    ax[1].legend(frameon=False, fontsize=8)
-    save(fig, "halfnormal-gumbel")
+    fig, ax = plt.subplots(figsize=(5.5, 3.4))
+    ax.plot(x, stats.gumbel_r.pdf(x), color=C[0], label="Gumbel(0, 1)")
+    ax.plot(x, stats.norm.pdf(x), color="grey", ls="--", label="Normal(0, 1) for comparison")
+    ax.axvline(np.euler_gamma, color=C[0], ls=":", lw=1)
+    ax.set_title("Gumbel: skewed right (mean 0.58 dotted)")
+    ax.set_xlabel(r"noise $\epsilon$")
+    ax.legend(frameon=False, fontsize=8)
+    save(fig, "gumbel")
 
 
 def beta_shapes():
@@ -176,5 +216,5 @@ def gamma():
 
 
 if __name__ == "__main__":
-    for f in (discrete, normal_laplace, halfnormal_gumbel, beta_shapes, beta_pseudocounts, dirichlet, gamma):
+    for f in (discrete, uniform, normal, halfnormal, normal_laplace, gumbel, beta_shapes, beta_pseudocounts, dirichlet, gamma):
         f()

@@ -105,7 +105,7 @@ graph LR
 
 ### Diagram
 
-![[ECP-Distributions-discrete.png | center | 700]]
+![[ECP-Distributions-discrete.png | center | 1200]]
 
 ## Bernoulli
 
@@ -150,6 +150,12 @@ graph LR
 - Mean $\frac{a + b}{2}$, variance $\frac{(b - a)^2}{12}$
 - Uniform on $[0, 1]$ is $\text{Beta}(1, 1)$
 
+### Diagram
+
+![[ECP-Distributions-uniform.png | center | 700]]
+
+- A wider range means a lower height, so the area stays 1; dotted lines are the means
+
 ## Normal (Gaussian)
 
 - **Story**: the sum of many small independent effects, which is why it's everywhere (central limit theorem); also the default "probably near $\mu$, rarely far" prior
@@ -163,6 +169,13 @@ $$p(x) = \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{(x - \mu)^2}{2\sigma^2}\
 - Log density is $-\frac{(x - \mu)^2}{2\sigma^2} + \text{const}$, a downward parabola; as a prior on a weight, that's the L2 penalty
 - **In the project**: priors on band-0 weights ($\mu_f \sim \mathcal{N}(0, 2^2)$), the random-walk steps, and the Elo prior $\mathcal{N}(1500, 1000^2)$
 
+### Diagram
+
+![[ECP-Distributions-normal.png | center | 700]]
+
+- Left: changing $\mu$ moves the bell, changing $\sigma$ makes it narrower and taller (same area)
+- Right: the shaded bands are the 68% and 95% rule of thumb
+
 ## HalfNormal
 
 - **Story**: a Normal folded at 0, ie. $|X|$ for $X \sim \mathcal{N}(0, \sigma^2)$; a prior for something that must be positive and is probably small
@@ -171,6 +184,13 @@ $$p(x) = \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{(x - \mu)^2}{2\sigma^2}\
 - Note $\sigma$ is the parameter of the *unfolded* Normal, not the HalfNormal's own standard deviation
 - **In the project**: $\tau_f \sim \text{HalfNormal}(0.5)$ and $\sigma_f \sim \text{HalfNormal}(0.5)$: mean 0.40, s.d. 0.30, and only a 4.6% chance of exceeding 1
     - Highest density is at 0, so the prior gently prefers "this weight doesn't change across bands" unless the data says otherwise
+
+### Diagram
+
+![[ECP-Distributions-halfnormal.png | center | 700]]
+
+- The dashed Normal's left half is folded onto the right, which doubles the height: HalfNormal(0.5) peaks at 1.6 where the Normal peaks at 0.8
+- Dotted line is HalfNormal(0.5)'s mean, 0.40; HalfNormal(1.0) is the weaker prior, allowing larger step sizes
 
 ## Laplace
 
@@ -200,10 +220,9 @@ $$p(x) = \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{(x - \mu)^2}{2\sigma^2}\
 
 ### Diagram
 
-![[ECP-Distributions-halfnormal-gumbel.png | center | 700]]
+![[ECP-Distributions-gumbel.png | center | 700]]
 
-- Left (HalfNormal, see above): dotted line is HalfNormal(0.5)'s mean, 0.40
-- Right: dotted line is the Gumbel's mean, 0.58, right of its peak at 0
+- Dotted line is the Gumbel's mean, 0.58, right of its peak at 0; the long right tail is what "occasionally a move looks much better than it is" looks like
 
 ## Beta
 
