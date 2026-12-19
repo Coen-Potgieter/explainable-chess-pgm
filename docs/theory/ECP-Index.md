@@ -9,6 +9,7 @@ source: "Project docs (docs/report.md, docs/design.md)"
 > - Notation is a reference to keep open, not something to read first
 
 # [[ECP-Notation|Notation]]
+# [[ECP-Distributions|Distributions]]
 # [[ECP-BayesianBasics|Bayesian Basics]]
 # [[ECP-ConjugatePriors|Conjugate Priors]]
 # [[ECP-ConditionalLogit|Conditional Logit]]

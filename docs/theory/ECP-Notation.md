@@ -44,6 +44,7 @@ source: "Project docs (docs/report.md §2, §4.6–4.8; src/ecp/hier.py, src/ecp
 - $\mathcal{N}(m, v) \equiv \text{Normal distribution with mean } m \text{ and variance } v$
 - $\text{Beta}(\alpha, \beta) \equiv \text{Beta distribution on } [0, 1]$; $\alpha, \beta$ act as pseudo-counts of successes and failures (context separates this $\beta$ from $\beta_k$ below)
 - $h \equiv \text{Successes (eg. blunders) in } m \text{ trials}$
+- $\mathbb{E}[X] \equiv \text{Mean (expected value)}$, $\text{Var}(X) \equiv \text{Variance}$; other families ($\text{Dirichlet}$, $\text{Gamma}$, $\text{HalfNormal}$, $\text{Laplace}$, $\text{Gumbel}$) are defined in [[ECP-Distributions]]
 - $\text{KL}(q \,\|\, p) \equiv \text{Kullback–Leibler divergence from } q \text{ to } p$
 
 # Hierarchical Prior
