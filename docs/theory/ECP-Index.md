@@ -10,6 +10,7 @@ source: "Project docs (docs/report.md, docs/design.md)"
 
 # [[ECP-Notation|Notation]]
 # [[ECP-BayesianBasics|Bayesian Basics]]
+# [[ECP-ConjugatePriors|Conjugate Priors]]
 # [[ECP-ConditionalLogit|Conditional Logit]]
 # [[ECP-Features|Features]]
 # [[ECP-Evaluation|Evaluation]]
