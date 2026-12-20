@@ -43,6 +43,13 @@ $$p(x_1, \dots, x_m) = \prod_{j=1}^{m} p(x_j \mid \text{parents}(x_j))$$
 - Reads as a generative story: first draw $R$, then $C$ given $R$, then $Bl$ given $C$
 - **Plates** (boxes in a diagram) mean "repeat this for every $n$", eg. one choice node per position
 
+### Diagram
+
+```mermaid
+graph LR
+    R["rating R"] --> C["calculation C"] --> Bl["blunder Bl"]
+```
+
 ## Conditional Independence in a Chain
 
 - In a chain $A \to B \to C$: $A \perp C \mid B$ (knowing $B$ blocks the path)
@@ -50,6 +57,21 @@ $$p(x_1, \dots, x_m) = \prod_{j=1}^{m} p(x_j \mid \text{parents}(x_j))$$
 - **In the project:** the band weights form a chain $\mathbf{w}_0 \to \mathbf{w}_1 \to \dots \to \mathbf{w}_6$ (see [[ECP-HierarchicalPrior]])
     - Given $\mathbf{w}_2$ and $\mathbf{w}_4$, the band-3 weights don't depend on any other band's weights
     - But we never observe the weights, only moves, so data from every band flows along the chain and informs every other band, most strongly its neighbours
+
+### Diagram
+
+- Shaded nodes are observed: data enters at the bottom and spreads sideways along the chain
+
+```mermaid
+graph LR
+    W0["w_0"] --> W1["w_1"] --> W2["w_2"] --> D["..."] --> W6["w_6"]
+    W0 --> A0["moves, band 0"]
+    W1 --> A1["moves, band 1"]
+    W2 --> A2["moves, band 2"]
+    W6 --> A6["moves, band 6"]
+    classDef obs fill:#bbb,stroke:#333,color:#000
+    class A0,A1,A2,A6 obs
+```
 - Other structures (forks, colliders, "explaining away") matter in general but not for this model, so we skip them (see the video)
 
 # Undirected Models and CRFs
@@ -74,6 +96,26 @@ $$P(a \mid s) = \frac{\exp(\mathbf{w} \cdot \mathbf{x}(s, a))}{Z(s)}, \qquad Z(s
 - $Z(s)$ is the softmax denominator, and it's cheap here (a sum over ~31 moves); in big CRFs (eg. labelling every word in a sentence jointly) $Z$ is the hard part
 - Why mention it: the feature-weight-factor view is what generalises, eg. adding a second output (the opponent's reply) would be a two-variable CRF
 
+### Diagram
+
+- Shaded = input, conditioned on; edges are undirected
+- A general CRF has many outputs linked to each other, not just inputs feeding one output; the conditional logit is the one-output special case
+
+```mermaid
+graph LR
+    subgraph CL["Conditional logit: one output"]
+        S["position s"] --- A["move a"]
+    end
+    subgraph LC["Linear-chain CRF: many outputs"]
+        X["sentence x"] --- Y1["tag y1"]
+        X --- Y2["tag y2"]
+        X --- Y3["tag y3"]
+        Y1 --- Y2 --- Y3
+    end
+    classDef obs fill:#bbb,stroke:#333,color:#000
+    class S,X obs
+```
+
 # The Project's Model as a PGM
 
 ## Full Factorisation
@@ -84,6 +126,24 @@ $$p(\mu, \sigma, \tau, W, a^*_{1:N} \mid s_{1:N}) = \underbrace{p(\mu)\,p(\sigma
 
 - The directed part is the hierarchy; each choice term is the one-factor CRF above
 - Each position's choice depends only on its own band and phase's weights: that's the conditional independence that makes the likelihood a cheap sum over positions
+
+### Diagram
+
+```mermaid
+graph LR
+    MS["μ, σ"] --> W0
+    T["τ"] --> W1
+    T --> W6
+    subgraph P["plate: each phase p"]
+        W0["w_0,p"] --> W1["w_1,p"] --> D["..."] --> W6["w_6,p"]
+    end
+    subgraph N["plate: each position n"]
+        S["position s_n"] --> A["move a*_n"]
+    end
+    P -->|"weights of this player's band and phase"| A
+    classDef obs fill:#bbb,stroke:#333,color:#000
+    class S,A obs
+```
 
 ## Latent Variables (M7)
 
