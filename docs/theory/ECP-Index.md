@@ -16,6 +16,7 @@ source: "Project docs (docs/report.md, docs/design.md)"
 # [[ECP-Features|Features]]
 # [[ECP-Evaluation|Evaluation]]
 # [[ECP-GraphicalModels|Graphical Models]]
+# [[ECP-RandomWalkPrior|Random-Walk Prior]]
 # [[ECP-HierarchicalPrior|Hierarchical Random-Walk Prior]]
 # [[ECP-ApproximateInference|Approximate Inference]]
 # [[ECP-Mixtures|Mixtures and Latent Styles]]

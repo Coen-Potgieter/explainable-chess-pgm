@@ -60,6 +60,7 @@ See [[ECP-Notation]]. Builds on [[ECP-BayesianBasics]], [[ECP-ConditionalLogit]]
 
 ## The Random Walk
 
+- The method itself, with a toy example: see [[ECP-RandomWalkPrior]]
 - Why a random walk and not "all bands drawn around one shared mean"?
     - The shared-mean version treats bands as exchangeable: 1000 is as similar to 2200 as to 1200
     - Bands are ordered, so the random walk shrinks each band towards its **neighbours** instead, which lets weights trend smoothly with rating

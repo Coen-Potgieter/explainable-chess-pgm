@@ -5,8 +5,8 @@ For an agent continuing work on the user's personal theory notes. Read this, `CL
 ## What the notes are
 
 - Personal Obsidian study notes that explain the theory behind this project (an interpretable, rating-conditioned model of human chess move choice) to the user, who knows general ML but not this project's statistics.
-- 15 notes, `ECP-` prefix. `ECP-Index.md` gives the reading order; `ECP-Notation.md` is the shared symbol reference.
-- Reading order: Notation (reference) → Distributions → BayesianBasics → ConjugatePriors → ConditionalLogit → Features → Evaluation → GraphicalModels → HierarchicalPrior → ApproximateInference → Mixtures → Lookahead → Calculation → EloRatings.
+- 16 notes, `ECP-` prefix. `ECP-Index.md` gives the reading order; `ECP-Notation.md` is the shared symbol reference.
+- Reading order: Notation (reference) → Distributions → BayesianBasics → ConjugatePriors → ConditionalLogit → Features → Evaluation → GraphicalModels → RandomWalkPrior → HierarchicalPrior → ApproximateInference → Mixtures → Lookahead → Calculation → EloRatings.
 - The user has reviewed Distributions, BayesianBasics, ConjugatePriors and part of ConditionalLogit. The rest are unreviewed, so they may have errors the user hasn't caught.
 
 ## Hard rules
