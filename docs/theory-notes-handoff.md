@@ -33,7 +33,7 @@ For an agent continuing work on the user's personal theory notes. Read this, `CL
   - generic parameters are $\theta$.
 - $\beta$ is the Beta parameter, and $\beta_k$ is the blunder indicator; context tells them apart.
 - Pseudo-counts are explained in Distributions in two readings: $\alpha-1, \beta-1$ goes with the mode or MAP, and $\alpha, \beta$ goes with the mean. Keep later notes consistent with that.
-- **Figures** (Distributions and MCMC) are matplotlib PNGs in `docs/theory/img/`, made by `make_distribution_figures.py` and `make_mcmc_figures.py` there. Run them with `.venv/bin/python docs/theory/img/<script>` from the repo root.
+- **Figures** (Distributions, MCMC, and the funnel in ApproximateInference) are matplotlib PNGs in `docs/theory/img/`, made by `make_distribution_figures.py` and `make_mcmc_figures.py` there. Run them with `.venv/bin/python docs/theory/img/<script>` from the repo root.
   - They're embedded as `![[ECP-Distributions-<name>.png | center | 1200]]`. The user widened these to 1200, so use 1200.
   - PNGs go beyond the style guide's diagram rule. The user accepted this because density curves can't be drawn in Mermaid.
 - `source:` lines name the project files used (`docs/report.md` sections, `src/ecp/*.py`). For general theory, they say "Written from general knowledge, not checked against a text" and suggest a textbook to cross-check.

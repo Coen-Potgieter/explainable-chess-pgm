@@ -41,13 +41,29 @@ See [[ECP-Notation]]. Assumes [[ECP-BayesianBasics]].
 ## The Funnel and Non-Centring
 
 - In a hierarchical model, small $\tau_f$ forces all band weights close together; large $\tau_f$ lets them spread
-- So the posterior is a **funnel**: wide at the top, needle-thin at the bottom; a step size that suits the top flies off the walls at the bottom (divergences)
+    - **Example:** at $\tau = 1$ a step between bands is typically within $\pm 2$; at $\tau = 0.01$, within $\pm 0.02$, a region 100× narrower
+- So the posterior is a **funnel**: wide at the top, needle-thin at the bottom (left plot below)
+- Why that breaks inference:
+    - NUTS uses one step size; one that suits the top flies off the walls at the bottom (divergences), so the neck is under-explored and small $\tau$ is under-represented
+    - A step size small enough for the neck explores the top painfully slowly
+    - Mean-field SVI can't represent "the spread of $\mathbf{w}$ depends on $\tau$" at all
 - **Non-centred** fix: sample standard normals $\varepsilon_{b,p,f}$ and *build* the weights deterministically:
 
 $$w_{b,p,f} = w_{0,p,f} + \sum_{j=1}^{b} \tau_f\, \varepsilon_{j,p,f}$$
 
-- Same model, but the sampler now explores $(\tau, \varepsilon)$, which are roughly independent, instead of the funnel-shaped $(\tau, \mathbf{w})$
+- This is **not adding noise**: $\tau \varepsilon$ with $\varepsilon \sim \mathcal{N}(0, 1)$ is exactly $\mathcal{N}(0, \tau^2)$, so the model and the posterior over $\mathbf{w}$ are unchanged
+- What changes is the **coordinates** the sampler moves in: $(\tau, \varepsilon)$ instead of $(\tau, \mathbf{w})$
+    - $\varepsilon$'s prior is $\mathcal{N}(0, 1)$ whatever $\tau$ is, so the funnel becomes a flat band (right plot)
+    - The sampler moves $\varepsilon$; the narrowing happens in the multiplication by $\tau$, outside the sampler's view
+- Each band pair still has its own step $\tau_f \varepsilon_{b}$; $\tau_f$ only sets their shared typical size
 - The project writes the random walk this way (`assemble_W` in `src/ecp/hier.py`), and it helps SVI too
+- Caveat: when a group has lots of data, the data pins $\mathbf{w}$ down, which makes $\varepsilon$ depend on $\tau$ again; centred can then be better
+
+### Diagram
+
+- One random-walk step drawn from the prior, $\tau \sim \text{HalfNormal}(0.5)$; the same draws in both plots
+
+![[ECP-ApproximateInference-funnel.png | center | 1200]]
 
 # Variational Inference and SVI
 

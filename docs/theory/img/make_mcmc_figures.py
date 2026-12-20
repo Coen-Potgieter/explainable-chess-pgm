@@ -1,4 +1,4 @@
-"""Figures for docs/theory/ECP-MCMC.md.
+"""Figures for docs/theory/ECP-MCMC.md and the funnel figure in ECP-ApproximateInference.md.
 
 Run from the repo root: .venv/bin/python docs/theory/img/make_mcmc_figures.py
 """
@@ -23,9 +23,9 @@ plt.rcParams.update({
 })
 
 
-def save(fig, name):
+def save(fig, name, note="MCMC"):
     fig.tight_layout()
-    fig.savefig(OUT / f"ECP-MCMC-{name}.png", facecolor="white")
+    fig.savefig(OUT / f"ECP-{note}-{name}.png", facecolor="white")
     plt.close(fig)
 
 
@@ -111,6 +111,30 @@ def two_modes():
     save(fig, "modes")
 
 
+def funnel():
+    # Random-walk prior for one step: tau ~ HalfNormal(0.5), step = tau * eps, eps ~ N(0, 1)
+    rng = np.random.default_rng(2)
+    n = 4000
+    tau = np.abs(rng.normal(0, 0.5, n))
+    eps = rng.standard_normal(n)
+    step = tau * eps
+
+    fig, ax = plt.subplots(1, 2, figsize=(10, 3.5))
+    ax[0].scatter(step, tau, s=3, color=C[0], alpha=0.4)
+    ax[0].set_title("centred: sampler moves in (step, $\\tau$)")
+    ax[0].set_xlabel("step $w_b - w_{b-1}$")
+    ax[0].set_ylabel(r"$\tau$ (log scale)")
+    ax[1].scatter(eps, tau, s=3, color=C[2], alpha=0.4)
+    ax[1].set_title("non-centred: sampler moves in ($\\varepsilon$, $\\tau$)")
+    ax[1].set_xlabel(r"$\varepsilon$")
+    ax[1].set_ylabel(r"$\tau$ (log scale)")
+    for a in ax:
+        a.set_yscale("log")
+        a.set_ylim(1e-3, 2)
+    save(fig, "funnel", note="ApproximateInference")
+
+
 if __name__ == "__main__":
     coin_posterior()
     two_modes()
+    funnel()
