@@ -48,14 +48,7 @@ See [[ECP-Notation]]. The features feed the model in [[ECP-ConditionalLogit]].
 
 ## Principles (24)
 
-- **Development and king safety**: `develops` (knight or bishop off its home square), `castles`, `forfeits_castling`, `king_shield` (pawns in front of the king), `king_exposure` (enemy attacks on our king zone), `king_pressure` (our attacks on theirs), `early_queen`
-    - `early_queen`: 1 if the move is **any queen move** within the first 10 moves (`fullmove_number <= 10`), else 0
-        - Encodes the opening maxim "don't bring the queen out early": it can be chased around by minor pieces, losing tempi
-        - Purely a move-type and move-number flag: it ignores where the queen goes, what it sees, and the rest of the board
-        - So it fires on a strong queen move just as much as a bad one; the context ("is this queen move actually good?") has to come from the other features, eg. `see_gain`, `threat_value`, `hangs_value`
-        - A pawn move that opens lines for the queen doesn't trigger it, since the moved piece is a pawn; the queen's extra scope shows up in `mobility` instead, which counts queen moves too
-        - Effectively an extra `piece_queen` intercept that only applies in the opening (not in source)
-        - Zero by construction after move 10, so its middlegame and endgame weights are unidentified (`docs/research-log.md`)
+- **Development and king safety**: `develops` (knight or bishop off its home square), `castles`, `forfeits_castling`, `king_shield` (pawns in front of the king), `king_exposure` (enemy attacks on our king zone), `king_pressure` (our attacks on theirs), `early_queen` (any queen move in the first 10 moves, regardless of where it goes)
 - **Centre and activity**: `center_control` (attacks on d4, e4, d5, e5), `center_pawn`, `mobility` (our legal moves next turn), `opp_mobility`, `rook_open_file`, `king_activity`
 - **Pawn structure**: `passed_push`, `creates_isolated`, `creates_doubled`
 - **Strategy**: `simplify_when_ahead` (trading pieces when ahead in material)
