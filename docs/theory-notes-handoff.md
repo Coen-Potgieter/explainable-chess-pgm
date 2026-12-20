@@ -5,8 +5,8 @@ For an agent continuing work on the user's personal theory notes. Read this, `CL
 ## What the notes are
 
 - Personal Obsidian study notes that explain the theory behind this project (an interpretable, rating-conditioned model of human chess move choice) to the user, who knows general ML but not this project's statistics.
-- 16 notes, `ECP-` prefix. `ECP-Index.md` gives the reading order; `ECP-Notation.md` is the shared symbol reference.
-- Reading order: Notation (reference) → Distributions → BayesianBasics → ConjugatePriors → ConditionalLogit → Features → Evaluation → GraphicalModels → RandomWalkPrior → HierarchicalPrior → ApproximateInference → Mixtures → Lookahead → Calculation → EloRatings.
+- 17 notes, `ECP-` prefix. `ECP-Index.md` gives the reading order; `ECP-Notation.md` is the shared symbol reference.
+- Reading order: Notation (reference) → Distributions → BayesianBasics → ConjugatePriors → ConditionalLogit → Features → Evaluation → GraphicalModels → RandomWalkPrior → HierarchicalPrior → MCMC → ApproximateInference → Mixtures → Lookahead → Calculation → EloRatings.
 - The user has reviewed Distributions, BayesianBasics, ConjugatePriors and part of ConditionalLogit. The rest are unreviewed, so they may have errors the user hasn't caught.
 
 ## Hard rules
@@ -33,7 +33,7 @@ For an agent continuing work on the user's personal theory notes. Read this, `CL
   - generic parameters are $\theta$.
 - $\beta$ is the Beta parameter, and $\beta_k$ is the blunder indicator; context tells them apart.
 - Pseudo-counts are explained in Distributions in two readings: $\alpha-1, \beta-1$ goes with the mode or MAP, and $\alpha, \beta$ goes with the mean. Keep later notes consistent with that.
-- **Figures** (Distributions only) are matplotlib PNGs in `docs/theory/img/`, made by `docs/theory/img/make_distribution_figures.py`. Run it with `.venv/bin/python docs/theory/img/make_distribution_figures.py` from the repo root.
+- **Figures** (Distributions and MCMC) are matplotlib PNGs in `docs/theory/img/`, made by `make_distribution_figures.py` and `make_mcmc_figures.py` there. Run them with `.venv/bin/python docs/theory/img/<script>` from the repo root.
   - They're embedded as `![[ECP-Distributions-<name>.png | center | 1200]]`. The user widened these to 1200, so use 1200.
   - PNGs go beyond the style guide's diagram rule. The user accepted this because density curves can't be drawn in Mermaid.
 - `source:` lines name the project files used (`docs/report.md` sections, `src/ecp/*.py`). For general theory, they say "Written from general knowledge, not checked against a text" and suggest a textbook to cross-check.

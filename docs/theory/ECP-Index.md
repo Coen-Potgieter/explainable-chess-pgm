@@ -18,6 +18,7 @@ source: "Project docs (docs/report.md, docs/design.md)"
 # [[ECP-GraphicalModels|Graphical Models]]
 # [[ECP-RandomWalkPrior|Random-Walk Prior]]
 # [[ECP-HierarchicalPrior|Hierarchical Random-Walk Prior]]
+# [[ECP-MCMC|MCMC]]
 # [[ECP-ApproximateInference|Approximate Inference]]
 # [[ECP-Mixtures|Mixtures and Latent Styles]]
 # [[ECP-Lookahead|Lookahead]]

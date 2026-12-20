@@ -34,28 +34,9 @@ See [[ECP-Notation]]. Assumes [[ECP-BayesianBasics]].
 
 # MCMC and NUTS
 
-## The Idea
-
-- Think of a hiker in fog who can only feel the altitude where they stand, wandering so that they spend time in each valley in proportion to its depth; their footprints map the landscape
-- A **Markov chain** that proposes moves and accepts or rejects them so that, in the long run, it visits $\theta$ with frequency $\propto p(\theta \mid \mathcal{D})$
-- Only ratios of posterior densities are needed, so $p(\mathcal{D})$ cancels:
-
-$$\frac{p(\theta' \mid \mathcal{D})}{p(\theta \mid \mathcal{D})} = \frac{p(\mathcal{D} \mid \theta')\, p(\theta')}{p(\mathcal{D} \mid \theta)\, p(\theta)}$$
-
-- The draws are correlated and the start is arbitrary, so we discard a warm-up phase and run several chains
-
-## Hamiltonian Monte Carlo and NUTS
-
-- Random-walk proposals are hopeless in hundreds of dimensions: almost every random step goes downhill and is rejected
-- **HMC** uses the gradient: treat $-\log p(\theta \mid \mathcal{D})$ as a landscape and simulate a frictionless ball rolling across it with a random initial kick; it travels far along the posterior's shape before we stop it and propose where it landed
-- **NUTS** (No-U-Turn Sampler) picks the trajectory length automatically: roll until the path starts doubling back
-- This is what NumPyro runs when "NUTS" is mentioned
-
-## Diagnostics
-
-- **$\hat{R}$** (R-hat): compares the spread within each chain to the spread between chains; near 1.00 means the chains agree, the project's run got at most 1.024
-- **ESS** (effective sample size): correlated draws are worth fewer independent ones; minimum 218 here
-- **Divergences**: the simulated ball flew off because the landscape curved too sharply; a few (4 here) is tolerable, many means biased results
+- How MCMC works, the main samplers (incl. HMC and NUTS) and the diagnostics: see [[ECP-MCMC]]
+- The project runs NumPyro's NUTS on a 7,000-position subsample: 2 chains × 400 warm-up + 400 draws, 54 min
+- Diagnostics: max $\hat{R}$ 1.024, min ESS 218, 4 divergences; acceptable for a calibration check, but not perfect
 
 ## The Funnel and Non-Centring
 
