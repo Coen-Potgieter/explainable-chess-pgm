@@ -69,6 +69,14 @@ $$
     - Gumbel is the distribution of a maximum of many random things, so it's a natural choice for "noise"; the real reason it's used is that it gives this closed form
 - Thus a weight's size is measured *relative to the noise*: doubling all weights is like halving the noise, ie. a more deterministic player
 
+> [!note] Why noise at all, and why Gumbel rather than Normal (not in source)
+> - **Why noise:** without it the model is a pure argmax, so every move except the top-scoring one gets probability 0. The first time a human plays any other move, the likelihood is 0 (log-likelihood $-\infty$) and nothing can be fitted. The noise is what turns a ranking into a probability model
+> - **Why on every move:** the noise stands for whatever we didn't put in $\mathbf{x}(s,a)$, and that differs move by move (this move fits a plan we don't encode, that one the player simply didn't notice). So each move gets its own $\epsilon_a$
+> - **Why Gumbel:** independent Gumbel noise gives the softmax, which is one line to compute, and its gradient is the simple "observed minus expected features"
+>     - Independent **Normal** noise gives the **probit** model instead. The probability of the argmax is then a ~30-dimensional Gaussian integral per position with no closed form, so it has to be simulated, which is far slower and noisier to fit
+>     - The two give almost the same predictions: what matters is the *difference* of two noises, and the difference of two Gumbels is a logistic distribution, which is very close to a Normal. So the choice is convenience at almost no cost, not style points
+> - **The catch:** the noise being *independent* across moves is what causes IIA (below), whether it's Gumbel or Normal. A probit with correlated noise (similar moves get similar noise) avoids IIA, but at that computational cost
+
 ## Why "Conditional"?
 
 | | Logistic regression | Multinomial logit | Conditional logit |
@@ -120,6 +128,11 @@ $$\nabla_\mathbf{w} \ell = \sum_n \Big( \mathbf{x}(s_n, a^*_n) - \mathbb{E}_{a \
 > [!warning] IIA
 > - The conditional logit assumes **independence of irrelevant alternatives** (IIA): the odds of $a$ vs $c$ don't depend on what other moves exist
 > - Consequence: adding a near-duplicate of $a$ steals probability from every move proportionally, instead of mostly from $a$ (not in source)
+> - **Example** (not in source): a pawn on b2 can recapture on c3, and the alternative is the quiet Nf3. Humans recapture 60% of the time, so the model learns utilities with odds 60 : 40
+>     - Now take the same position with pawns on b2 *and* d2, so bxc3 and dxc3 both recapture and look the same to the features
+>     - A human still decides "recapture or not" first (60 : 40) and then picks a pawn: bxc3 30%, dxc3 30%, Nf3 40%
+>     - The logit gives both recaptures the same utility, so the odds become 60 : 60 : 40, ie. bxc3 37.5%, dxc3 37.5%, Nf3 25%. Nf3 has lost 15 points only because a second way to do the same thing exists
+> - Why it matters in chess: positions are full of near-duplicate moves (a rook to any square on an open file, several waiting king moves, two ways to recapture). The logit gives an idea more probability the more moves carry it out, which distorts both predictions and the probabilities quoted in explanations
 > - The M7 mixture models (see [[ECP-Mixtures]]) and the Bayesian posterior predictive both relax this, which is part of why they predict better
 
 # Full Worked Example

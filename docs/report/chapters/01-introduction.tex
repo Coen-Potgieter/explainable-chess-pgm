@@ -27,7 +27,7 @@ Existing models of human chess play are either accurate but opaque (neural move 
 
 The problem addressed in this study is therefore the absence of an interpretable, probabilistic model of human move choice that can contrast players of different ratings. The desired outcome is a model that predicts which legal move a player of a given rating will choose, explains each prediction through a small set of named, human-style features, and quantifies how credible the difference between two ratings is.
 
-The scope is deliberately restricted. Features are computed without search beyond static exchange evaluation and one-move mate checks, the data are a sample of online rapid games from one week, and the model aims for interpretability rather than state-of-the-art accuracy. A simple model is not expected to match neural predictors; the purpose of this study is to establish what such a model can and cannot say about human choice.
+The scope is deliberately restricted. The base model's features are computed without search beyond static exchange evaluation and one-move mate checks; lookahead and calculation are added afterwards as extensions, so that their contribution can be measured against this baseline. The data are a sample of online rapid games from one week, and the model aims for interpretability rather than state-of-the-art accuracy. A simple model is not expected to match neural predictors; the purpose of this study is to establish what such a model can and cannot say about human choice.
 
 \section{Research Questions and Hypotheses}
 \label{sec:rqs}
