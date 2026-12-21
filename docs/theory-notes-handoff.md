@@ -45,6 +45,7 @@ For an agent continuing work on the user's personal theory notes. Read this, `CL
   - If it's only a question, answer in chat and delete the marker.
   - After that, check with `grep -rn CLAUDE docs/theory` that none remain.
 - They want pushback. If a query rests on a misunderstanding, say so plainly. If they're right that something is useless or wrong, agree and say why.
+- Some design questions are parked for later discussion with the user (see "Open discussions" in `docs/ideas.md`, eg. whether M7's latent "styles" are really styles). If a query touches one, answer it but don't treat it as decided, and don't rename things in the notes on your own.
 - Check every arithmetic result in worked examples (use Python). Results quoted from the project must match `docs/report.md` or `results/*/summary.md`. Don't invent numbers.
 
 ## Known items to fix in the notes

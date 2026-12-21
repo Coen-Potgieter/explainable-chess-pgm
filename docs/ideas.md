@@ -68,3 +68,16 @@ Cost: **S** = an afternoon, no new data; **M** = a day or two, maybe a feature r
 | --- | --- | --- | --- |
 | Re-run SVI vs NUTS on the actual v2 setup | The check used one phase, the v1 prior and 3,000 SVI steps; the full fit was three phases, v2 and 800 steps. The 0.82× correction may not transfer exactly | M (about an hour of NUTS) | Confirms or corrects the interval widths in the weights figure |
 | Note the implied L2 prior scale | The code penalises the mean NLL, so l2 = 1e-4 means a prior s.d. of about 0.2 per standardised weight, not "negligible" | S | Accuracy of the write-up |
+
+## Open discussions
+
+Parked until the user has worked through the theory notes. Nothing here is decided.
+
+### Latent styles (M7 mixture): what they are, and whether to iterate
+
+- **Settled:** the mixture earns its place on held-out data (test gain 0.10–0.12 nats; styles-only K = 4 has fewer parameters than the per-band model).
+- **Open: is "style" the right name?** The classes don't persist within a game (H5 failed), NLL keeps falling to K = 8 with no plateau, and part of the gain is sharp vs diffuse decisions rather than different principles. So the latent looks like a per-decision *mode* plus a correction for a too-narrow softmax, not a player trait. Candidate rename: "decision modes".
+- **Open: how to give a latent a meaning** beyond its label: build the property into the structure and test it, check against observed variables not used in fitting, and make predictions that could fail.
+- **Open: what other latents, if any:** random-coefficients logit (likely replaces the mixture), observed covariates such as clock before more latents, a per-player true-skill latent, latent plans (needs consecutive moves).
+- **Cheap check, not yet run:** a temperature-only mixture (shared weights, K temperatures) on the full data, to split the gain into "different principles" vs "different sharpness".
+- The user has more thoughts on this to raise later.
