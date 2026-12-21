@@ -1,0 +1,12 @@
+\chapter{Interactive Demo}
+\label{app:demo}
+
+The repository's \texttt{web/} folder is a static website that runs the project's feature, explanation and interface code (\texttt{features.py}, \texttt{explain.py} and a thin \texttt{web\_api.py}) in the browser with Pyodide~\cite{pyodide}. It uses 100 posterior draws of the v2 weights, 0.29 MB in total. There is no JavaScript port of the model, so the demo computes exactly the features and explanations reported here. It has two modes.
+
+\paragraph{Explore}
+For any position, entered on the board, as a FEN string, or picked from a gallery of validation positions where the 1200 and 2000 bands disagree for a credible reason, the demo shows the likely moves at two chosen ratings, each move's probability across all ratings, and the rating contrast. Every term shows its 90\% interval, and is flagged when it is not credible or when its weight is set mostly by the prior. Clicking a move explains why the comparison rating ranks it above or below its top choice.
+
+\paragraph{Play the model}
+A bot samples moves as a player of a chosen rating would: it draws weights from the posterior, then a move from the softmax, so it blunders as the model does. After each of the user's moves, a coach compares it with what the comparison rating would play, and says why.
+
+Building the demo was also a test of the model. Its first gallery pick exposed the underpromotion bug of \cref{sec:res-weights}, which no aggregate metric had flagged.

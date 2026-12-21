@@ -12,7 +12,7 @@ O-O here, mainly because they weight king safety more and material grabs less".
 
 - Design and research questions: [`docs/design.md`](docs/design.md)
 - Lab notebook: [`docs/research-log.md`](docs/research-log.md)
-- Report: [`docs/report.md`](docs/report.md) (once written)
+- Report: [`docs/report/main.pdf`](docs/report/main.pdf) (LaTeX source in `docs/report/`; a shorter Markdown version is in [`docs/report.md`](docs/report.md))
 - Reading list: [`docs/reading-list.md`](docs/reading-list.md)
 
 ## Setup

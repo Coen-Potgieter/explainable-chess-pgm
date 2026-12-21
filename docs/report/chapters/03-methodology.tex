@@ -1,0 +1,297 @@
+\chapter{Methodology}
+\label{ch:method}
+
+This chapter describes how the models were built and evaluated. The primary objective was a model that predicts which legal move a player of a given rating chooses, explains each prediction through named features, and quantifies how credible the differences between ratings are.
+
+The process began with collecting games and sampling positions, after which every legal move of every position was described by a fixed set of features. The hierarchical model was then specified and fitted, criticised and revised. Three extensions were added to probe what the base model leaves out, and finally the models were evaluated for prediction, explanation and playing strength.
+
+\section{Data and Position Sampling}
+\label{sec:data}
+
+\subsection{Data Source}
+
+Games were taken from the Lichess open database for November 2026~\cite{lichessdb}. The monthly dump was streamed from its start rather than downloaded in full, and 17.8M games were scanned, covering 1--6 November (UTC). The stream was stopped once every rating band had enough qualifying games, which kept the disk and compute requirements of the project modest.
+
+\subsection{Filtering and Sampling}
+
+A game was kept if it satisfied all of the following:
+\begin{itemize}
+  \item it was a rated rapid or classical game;
+  \item it ended normally or on time;
+  \item both players' ratings fell in the same 200-point band, from 1000--1199 up to 2200--2399 (seven bands);
+  \item it lasted at least 20 plies.
+\end{itemize}
+
+From the qualifying games, 4,000 were taken per band, and up to ten positions were sampled from each. A position was excluded if the player to move (the \emph{mover}) had less than 30 seconds on the clock, or if only one legal move was available. This gave 280,000 positions with 31 legal moves each on average. Each position is labelled with the mover's band $b$ and with an observed game phase $p$. The opening is moves 1--10, and the endgame is any position with at most 13 pawns' worth of non-pawn material on the board; every other position is middlegame. Positions are also classed as \emph{tactical} if the mover is in check, has a piece en prise, or has a move that wins material by static exchange evaluation, and as \emph{quiet} otherwise.
+
+\subsection{Data Splits}
+
+The positions were split 80/10/10 into training, validation and test sets \emph{by game}, so that positions from one game never appear in two splits. The training split holds about 225,000 positions and the test split 26,890. Every model choice was made on the validation split. The test split was used once for the base models, and once more for the two mixture models frozen on validation (\cref{sec:res-styles}). The lookahead and calculation experiments have so far been evaluated on validation only.
+
+\subsection{Engine Annotations}
+
+A stratified subsample of positions was analysed with Stockfish~19~\cite{stockfish} at depth 10, with MultiPV set to the number of legal moves, so that every legal move receives its own evaluation. The subsample holds 1,500 training, 1,000 validation and 1,000 test positions per band. These scores are used for three purposes: the engine baseline, the measurement of blunder rates (a move losing at least three pawns relative to the best move, judged at depth 10), and the calculation features of \cref{sec:method-calc}. \Cref{tab:data} summarises the data.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Summary of the data used in this study.}
+  \label{tab:data}
+  \small
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Item} & \textbf{Value} \\
+    \midrule
+    Source & Lichess, November 2026 (1--6 November, 17.8M games scanned) \\
+    Games & Rated rapid/classical, both players in one band, $\geq 20$ plies \\
+    Bands & 7 bands of 200 points, 1000--2399 \\
+    Sample & 4,000 games per band, up to 10 positions per game \\
+    Positions & 280,000 (31 legal moves on average, 7M legal-move rows in training) \\
+    Splits & 80/10/10 by game; test $n = 26{,}890$ \\
+    Engine subsample & Stockfish 19, depth 10, all legal moves; 1,500/1,000/1,000 per band \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Feature Design}
+\label{sec:features}
+
+\subsection{Requirements}
+
+The features were designed to satisfy three requirements. Firstly, each feature must \emph{vary across the legal moves} of a position; otherwise it cancels in the softmax (\cref{sec:theory-clogit}). ``I have a bad bishop'' is constant across moves, but ``this pawn move puts a pawn on my bishop's colour'' is not. Secondly, features must be cheap: apart from static exchange evaluation (SEE) and one-move mate checks, no search is used. Thirdly, every feature must have a name a chess player would recognise, so that its weight can be stated in a sentence.
+
+The 34 features fall into two groups. The \emph{tactical} features (\cref{tab:tactical}) describe concrete material and forcing consequences of a move. The \emph{principle} features (\cref{tab:principles}) describe the general guidelines that coaches teach. All features were computed with python-chess~\cite{pythonchess}. Features that look at the position after a hypothetical ``pass'' by the opponent (threats and own mobility) use a null move.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Tactical features.]{Tactical features. Material is measured in pawns (minor piece 3, rook 5, queen 9).}
+  \label{tab:tactical}
+  \small
+  \begin{tabularx}{\textwidth}{@{}lX@{}}
+    \toprule
+    \textbf{Feature} & \textbf{Definition} \\
+    \midrule
+    \feat{see_gain} & Net material won by the move, including the opponent's best recapture sequence (SEE) \\
+    \feat{is_capture} & The move is a capture \\
+    \feat{hangs_value} & Largest material the opponent can then win by a capture, excluding the moved piece (already priced by \feat{see_gain}) \\
+    \feat{threat_value} & Largest material the mover could win next move if the opponent passed \\
+    \feat{escapes} & Material at stake on the moved piece's original square, if it was under attack \\
+    \feat{is_check} & The move gives check \\
+    \feat{is_mate} & The move gives checkmate \\
+    \feat{allows_mate} & The opponent then has a mate in one \\
+    \feat{is_recapture} & The move captures on the square of the opponent's last capture \\
+    \feat{promotes} & The move promotes a pawn to a queen \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Principle features.]{Principle features. ``King zone'' is the king's square and the squares adjacent to it.}
+  \label{tab:principles}
+  \small
+  \begin{tabularx}{\textwidth}{@{}lX@{}}
+    \toprule
+    \textbf{Feature} & \textbf{Definition} \\
+    \midrule
+    \feat{develops} & A knight or bishop leaves its starting square \\
+    \feat{castles} & The move castles \\
+    \feat{forfeits_castling} & The move gives up a castling right without castling \\
+    \feat{center_control} & Number of the mover's attacks on d4, e4, d5 and e5 after the move \\
+    \feat{center_pawn} & A pawn moves to a central square \\
+    \feat{mobility} & The mover's legal moves after the move (if the opponent passed), divided by 10 \\
+    \feat{opp_mobility} & The opponent's legal moves after the move, divided by 10 \\
+    \feat{king_shield} & Own pawns in front of the king, counted only when the king is on its first two ranks \\
+    \feat{king_exposure} & Number of enemy attacks on the mover's king zone after the move \\
+    \feat{king_pressure} & Number of the mover's attacks on the enemy king zone after the move \\
+    \feat{passed_push} & Relative rank reached by a passed pawn that moves, divided by 7 \\
+    \feat{creates_isolated} & Change in the mover's number of isolated pawns \\
+    \feat{creates_doubled} & Change in the mover's number of doubled pawns \\
+    \feat{simplify_when_ahead} & Non-pawn material traded off, multiplied by the (clipped) material balance \\
+    \feat{early_queen} & A queen move within the first 10 moves \\
+    \feat{rook_open_file} & Change in the openness of the file a rook stands on \\
+    \feat{king_activity} & Change in the king's centralisation \\
+    \feat{retreat} & A piece other than a pawn or king moves backwards \\
+    \feat{advance} & Ranks moved forward, divided by 7 (zero for king moves) \\
+    \feat{piece_*} (5 features) & Which piece moves: knight, bishop, rook, queen or king (pawn is the reference) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Standardisation and Caveats}
+
+All features were standardised with the mean and standard deviation of the training split, so that weights are on a common scale and are reported per standard deviation. The features are heuristics. ``En prise'' is approximate, threats and mobility rely on a null move, and some features are collinear (for example \feat{promotes} with \feat{see_gain}, and \feat{castles} with \feat{piece_king}). Each weight is therefore a partial effect given the other features, not an ``importance''.
+
+\section{Model Development}
+\label{sec:model}
+
+This section specifies the base model, its hierarchical prior, the inference procedure, and the revision of the prior after criticism. It does not introduce new theory, but applies the framework of \cref{sec:theory}.
+
+\subsection{Conditional Logit per Band and Phase}
+
+For a position $s$ with mover in band $b$ and phase $p$, the utility and choice probability of each legal move $a \in A(s)$ are
+\begin{equation}
+  U(a) = \w_{b,p} \cdot \x(s,a), \qquad
+  P(a \mid s) = \frac{\exp U(a)}{\sum_{a' \in A(s)} \exp U(a')},
+  \label{eq:model}
+\end{equation}
+with a separate weight vector $\w_{b,p} \in \mathbb{R}^{34}$ for each of the $7 \times 3 = 21$ band--phase cells, or 714 weights in total.
+
+To place the model in context, a ladder of simpler models was fitted by maximum likelihood with a small L2 penalty ($10^{-4}$ on the mean NLL), using L-BFGS~\cite{liu1989}:
+\begin{itemize}
+  \item \textbf{B0}, uniform over legal moves;
+  \item \textbf{B1}, material only: a softmax over \feat{see_gain} with a fitted temperature;
+  \item \textbf{T} and \textbf{P}, tactical or principle features only, per band;
+  \item \textbf{TP}, all features with weights per band;
+  \item \textbf{TPx}, all features with weights per band and phase, the no-pooling version of \cref{eq:model}.
+\end{itemize}
+An engine baseline, \textbf{B2}, applies a softmax with a per-band temperature to Stockfish's evaluation of each move, in the spirit of Regan and Haworth~\cite{regan2011}.
+
+\subsection{Hierarchical Prior}
+\label{sec:method-hier}
+
+The no-pooling model treats the 21 cells as unrelated. The hierarchical prior instead encodes two beliefs: neighbouring rating bands behave similarly, and the three phases of the lowest band share a common starting point. For each feature $f$ and phase $p$,
+\begin{align}
+  w_{0,p,f} &= \mu_f + \sigma_f \, z_{p,f}, & z_{p,f} &\sim \N(0, 1), \label{eq:hier-base}\\
+  w_{b,p,f} &= w_{b-1,p,f} + \tau_f \, \epsilon_{b,p,f}, & \epsilon_{b,p,f} &\sim \N(0, 1), \quad b = 1, \ldots, 6, \label{eq:hier-rw}
+\end{align}
+with hyperpriors
+\begin{equation}
+  \mu_f \sim \N(0, 2^2), \qquad \sigma_f \sim \mathrm{HalfNormal}(0.5), \qquad \tau_f \sim \mathrm{HalfNormal}(0.5).
+  \label{eq:hyper}
+\end{equation}
+\Cref{eq:hier-rw} is the Gaussian random walk of \cref{eq:rw}, written in non-centred form, so that $w_{b,p,f} \sim \N(w_{b-1,p,f}, \tau_f^2)$. The step size $\tau_f$ is learned per feature and shared by the three phase chains of that feature. A small $\tau_f$ means that the feature's weight is flat across ratings, and a large one that it changes with skill, so $\tau_f$ is itself a finding of the model. \Cref{fig:hier} shows the model as a directed graph.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      latent/.style={circle, draw, thick, minimum size=10mm, inner sep=0pt, font=\small},
+      obs/.style={latent, fill=black!15},
+      hyper/.style={latent, minimum size=9mm},
+      arr/.style={-{Stealth[length=2mm]}, thick},
+      node distance=6mm and 10mm]
+    \node[hyper] (mu) {$\mu_f$};
+    \node[hyper, right=8mm of mu] (sig) {$\sigma_f$};
+    \node[latent, below=10mm of $(mu)!0.5!(sig)$] (w0) {$w_{0,p,f}$};
+    \node[latent, right=14mm of w0] (w1) {$w_{1,p,f}$};
+    \node[right=10mm of w1] (dots) {$\cdots$};
+    \node[latent, right=10mm of dots] (w6) {$w_{6,p,f}$};
+    \node[hyper, above=12mm of dots] (tau) {$\tau_f$};
+    \node[obs, below=12mm of w0] (y0) {$a_{0}$};
+    \node[obs, below=12mm of w1] (y1) {$a_{1}$};
+    \node[obs, below=12mm of w6] (y6) {$a_{6}$};
+    \draw[arr] (mu) -- (w0);
+    \draw[arr] (sig) -- (w0);
+    \draw[arr] (w0) -- (w1);
+    \draw[arr] (w1) -- (dots);
+    \draw[arr] (dots) -- (w6);
+    \draw[arr] (tau) -- (w1);
+    \draw[arr] (tau) -- (w6);
+    \draw[arr] (w0) -- (y0);
+    \draw[arr] (w1) -- (y1);
+    \draw[arr] (w6) -- (y6);
+    \node[draw, rounded corners, inner sep=4mm, fit=(w0)(w6)(y0)(y6), label={[anchor=south east, font=\scriptsize]south east:phases $p = 1,2,3$}] (platep) {};
+    \node[draw, rounded corners, inner sep=3mm, fit=(mu)(sig)(tau)(platep), label={[anchor=north west, font=\scriptsize]north west:features $f = 1, \ldots, 34$}] {};
+  \end{tikzpicture}
+  \caption[The hierarchical prior as a directed graphical model.]{The hierarchical prior as a directed graphical model. Each weight chain is a random walk over the seven rating bands. The lowest band's phase weights share the mean $\mu_f$, and the step size $\tau_f$ is shared by the phase chains of a feature. Shaded nodes $a_b$ stand for the moves chosen by players in band $b$, generated by the conditional logit of \cref{eq:model} (which in fact uses all 34 weights of the cell jointly).}
+  \label{fig:hier}
+\end{figure}
+
+The model rests on three assumptions, which define its structure but also limit it:
+\begin{enumerate}[label=(\roman*)]
+  \item The weights of a band depend on the other bands only through their immediate neighbours (a first-order random walk).
+  \item The step size $\tau_f$ is the same for every pair of neighbouring bands; a change from 1000 to 1200 is treated like a change from 2000 to 2200.
+  \item Given the weights, the choices in different positions are independent, and each choice depends only on the features of the legal moves.
+\end{enumerate}
+Assumption (ii) was checked after fitting: the root-mean-square change between neighbouring bands, measured on per-band maximum likelihood fits that do not assume it, is roughly constant across the six transitions (0.06--0.09 per standardised weight). Assumption (iii) is the one the mixtures of \cref{sec:method-styles} test.
+
+\subsection{Inference}
+
+The posterior over the 714 weights and their hyperparameters was approximated with mean-field SVI in NumPyro~\cite{phan2019}, using an AutoNormal guide on the full training split (about 225,000 positions and 7M legal-move rows, in full batches). The guide was initialised at the maximum likelihood weights with an initial scale of 0.01, and optimised for 800 steps of Adam~\cite{kingma2015} at a learning rate of 0.005. The ELBO per position flattened over the final steps. Predictions were made both with the posterior mean (plug-in) and by averaging over draws from the guide (posterior predictive, \cref{eq:predictive}).
+
+Mean-field SVI understates posterior uncertainty, so its intervals were checked against NUTS~\cite{hoffman2014} on a reduced problem (middlegame only, 1,000 positions per band). The sampler converged (largest $\hat R$ 1.024, four divergent transitions). The comparison is reported in \cref{sec:limitations}.
+
+\subsection{Model Criticism: From v1 to v2}
+\label{sec:v1v2}
+
+The first hierarchical model (v1) pooled only across bands: each phase had its own independent $\N(0, 3^2)$ prior on the lowest band's weights. In the learning-curve experiment of \cref{sec:res-pooling}, at 250 training positions per band, v1 lost badly to the tuned maximum likelihood fit on one of the five subsamples (NLL 2.642 vs 2.411). The cause was found in the endgame cells, which held only about 15 positions per band for 34 weights, with nothing to share strength across phases.
+
+The second model (v2), \cref{eq:hier-base,eq:hier-rw,eq:hyper}, adds the shared phase mean $\mu_f$, and was chosen before its results were seen. v2 still lost one subsample when scored by the plug-in posterior mean. A few weights in sparse cells were inflated (for example a SEE weight of 5.4 against 1.6 for maximum likelihood) and gave confidently wrong predictions on a handful of positions. A tighter prior did not help, but the posterior predictive did, because those inflated weights come with wide posteriors. All variants are reported in \cref{ch:results}.
+
+\section{Extensions}
+\label{sec:extensions}
+
+\subsection{Latent Decision Styles}
+\label{sec:method-styles}
+
+The positions are about five sampled plies per player per game, not consecutive moves, so the latent plans originally envisaged (a hidden Markov model over plans) are not identifiable. Instead, a latent class $z$ selects the weights:
+\begin{equation}
+  P(a \mid s) = \sum_{k=1}^{K} \pi_{b,k} \, \softmax_a\!\big(\w_{k,p} \cdot \x(s,\cdot)\big).
+  \label{eq:styles}
+\end{equation}
+Two variants were fitted. In the \emph{styles-only} variant, the class weights $\w_{k,p}$ are shared by all bands, and rating enters only through the mixing weights $\pi_{b,k}$. In the \emph{hybrid} variant, band--phase base weights receive shared style offsets. The class is either redrawn at each decision or fixed for one player through one game. A mixed-membership variant gives each player-game its own class proportions, $\boldsymbol\theta_g \sim \mathrm{Dirichlet}(\alpha \boldsymbol\pi_b)$, with $\alpha$ fitted on the training split. The fits maximise the marginal likelihood directly with L-BFGS, for $K \in \{2, 3, 4, 6, 8\}$. $K$, the level and the variant were chosen on validation.
+
+\subsection{Evaluator and Lookahead}
+\label{sec:method-lookahead}
+
+The base model scores moves, not positions, so it cannot look ahead. Following van Opheusden et al.~\cite{vanopheusden2023}, it was rewritten as a position evaluator plus move habits. The features are split into move habits $\boldsymbol\psi(s,a)$ (piece moved, capture, check, castling, and so on) and position features $\boldsymbol\phi(t)$ of any position $t$, taken from the root mover's point of view. The position features are material, the best capture for the side to move, threats, mate in one, and own-minus-opponent centre control, mobility, king safety, pawn structure and development. With $V_b(t) = \mathbf{v}_b \cdot \boldsymbol\phi(t)$, three models were compared:
+\begin{align}
+  \text{d0:}\quad & Q(s,a) = \mathbf{r}_b \cdot \boldsymbol\psi(s,a) + V_b(s_a), \label{eq:d0}\\
+  \text{d1:}\quad & Q(s,a) = \mathbf{r}_b \cdot \boldsymbol\psi(s,a) + \softmin_{T_b}\big\{ V_b(s_{aa'}) : a' \in A(s_a) \big\}, \label{eq:d1}\\
+  \text{mix:}\quad & P = \pi_b P_{\text{d0}} + (1 - \pi_b) P_{\text{d1}}, \label{eq:mix}
+\end{align}
+where $s_{aa'}$ is the position after move $a$ and reply $a'$, and the same $\mathbf{r}_b$ and $\mathbf{v}_b$ are used at both depths. The softmin,
+\begin{equation}
+  \softmin_T(x_1, \ldots, x_n) = -T \log \frac{1}{n} \sum_{i=1}^n \exp(-x_i / T),
+\end{equation}
+interpolates between an opponent who always finds the best reply ($T \to 0$) and one who replies at random ($T \to \infty$). Replies are searched at full width, about 1,000 reply positions per position, so no fitted model prunes the tree. Because this requires features for 29.2M reply positions, the experiment used a subsample of 4,000 training and 1,000 validation positions per band, with weights per band and an L2 penalty of $10^{-4}$. As a control added after seeing the mix result, d0 was also mixed with a rescaled copy of itself, which has the same number of parameters but no lookahead.
+
+\subsection{Calculation Features}
+\label{sec:method-calc}
+
+The lookahead model still lets the bots blunder far too often (\cref{sec:res-lookahead}). An explicit calculation module was therefore added: a Stockfish search to depth $k$ scores every legal move, and its verdict enters the logit as two named features with weights per band,
+\begin{equation}
+  U(a) = \w_b \cdot \x(s,a) + c_b \, \mathrm{loss}_k(s,a) + d_b \, \mathrm{blunder}_k(s,a),
+  \label{eq:calc}
+\end{equation}
+where $\mathrm{loss}_k$ is the number of pawns the move loses relative to the best move (clipped at 15), and $\mathrm{blunder}_k$ indicates a loss of at least three pawns. The principle features keep their meaning. The calculation module is a black box, but its role is explicit: one feature, one weight per rating, and a refutation line that can be shown. Models were fitted for $k \in \{1, 2, 4, 6, 10\}$ on the Stockfish-scored subsample (1,500 training and 1,000 validation positions per band, 10,500 and 7,000 in total).
+
+\section{Evaluation Protocol}
+\label{sec:evaluation}
+
+\subsection{Predictive Metrics}
+
+Models are compared on the mean negative log-likelihood of the played move per position (NLL, in nats), and on top-1 and top-3 accuracy (whether the played move is the model's most likely, or among its three most likely). For reference, a uniform guess over 31 moves has an NLL of about 3.3 nats. Intervals on NLL and on differences in NLL are 90\% bootstrap intervals, resampling games rather than positions, because positions from one game are not independent.
+
+Calibration is measured with the expected calibration error (ECE) over \emph{all} legal moves: predicted probabilities are binned, and the ECE is the move-weighted average gap between the mean predicted probability and the observed frequency of being played in each bin.
+
+\subsection{Principles versus Tactics}
+
+The contribution of each feature group is measured by its \emph{unique gain}: the drop in NLL from the model without the group to the full model, for example $\nll(\mathrm{T}) - \nll(\mathrm{TP})$ for the principles. This is reported as a share of the full model's gain over the uniform baseline, separately for each phase and for quiet and tactical positions.
+
+\subsection{Explanations}
+
+A rating contrast compares two bands' predictions for the same position. Here the contrast is between 1200--1399 and 2000--2199, on validation positions where the two bands' most likely moves differ. For the stronger band's preferred move $a^\ast$ and the weaker band's preferred move $a$, the change in preference decomposes exactly into per-feature terms $(w^{\text{strong}}_f - w^{\text{weak}}_f)\,[x_f(s,a^\ast) - x_f(s,a)]$, each with a posterior interval. The term with the largest magnitude is the contrast's \emph{top driver}. The explanations were checked in four ways:
+\begin{itemize}
+  \item \textbf{Stability across draws:} how often the top driver is the same under posterior draws of the weights;
+  \item \textbf{Stability across refits:} how often it is the same when the model is refitted on 63\% subsamples of the training games;
+  \item \textbf{Deletion:} how often removing the top term flips the predicted move, compared with removing a random non-zero term;
+  \item \textbf{Credibility:} how often the top driver's 90\% interval excludes zero.
+\end{itemize}
+
+\subsection{Playing Strength}
+
+Each model was turned into a bot that samples its move from the model's probabilities for a chosen band. Fifteen bots (v1 and calculation depths 1, 2, 4 and 10, each at the 1000, 1600 and 2200 bands) each played 30 games against each of three Stockfish~19 anchors and 6 games against every other bot, 1,080 games in total. The anchors used the engine's strength limit at nominal Elo 1320, 1600 and 2000, with 0.1 seconds per move. Ratings were fitted jointly by maximum likelihood under the Bradley--Terry model of \cref{eq:elo}, with the anchors fixed and a weak $\N(1500, 1000^2)$ prior so that bots that lose every game keep a finite rating. Intervals come from 200 bootstrap resamples of the games. Games between bots place the weak bots, which lose almost every game to the weakest anchor.
+
+\section{Implementation}
+
+\subsection{Programming Environment and Tools}
+
+The project was implemented in Python 3.12. Games were parsed and features computed with python-chess~\cite{pythonchess}, and intermediate data were stored as Parquet files with pandas. Maximum likelihood and mixture fits used SciPy's L-BFGS with gradients from JAX, and the hierarchical model was written in NumPyro~\cite{phan2019}. Engine analysis and anchor games used Stockfish~19 through the UCI protocol. Long-running stages (collection, feature extraction, engine analysis and the hierarchical fit) take between 15 and 70 minutes each on a laptop.
+
+\subsection{Reproducibility}
+
+Every experiment uses fixed random seeds and saves its configuration alongside its results, and each milestone script writes a summary of its results. The data are regenerable from the public Lichess dump, and the repository's lab notebook records the order in which decisions were made, including those made after seeing results.
+
+\subsection{Interactive Demo}
+
+The base model and its explanations were packaged into a static website. It runs the project's own Python feature and explanation code in the browser through Pyodide~\cite{pyodide}, using 100 posterior draws of the v2 weights (0.29 MB), so the demo computes exactly the features and explanations reported here. It is described in Appendix~\ref{app:demo}.

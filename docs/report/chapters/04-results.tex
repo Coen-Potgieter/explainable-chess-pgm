@@ -1,0 +1,378 @@
+\chapter{Results}
+\label{ch:results}
+
+This chapter presents the results in the order of the research questions. It begins with how well the base model predicts human moves and where its explanatory power comes from (\cref{sec:res-predictive,sec:res-principles}). It then turns to how the weights change with skill, what partial pooling contributes, and how reliable the explanations are (\cref{sec:res-weights,sec:res-pooling,sec:res-explanations}). The final three sections cover the extensions: latent styles, lookahead, and calculation with playing strength (\cref{sec:res-styles,sec:res-lookahead,sec:res-calc}).
+
+\section{Predictive Adequacy}
+\label{sec:res-predictive}
+
+\Cref{tab:predictive} compares the base models on the test split. Each step up the ladder improves the fit. Tactical features alone take the top-1 accuracy from 5\% (uniform) to 30\%, and principle features alone reach 18\%. Together, with weights per band and phase, they reach 35.7\%. The hierarchical model matches the best maximum likelihood fit (NLL 2.186 against 2.188), with the highest top-1 accuracy at 36.0\%. With about 32,000 training positions per band, the prior is largely overwhelmed by the data; its advantage lies in the scarce-data regime (\cref{sec:res-pooling}).
+
+\begin{table}[htbp]
+  \centering
+  \caption[Predictive performance on the test split.]{Predictive performance on the test split ($n = 26{,}890$ positions, 31 legal moves on average). Intervals are 90\% game-bootstrap intervals.}
+  \label{tab:predictive}
+  \small
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{Model} & \textbf{NLL [90\% CI]} & \textbf{Top-1} & \textbf{Top-3} \\
+    \midrule
+    B0 uniform & 3.308 & 0.051 & 0.145 \\
+    B1 material only (SEE) & 2.885 & 0.175 & 0.303 \\
+    T tactical features only & 2.448 & 0.302 & 0.522 \\
+    P principle features only & 2.957 & 0.181 & 0.395 \\
+    TP all features, per band (MLE) & 2.233 & 0.345 & 0.621 \\
+    TPx all features, per band $\times$ phase (MLE) & 2.188 \ci{2.174}{2.202} & 0.357 & 0.638 \\
+    Hierarchical v2, plug-in & 2.186 \ci{2.171}{2.201} & \textbf{0.360} & \textbf{0.639} \\
+    Hierarchical v2, posterior predictive & \textbf{2.186} \ci{2.170}{2.200} & 0.360 & 0.639 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Two further observations can be made.
+\begin{itemize}
+  \item \textbf{Predictability does not change with skill.} Top-1 accuracy ranges only from 0.35 to 0.37 across the seven bands. Strong players are no easier or harder to predict than weak ones; as \cref{sec:res-weights} shows, what changes is \emph{how} they weigh the features.
+  \item \textbf{The model and the engine are complementary.} On the engine test subsample ($n = 7{,}000$), the engine-softmax baseline reaches an NLL of 2.431 and a top-1 accuracy of 0.370, against 2.280 and 0.336 for the TP model. The interpretable model therefore ranks the plausible alternatives better (lower NLL), while the engine is better at singling out the move that was played. Adding the engine's evaluation loss to TP as one more feature gives 2.109 and 0.394, better than both. The features therefore capture human tendencies beyond ``how good is the move''.
+\end{itemize}
+
+The hierarchical model is also well calibrated. Its expected calibration error over all legal moves on the test split is 0.004: when it gives a move probability $p$, that move is played about a fraction $p$ of the time.
+
+\section{Principles versus Tactics}
+\label{sec:res-principles}
+
+\Cref{tab:principles-tactics} shows the unique gain of each feature group as a share of the full model's gain over the uniform baseline, on the validation split. The shares need not sum to one, because the groups overlap in what they explain.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Unique share of the NLL gain by feature group.]{Unique share of the NLL gain over uniform for each feature group, by phase and position type (validation). n.s.: the 90\% bootstrap interval includes zero.}
+  \label{tab:principles-tactics}
+  \small
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    \textbf{Positions} & \textbf{Principles} & \textbf{Tactics} \\
+    \midrule
+    Opening, quiet & \textbf{0.71} & 0.28 \\
+    Opening, tactical & 0.10 & 0.68 \\
+    Middlegame, quiet & 0.30 & 0.69 \\
+    Middlegame, tactical & 0.02 & 0.80 \\
+    Endgame, quiet & 0.19 & 0.94 \\
+    Endgame, tactical & $-0.01$ (n.s.) & 0.86 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{H1 is supported.} Principles carry about 70\% of the unique gain in quiet openings, but only 2\% in tactical middlegames and nothing in tactical endgames. One concern is that quiet opening moves are memorised opening theory dressed up as principles. In moves 6--10 alone, however, principles still carry 63\% of the gain (78\% in moves 1--5). Memorisation therefore inflates the opening figure but does not explain it. The principle share is flat across rating, between 0.18 and 0.21 in every band.
+
+\section{How Weights Change with Skill}
+\label{sec:res-weights}
+
+\Cref{fig:weights} shows the posterior median and 90\% interval of every weight, by rating band and phase. Cells in which a feature varies in fewer than 30 positions are omitted, since their weights are set almost entirely by the prior.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{weights_vs_rating.png}
+  \caption[Posterior weights by rating band and phase.]{Posterior median and 90\% interval of each weight of the hierarchical v2 model, by rating band and phase. Cells where a feature varies in fewer than 30 positions are omitted.}
+  \label{fig:weights}
+\end{figure}
+
+\textbf{H2 is supported.} From the 1000--1199 band to the 2200--2399 band:
+\begin{itemize}
+  \item the weight on SEE material gain rises in every phase (opening 3.0 $\to$ 4.2 per standard deviation; middlegame 2.1 $\to$ 3.2);
+  \item the penalty for leaving material hanging roughly doubles (opening $-1.8 \to -3.3$; middlegame $-1.0 \to -2.2$; endgame $-1.5 \to -2.6$);
+  \item in middlegames and endgames, the penalty for allowing mate in one grows about sixfold ($-0.07 \to -0.43$ and $-0.47$), while it is flat in the opening.
+\end{itemize}
+These features also have the largest random-walk step sizes $\tau_f$, by a wide margin. Rating mostly changes how players see material.
+
+\textbf{H3 is partly supported.}
+\begin{itemize}
+  \item Checks lose weight in middlegames ($0.25 \to 0.10$) and become more negative in openings ($-0.31 \to -0.45$).
+  \item Captures lose weight in middlegames and endgames, and knight moves lose weight in the opening.
+  \item In the opening, king pressure turns from neutral to strongly negative ($-0.05 \to -0.65$): strong players avoid premature attacks. Development ($0.18 \to 0.36$) and centre control ($0.67 \to 0.93$) rise.
+  \item Contrary to H3, the aversion to retreats \emph{increases} with rating in the opening ($-0.08 \to -0.19$), and is flat elsewhere.
+\end{itemize}
+
+Some weights are counter-intuitive and should not be over-interpreted. \feat{king_exposure} is positive in openings and endgames, which says that moves letting enemy pieces bear on one's own king are preferred; it probably stands in for active, central play. \feat{promotes} is slightly negative, because the value of a promotion is already counted in \feat{see_gain}. Since the feature marks only queen promotions, this makes the model prefer \emph{under}promotion: on validation, its top move is an underpromotion in 43 of the 117 positions where promotion is possible, against one such choice by humans. The bug was found by playing with the demo. Adding an \feat{underpromotes} indicator fixes it (43 $\to$ 0 positions; NLL on those positions 2.53 $\to$ 1.88), but the fix has not been propagated to the reported models.
+
+\section{Partial Pooling and the Posterior Predictive}
+\label{sec:res-pooling}
+
+To test the hierarchy where it is expected to matter, the models were refitted on subsamples of 250, 1,000 and 4,000 training positions per band, with five random subsamples at each size. The L2 penalty of the no-pooling model was tuned on validation at each size, which gives it an advantage. \Cref{tab:pooling} shows the results.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Learning curve: pooling versus no pooling.]{Learning curve on the validation split (mean NLL over five subsamples; in brackets, the number of subsamples on which the hierarchical model beats the tuned MLE).}
+  \label{tab:pooling}
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+     & & \multicolumn{2}{c}{\textbf{Hierarchical v2}} \\
+    \cmidrule(l){3-4}
+    \textbf{Positions per band} & \textbf{No-pooling MLE} & \textbf{Plug-in} & \textbf{Predictive} \\
+    \midrule
+    250 & 2.415 & 2.342 (4/5) & \textbf{2.229} (5/5) \\
+    1,000 & 2.259 & 2.207 (5/5) & \textbf{2.199} (5/5) \\
+    4,000 & 2.203 & 2.194 (5/5) & -- \\
+    All ($\approx$32k) & 2.190 & 2.187 & 2.187 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+As expected, pooling helps most when data are scarce: at 250 and 1,000 positions per band, the posterior predictive beats the tuned MLE on all ten subsamples, while the plug-in posterior mean loses on one. With all the data, the three are within 0.003 nats.
+
+The predictive's advantage over the plug-in is \emph{not} a matter of calibration. A single temperature fitted on the validation data itself, an oracle the predictive does not have, recovers only 0.025 of the 0.15-nat gap at 250 positions per band. The posterior predictive is an average of logits and hence a mixture of logits, effectively a random-coefficients logit that relaxes IIA. The effect vanishes when the posterior is narrow: with all the data, the best temperature is 1.00. This suggested an explicit mixture model, which \cref{sec:res-styles} confirms is worth 0.10--0.12 nats on test.
+
+\section{Explanations}
+\label{sec:res-explanations}
+
+The explanation checks compare the 1200--1399 and 2000--2199 bands on validation. The two bands' most likely moves differ in 15\% of positions. \Cref{tab:explanations} summarises the results.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Checks of rating-contrast explanations.]{Stability, faithfulness and credibility of rating-contrast explanations (1200--1399 vs 2000--2199, validation).}
+  \label{tab:explanations}
+  \small
+  \begin{tabularx}{\textwidth}{@{}Xl@{}}
+    \toprule
+    \textbf{Check} & \textbf{Result} \\
+    \midrule
+    Top feature stable across posterior draws & 96\% \\
+    Top feature stable across refits on 63\% game subsamples & 94\% (mean Spearman 0.999) \\
+    Deletion: removing the top term flips the predicted move & 55\% (random term: 22\%) \\
+    Top driver credible (90\% interval excludes zero) & 99\%; 98\% / 94\% with widened intervals \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The explanations are stable, and their top term matters far more to the prediction than a random term does. The credibility figure falls only slightly when the intervals are widened to correct for the overconfidence of SVI (\cref{sec:limitations}). The most frequent top drivers of rating contrasts are that the stronger player is:
+\begin{itemize}
+  \item more put off by leaving material hanging (15\% of contrasts);
+  \item more put off by checks (14\%);
+  \item more drawn to winning material (13\%);
+  \item more put off by knight moves (12\%);
+  \item more put off by king attacks (7\%).
+\end{itemize}
+
+\Cref{fig:example} shows a worked example in the format produced by the model, for a validation position with black to move.
+
+\begin{figure}[htbp]
+  \centering
+\begin{lstlisting}
+Position: r1r2k2/1p2ppb1/1B1p3p/1B1P1bp1/1R4P1/5P2/PPPR3P/1K6 b - - 0 25
+
+A 1200-1399 player most likely plays Bxc2+ (p=0.35); a 2000-2199 player
+prefers Bg6 (p=0.30, vs 0.21 for Bxc2+).
+What pushes the stronger player from Bxc2+ towards Bg6 (+) or back (-):
+  +0.81 [+0.75, +0.88]  Bxc2+ gives check more than Bg6 (1 vs 0);
+                        a 2000-2199 player is more put off by this.
+  +0.65 [+0.60, +0.70]  Bg6 wins material (after exchanges) more than
+                        Bxc2+ (0 vs -2); a 2000-2199 player is more drawn to this.
+  -0.50 [-0.57, -0.43]  Bg6 leaves the opponent more moves more than
+                        Bxc2+ (3.8 vs 0.3); a 2000-2199 player is more put off by this.
+  +0.20 [+0.16, +0.24]  Bxc2+ is a capture more than Bg6 (1 vs 0);
+                        a 2000-2199 player is more put off by this.
+\end{lstlisting}
+  \caption[A rating-contrast explanation for a validation position.]{A rating-contrast explanation for a validation position. Each line is one exact term of the preference difference, with its 90\% posterior interval.}
+  \label{fig:example}
+\end{figure}
+
+Bxc2+ is a checking capture that loses the bishop for a pawn after Kxc2. The model says the 1200 band is drawn to it because it is a check and a capture, while the 2000 band avoids it because it loses material, which matches what a coach would say. The player in the game, rated 2385, played a third move, Bh7.
+
+\paragraph{A faithful model does not guarantee faithful sentences}
+Faithfulness held by construction, yet the first natural-language renderer merged two signs into one verb: which move has more of a feature, and which band weights it more. As a result, it stated about half its explanations backwards (``prefers O-O because it values that it is a capture''). This was caught only by reading examples. The fixed renderer states both facts separately and shows the raw feature values, and a regression test guards it. Explanation \emph{text} therefore needs its own verification, separate from the model.
+
+\section{Latent Styles}
+\label{sec:res-styles}
+
+\Cref{tab:styles} compares the two mixture models frozen on validation with the per-band-and-phase model, on the test split.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Mixture models on the test split.]{Mixture models on the test split. Gains are relative to TPx, with 90\% game-bootstrap intervals.}
+  \label{tab:styles}
+  \small
+  \begin{tabular}{@{}lllll@{}}
+    \toprule
+    \textbf{Model} & \textbf{NLL} & \textbf{Gain vs TPx} & \textbf{Top-1} & \textbf{Top-3} \\
+    \midrule
+    TPx (per band $\times$ phase, no mixture) & 2.188 & -- & 0.357 & 0.638 \\
+    Styles-only per-decision mixture, $K = 4$ & 2.092 & 0.096 \ci{0.091}{0.101} & 0.384 & 0.653 \\
+    Hybrid per-decision mixture, $K = 8$ & \textbf{2.065} & 0.124 \ci{0.119}{0.129} & \textbf{0.388} & \textbf{0.658} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{H4 holds, at five times the predicted size.} On validation, the NLL falls steadily with $K$ (2.130, 2.104, 2.089, 2.074 and 2.065 for $K = 2, 3, 4, 6, 8$), with no plateau. This points to continuous variation in how sharply, and on what, players decide, which a random-coefficients logit would model directly. It is the same phenomenon that made the posterior predictive beat the plug-in in \cref{sec:res-pooling}.
+
+The styles-only variant matches the hybrid (at $K = 4$, 2.091 against 2.089 on validation). Band-specific weights \emph{without} a mixture are worth only 0.007 nats over a model that ignores rating. Most of what separates ratings can therefore be stated as how often each shared style is used, which \cref{fig:style-mix} shows.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{class_weights_decision.png}
+    \caption{Weights of the four classes for the most varying features. Classes 0--3 are labelled careful, diffuse, principled and active.}
+    \label{fig:style-weights}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{mix_by_rating_decision.png}
+    \caption{Share of each class by rating band.}
+    \label{fig:style-mix-sub}
+  \end{subfigure}
+  \caption{The styles-only per-decision mixture with $K = 4$.}
+  \label{fig:style-mix}
+\end{figure}
+
+The four classes (the labels are interpretations) are reproducible: matched classes correlate at 0.90 across random starts.
+\begin{itemize}
+  \item \textbf{Careful:} the largest material weights (SEE $+5.0$, hanging $-4.4$) and restricting the opponent's mobility. It is the most accurate class on its own (top-1 0.36).
+  \item \textbf{Diffuse:} small weights everywhere. Its move distribution has 2.47 nats of entropy, against 1.6--1.7 for the other classes and 3.31 for a uniform guess.
+  \item \textbf{Principled:} centre control, rescuing attacked pieces, threats, and no early queen moves.
+  \item \textbf{Active:} advancing, threats, and avoiding captures.
+\end{itemize}
+The mixing weights are free per band, yet the diffuse share falls monotonically with rating (0.20 $\to$ 0.06) and the careful share rises (0.36 $\to$ 0.48). Class membership does not vary with clock time, phase, or tactical versus quiet positions.
+
+\textbf{H5 is not supported.} A class fixed per player-game fits worse than a class drawn per decision (validation 2.13--2.15 against 2.09). Conditioning on the player's other moves in the game makes the prediction worse than the prior (2.159 against 2.133), although less so than conditioning on the moves of a random game (persistence $+0.013$ \ci{0.007}{0.018} nats). The mixed-membership model picks $\alpha = 40$, against about four other moves per player-game, which is effectively no persistence: its gain is 0.0001 \ci{-0.0004}{0.0002} nats. With five sampled moves per player-game, the honest conclusion is that within-game style is not detectable in these data.
+
+\textbf{H6 is partly supported.} The classes are interpretable, and the mix shifts cleanly with rating. But the split is not the ``materialist versus positional'' one that was expected, and the most skill-sensitive class is a diffuse mode. Since the classes do not persist within a game, they are better read as per-decision modes than as stable traits of a player.
+
+The mixture is less explainable than the single logit: its preference between two moves is no longer a sum of feature terms. The demo and the explanations of \cref{sec:res-explanations} therefore still use the hierarchical v2 model.
+
+\section{Lookahead}
+\label{sec:res-lookahead}
+
+The lookahead experiment was run on a band-stratified subsample and evaluated on validation only. \Cref{tab:lookahead} compares the evaluator models of \cref{sec:method-lookahead} with the original features on the same positions.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Evaluator and lookahead models (validation; 1,000 positions per band).}
+  \label{tab:lookahead}
+  \small
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    \textbf{Model} & \textbf{Validation NLL} & \textbf{Top-1} \\
+    \midrule
+    v1 features, per band, same positions & 2.234 & 34.6\% \\
+    d0 (evaluator, no lookahead) & 2.244 & 35.0\% \\
+    d1 (one reply of lookahead) & 2.222 & 35.9\% \\
+    Control: d0 mixed with a rescaled d0 & 2.215 & 35.1\% \\
+    mix (d0 and d1) & \textbf{2.171} & \textbf{36.2\%} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{lookahead_by_band.png}
+  \caption[Lookahead gain and depth-1 share by rating band.]{Left: gain in validation NLL from one reply of lookahead (d1 $-$ d0) and of \emph{mix} over the control, by rating band, with 90\% intervals. Right: share of depth-1 decisions in \emph{mix}.}
+  \label{fig:lookahead}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{S1 holds.} Rewriting the model as an evaluator costs 0.010 \ci{0.003}{0.017} nats against v1.
+  \item \textbf{H7 is supported.} d1 beats d0 by 0.022 \ci{0.008}{0.038} nats.
+  \item \textbf{H8 is half supported.} The d1 $-$ d0 gain grows with rating by $+0.012$ \ci{0.005}{0.020} nats per band. It is about zero for 1000--1599 and $+0.03$ to $+0.05$ above (\cref{fig:lookahead}). The share of depth-1 decisions in \emph{mix}, however, is flat (0.51--0.60): stronger players are not deep \emph{more often}, but when the depth-1 component is used, it fits them better.
+  \item \textbf{A control.} In \cref{sec:res-styles} any two-component mixture gained about 0.1 nats, largely by pairing a sharp and a diffuse component. The control mixes d0 with a rescaled copy of itself, with the same number of parameters, and gains 0.029. Its diffuse share falls with rating (14\% $\to$ 3\%), as in \cref{sec:res-styles}. \emph{mix} beats the control by 0.044 \ci{0.032}{0.056}, and that margin also grows with rating: $-0.02$ at 1000 and $+0.08$ to $+0.09$ at 2000--2200. This control was added after seeing the \emph{mix} result.
+  \item \textbf{Where it helps.} In tactical positions, lookahead hurts for 1000--1599 ($-0.035$ \ci{-0.069}{-0.001}) and helps for 1600--2399 ($+0.037$ \ci{-0.001}{0.070}). The largest gain is for strong players in middlegames ($+0.073$). There is none in openings.
+  \item \textbf{H9 (descriptive).} With lookahead, the material weight grows (3.3 $\to$ 4.1 standardised), while the weight on the static capture estimate barely moves, as predicted.
+\end{itemize}
+
+\paragraph{Blunders}
+Does the bot now play like a human? It does not: it still blunders far too often. On the 7,000 validation positions with Stockfish scores for every legal move, \cref{tab:blunders} compares how often humans play a move that loses at least three pawns with the probability each model puts on such moves.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Blunder rates of humans and evaluator models.]{Rate of moves losing at least three pawns: humans versus the probability each model puts on such moves (validation).}
+  \label{tab:blunders}
+  \small
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    \textbf{Band} & \textbf{Humans} & \textbf{v1} & \textbf{d0} & \textbf{d1} & \textbf{mix} \\
+    \midrule
+    1000 & 11.0\% & 16.5\% & 16.7\% & 16.0\% & 14.7\% \\
+    1600 & 5.8\% & 13.4\% & 13.7\% & 12.5\% & 11.5\% \\
+    2200 & 2.0\% & 14.1\% & 14.1\% & 11.7\% & 11.6\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{blunders.png}
+  \caption{Blunder rates of humans and of the evaluator models, by rating band.}
+  \label{fig:blunders}
+\end{figure}
+
+Human blunder rates fall five-fold with rating, whereas every model's rate is nearly flat (\cref{fig:blunders}). The models are calibrated in aggregate but not by move quality: they cannot tell which unclear moves lose material two or more moves later, so they spread probability over them. The NLL comparison replicates on this second sample, with \emph{mix} best in every band and d1 better than d0 from 1600 upwards.
+
+The data therefore support the reading that stronger players behave more like one-reply calculators, with the same evaluator. But one reply is a small part of what separates a 2200 player from a 1000 player. A bot that plays at its rating needs deeper or more selective calculation, which full-width search cannot afford: about 0.4 seconds per position at depth 1, and about 30 times that at depth 2.
+
+\section{Calculation and Playing Strength}
+\label{sec:res-calc}
+
+\Cref{sec:res-lookahead} left the bots blundering as often at 2200 as at 1000. A diagnosis on the Stockfish-scored positions showed why. Of the 11.7\% of probability the depth-1 model puts on moves losing at least three pawns at 2200, 10.4 points are on losses that neither the move's own features nor one reply of lookahead can show. Humans avoid exactly those moves more as rating rises (7.9\% $\to$ 1.7\%). This motivated the explicit calculation features of \cref{sec:method-calc}, whose fit is shown in \cref{tab:calc}.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Calculation features at search depth $k$.]{Calculation features at search depth $k$ (validation, Stockfish-scored subsample).}
+  \label{tab:calc}
+  \small
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{Model} & \textbf{Validation NLL} & \textbf{Top-1} & \textbf{Gain vs v1 [90\% CI]} \\
+    \midrule
+    v1 (same positions) & 2.249 & 34.2\% & -- \\
+    + depth 1 & 2.094 & 39.0\% & 0.155 \ci{0.140}{0.169} \\
+    + depth 2 & 2.059 & 39.5\% & 0.190 \ci{0.176}{0.205} \\
+    + depth 4 & 2.059 & 39.9\% & 0.190 \ci{0.173}{0.206} \\
+    + depth 10 & \textbf{2.054} & \textbf{40.4\%} & 0.195 \ci{0.179}{0.213} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{calculation.png}
+  \caption[Blunder rates and aversion to material lost, by calculation depth.]{Left: blunder rate of humans and of bots sampling from each model, by band. Right: fitted aversion per pawn lost at each search depth, by band.}
+  \label{fig:calculation}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{H10 is partly supported.} Calculation helps a great deal at every depth, but the gain saturates at depth 2. Depth 10 improves on depth 2 most at 2200 ($+0.049$ \ci{-0.007}{0.102}) and not at all at 1000--1200, which is suggestive but not significant.
+  \item \textbf{H11 is mostly supported.} The aversion per pawn lost roughly triples from 1000 to 2200 at every depth, with a jump between 1400 and 1600 (\cref{fig:calculation}, right). The depth-1 weight levels off above 1800, while the deeper weights keep rising: strong players act on what deeper search shows.
+  \item \textbf{H12 is mostly supported.} The blunder rate of a bot sampling from the depth-10 model is within 1.5 points of the human rate in five of the seven bands (2200: 2.8\% against 2.0\%). At 1000--1200 the bot is now slightly \emph{too careful} (9.1\% against 11.0\%). Smaller mistakes match as well: at 2200, 13.2\% of the bot's moves lose at least one pawn (humans 11.2\%; v1 36\%), with a mean loss of 45 against 41 centipawns.
+\end{itemize}
+
+\paragraph{Games}
+\Cref{tab:elo} gives the fitted Elo ratings of the fifteen bots from the 1,080 games described in \cref{sec:evaluation}, and \cref{fig:elo} plots them.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Elo ratings of the model bots.]{Elo ratings of the model bots on Stockfish's nominal scale, with 90\% bootstrap intervals.}
+  \label{tab:elo}
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    \textbf{Bot} & \textbf{1000 band} & \textbf{1600 band} & \textbf{2200 band} \\
+    \midrule
+    v1 & 884 \ci{795}{950} & 1037 \ci{971}{1102} & 898 \ci{818}{964} \\
+    + depth 1 & 1007 \ci{945}{1065} & 1118 \ci{1048}{1174} & 1224 \ci{1170}{1284} \\
+    + depth 2 & 1047 \ci{985}{1117} & 1294 \ci{1238}{1361} & 1484 \ci{1416}{1560} \\
+    + depth 4 & 1118 \ci{1049}{1184} & 1379 \ci{1309}{1437} & 1469 \ci{1407}{1534} \\
+    + depth 10 & 1076 \ci{998}{1131} & 1411 \ci{1325}{1505} & \textbf{1558} \ci{1491}{1630} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{elo.png}
+  \caption{Elo ratings of the model bots by imitated band and calculation depth.}
+  \label{fig:elo}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{H13 is supported.} Without calculation, the bots are about equally weak whatever band they imitate (about 900 Elo). This explains why a 1200 player beat the demo's ``2200'' bot. With calculation, strength rises with the imitated band at every depth.
+  \item \textbf{Calculation and judgement interact.} With a 1000 player's weights, going from depth 1 to depth 10 is worth about 70 Elo; with a 2200 player's weights it is worth about 330. Conversely, at depth 10, moving from 1000 to 2200 weights is worth about 480 Elo. A deep search helps only a player who acts on it, which here means a fitted, rating-specific weight on its verdict.
+  \item \textbf{Still short of the label.} The ``2200'' bot rates about 1560 on Stockfish's nominal scale, although its per-move quality is close to that of a 2200 human. Two explanations remain, and the data cannot separate them. Lichess rapid ratings sit well above engine-calibrated Elo at these levels, and anchor ratings at 0.1 seconds per move are nominal. Also, a per-move model treats mistakes as independent, while human errors cluster.
+\end{itemize}

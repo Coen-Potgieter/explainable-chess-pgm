@@ -1,0 +1,78 @@
+\chapter{Summary and Conclusion}
+\label{ch:conclusion}
+
+This project set out to build an interpretable, probabilistic model of human chess move choice that is conditioned on rating and can explain, in human terms, how choice changes with skill. The model is a conditional logit over the legal moves of a position, built on 34 named features (10 tactical and 24 principle features), with weights per rating band and game phase tied together by a hierarchical Gaussian random-walk prior.
+
+The approach was applied to 280,000 positions from Lichess rapid and classical games across seven rating bands from 1000 to 2399. Features were computed with python-chess, and a stratified subsample was scored by Stockfish~19. The posterior was approximated with stochastic variational inference and checked against NUTS on a reduced problem, and the first version of the prior was revised after it failed on sparse endgame cells. Three extensions were then added: a mixture of latent decision styles, a rewrite as a position evaluator with one reply of lookahead, and an explicit calculation feature from engine search. The models were turned into bots and rated in 1,080 games.
+
+On the test split, the hierarchical model predicts the played move with a top-1 accuracy of 36.0\% and a top-3 accuracy of 63.9\%, and it is well calibrated. It ranks plausible alternatives better than an engine-based baseline, although the engine is better at singling out the played move, and the combination of the two beats both. The main findings are as follows.
+\begin{itemize}
+  \item \textbf{Principles matter mainly in quiet openings.} They carry about 70\% of the model's unique explanatory gain there, but almost none in tactical positions.
+  \item \textbf{Skill shows up as weights, not as predictability.} Moves are equally predictable at every rating. What changes is how features are weighted, above all material: the penalty for leaving material hanging roughly doubles from the lowest to the highest band.
+  \item \textbf{Partial pooling and posterior averaging both matter} when data per band are scarce, and the posterior predictive's advantage comes from mixing over weights rather than from calibration.
+  \item \textbf{Decisions are a mix of styles} shared across ratings, worth 0.10--0.12 nats on test, but these styles do not persist within a game.
+  \item \textbf{One reply of lookahead describes strong players, not weak ones,} but it closes little of the gap between the bots' and humans' blunder rates.
+  \item \textbf{Calculation makes the bots play at different strengths.} Without it, every bot plays at about 900 Elo; with depth-10 calculation, strength rises from about 1080 to 1560 with the imitated band. Calculation and judgement interact.
+\end{itemize}
+
+Because the model is linear, it produces exact contrastive explanations of rating gaps, which proved stable across posterior draws and refits. Building them also showed that a faithful model does not guarantee faithful sentences, and that explanation text needs its own verification. \Cref{tab:verdicts} summarises the outcome of every hypothesis.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Outcome of the hypotheses of \cref{tab:hypotheses}.}
+  \label{tab:verdicts}
+  \small
+  \begin{tabularx}{\textwidth}{@{}lXl@{}}
+    \toprule
+    \textbf{ID} & \textbf{Hypothesis} & \textbf{Outcome} \\
+    \midrule
+    H1  & Tactics dominate outside quiet openings & Supported \\
+    H2  & Material weight and hanging penalty rise with rating & Supported \\
+    H3  & Weaker players prefer checks, captures and forward moves, avoid retreats & Partly supported \\
+    H4  & A per-decision mixture improves NLL slightly & Supported (five times larger) \\
+    H5  & Style persists within a game & Not supported \\
+    H6  & Styles are interpretable and their mix shifts with rating & Partly supported \\
+    S1  & The evaluator rewrite loses at most 0.02 nats & Holds \\
+    H7  & One reply of lookahead improves NLL & Supported \\
+    H8  & The lookahead gain and depth-1 share grow with rating & Half supported \\
+    H9  & Static capture estimates lose weight relative to material & Supported (descriptive) \\
+    H10 & Calculation improves NLL, more so at larger depth & Partly supported \\
+    H11 & The calculation weight rises with rating, more steeply when deeper & Mostly supported \\
+    H12 & Bot blunder rates within 1.5 points of humans in every band & Mostly supported \\
+    H13 & Calculation bots strengthen with band and depth; others do not & Supported \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Limitations}
+\label{sec:limitations}
+
+\begin{itemize}
+  \item \textbf{Sample.} The data cover six days of one month, mostly 10+0 rapid games. Games are split between training and test, but players are not, so some players appear in several splits. Bands are 200 points wide.
+  \item \textbf{Features.} The features are heuristics: ``en prise'' is approximate, threats and mobility use a null move, and some features are collinear. Weights are partial effects given the other features, not measures of importance. Some weights, such as the positive \feat{king_exposure} weight, are counter-intuitive and probably stand in for something else.
+  \item \textbf{Inference.} Mean-field SVI understates posterior uncertainty. Against NUTS on a reduced problem, the SVI posterior standard deviations are 0.82 times those of NUTS at the median and 0.46 times in the worst decile. The worst cases are correlated features such as mobility, checks and advance. Posterior means agree (median gap 0.30 standard deviations), and the step sizes $\tau_f$ correlate at 0.98. Widening all intervals by $1/0.82$ or $1/0.46$ lowers the share of credible contrast drivers from 99\% to 98\% or 94\%. The qualitative claims survive, but the intervals in \cref{fig:weights} are too narrow by roughly that factor. The check also used a simpler setup (one phase, the v1 prior, 3,000 SVI steps) than the full fit.
+  \item \textbf{Plausibility.} The explanations were checked for faithfulness and stability, and by reading examples, but not with a study of human players.
+  \item \textbf{Ceiling.} At about 36\% top-1 accuracy (39\% for the mixture), the model is far from Maia's roughly 50\%, measured on different data. Its value lies in interpretability, not accuracy.
+  \item \textbf{Latent styles.} Most mixture fits stopped at their 300-iteration cap, so their NLLs slightly understate what the models could reach, and $K$ was not pushed beyond 8. Style persistence was tested with only about five non-consecutive moves per player-game, and the class labels are interpretations.
+  \item \textbf{Lookahead.} The experiment used a 28,000/7,000-position subsample, one reply of full-width lookahead and weights per band only, and has not been evaluated on the test split. The control was added after seeing the main result. Some position features change meaning with the side to move, so comparisons of weights across depths are descriptive.
+  \item \textbf{Calculation and games.} The calculation module is Stockfish, a black box whose role, but not whose content, is interpretable, and Stockfish's ``depth'' is nominal. The fits use the 1,500-per-band scored subsample. Ratings are on Stockfish's nominal Elo scale at 0.1 seconds per move, not on the Lichess scale. The bots sample from fixed weights rather than posterior draws, and neither the lookahead nor the calculation models have been evaluated on the test split.
+  \item \textbf{A known feature bug.} The underpromotion artefact of \cref{sec:res-weights} affects 0.4\% of positions and about 0.004 nats. It is fixed in a side experiment but not in the reported models.
+\end{itemize}
+
+\section*{Future Work and Recommendations}
+\addcontentsline{toc}{section}{Future Work and Recommendations}
+\markright{Future Work and Recommendations}
+
+Although the models gave promising results, several paths exist for further improvement and exploration:
+\begin{itemize}
+  \item \textbf{A demo bot with calculation:} The demo bot still plays without calculation. Shipping a WebAssembly build of Stockfish with the demo would let it use the calculation bots, and let the coach show refutation lines. This needs an engine build whose scores match those the weights were fitted on, and compliance with its licence.
+  \item \textbf{A transparent calculation module:} Replacing Stockfish with the project's own evaluator plus a selective search would show how much of the strength curve survives without a black box.
+  \item \textbf{Selective, human-like search:} Fitting a search depth that depends on the position, deeper in forcing lines, as van Opheusden et al.~\cite{vanopheusden2023} do with best-first search.
+  \item \textbf{Random-coefficients logit:} The posterior predictive and mixture results both point to continuous variation in how players weight features. A random-coefficients logit would model it directly, with explanations that account for the mixing.
+  \item \textbf{Denser data:} Consecutive moves per game would allow style persistence and plan dynamics to be tested with a hidden Markov model, and splitting by player over a longer time window would make the results more robust.
+  \item \textbf{Human anchors:} Rating the bots against human players or Lichess-rated bots would tie the Elo scale to Lichess ratings.
+  \item \textbf{What wins versus what players value:} Fitting the same position features to game results by rating, and contrasting that ``true'' value with the preferences revealed by choices.
+  \item \textbf{A revised feature set and evaluation:} An underpromotion indicator, SEE-aware promotion and a less ad-hoc king-safety measure; Maia-2 run on the same test split for a like-for-like ceiling; and a small study of how club players judge the explanations.
+\end{itemize}
+
+In summary, this work shows that a small, interpretable probabilistic model can describe how human chess move choice changes with skill, and can state its explanations with honest uncertainty. The hierarchical prior earns its place where data are scarce and makes rating differences testable, and the extensions show both what the base model captures and what it leaves out, most clearly that rating-appropriate play needs calculation as well as judgement. With further refinement, this approach could form the basis of a coach that explains, at the player's own level, not only what a stronger player would do but why.

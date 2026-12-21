@@ -1,0 +1,127 @@
+\chapter{Literature Review and Theoretical Framework}
+\label{ch:lit}
+
+Modelling human move choice draws on several fields: machine learning on chess data, the psychology of planning, econometric choice models and Bayesian statistics. This chapter first reviews the studies that most directly shaped this project (\cref{sec:lit}). It then sets out the theoretical framework that the rest of the report relies on (\cref{sec:theory}).
+
+\section{Literature Review}
+\label{sec:lit}
+
+The following reviews five strands of prior work. Two model human chess moves directly, one with neural networks and one with engine evaluations. One studies how planning depth changes with expertise. One supplies the statistical machinery of discrete choice, and one asks what it means for an explanation to be faithful. The review ends with a synthesis that identifies the gap this project addresses.
+
+\subsection{Neural Models of Human Moves}
+
+McIlroy-Young et al.~\cite{mcilroyyoung2020} introduced Maia, a family of neural networks trained on Lichess games to predict the move a human would play rather than the best move. Separate networks were trained for different rating levels, and each predicted moves best for players near its own rating. The networks use no tree search, and reach a move-matching accuracy of roughly 50\%, far above that of strong engines used as predictors of human play. Maia-2~\cite{tang2024} replaced the per-rating networks with a single model that conditions on the ratings of both players, so that predictions change smoothly with skill.
+
+These models set the accuracy ceiling for human move prediction, and they show that rating-conditioned prediction is possible and useful. Their limitation, from the perspective of this study, is that they give no reasons: the network maps a board to move probabilities, and nothing in it says which aspects of a move a player of a given rating responds to.
+
+\subsection{Engine-Based Models of Human Play}
+
+Regan and Haworth~\cite{regan2011} modelled the probability that a player chooses each move as a function of how much worse the move is than the engine's best, with a small number of parameters describing the player's sensitivity to those differences. Fitting these parameters to games of players with known ratings gives an ``intrinsic'' rating, a measure of the quality of the moves themselves rather than of the results.
+
+This approach is compact and well grounded, and a version of it serves as the engine baseline in this study (\cref{sec:res-predictive}). Its limitation is that it describes a player only through how they respond to the engine's verdict. It cannot say \emph{which} kind of mistake a weaker player makes, for example whether they overvalue checks or neglect development.
+
+\subsection{Planning Depth and Expertise}
+
+Van Opheusden et al.~\cite{vanopheusden2023} studied human play in a variant of four-in-a-row. They modelled each player as a feature-based evaluation function combined with a selective, best-first search, fitted the model to individual players, and found that the fitted planning depth increases with expertise. The model's structure, a linear evaluator over named board features plus search, is close in spirit to this project, and it directly motivated the lookahead extension of \cref{sec:method-lookahead}. Their game is, however, far smaller than chess, so search over its positions is much cheaper than it is here.
+
+\subsection{Discrete Choice and Latent Classes}
+
+The conditional logit~\cite{mcfadden1974} is the standard model for choice among a finite set of alternatives, and Train~\cite{train2009} gives a thorough treatment of it and its extensions. Two of those extensions matter here. The \emph{mixed} or random-coefficients logit lets the weights vary continuously across decision-makers, and the \emph{latent class} logit lets them take one of a finite number of values. Greene and Hensher~\cite{greene2003} compared the two and showed that a latent class model can capture much of the same heterogeneity with a simpler, more interpretable structure. Both relax the independence of irrelevant alternatives (IIA) property of the plain conditional logit (\cref{sec:theory-clogit}).
+
+\subsection{Faithful Explanations}
+
+Jacovi and Goldberg~\cite{jacovi2020} distinguish two properties of an explanation: \emph{plausibility}, whether it convinces a human, and \emph{faithfulness}, whether it accurately reflects the model's reasoning. They argue that the two are often conflated, and that faithfulness must be evaluated separately. A linear model is faithful by construction at the level of its numbers. As \cref{sec:res-explanations} shows, however, this does not guarantee that sentences generated from those numbers are faithful.
+
+\subsection{Conclusion}
+
+The reviewed literature shows two separate traditions. Neural models predict human moves accurately and condition on rating, but cannot explain their predictions. Engine-based and choice-based models are compact and interpretable, but either describe players only through the engine's verdict or have not been applied to how move choice changes with skill. Work on planning depth shows that a feature-based evaluator plus search can capture expertise in a small game. No prior work combines an interpretable feature model, rating conditioning with structure across ordered skill levels, and calibrated uncertainty on the differences between ratings. This project seeks to fill that gap.
+
+\section{Theoretical Background}
+\label{sec:theory}
+
+\subsection{The Conditional Logit}
+\label{sec:theory-clogit}
+
+Consider a decision-maker who must choose one alternative $a$ from a finite set $A(s)$, here the legal moves of a position $s$. Each alternative is described by a feature vector $\x(s,a)$, and the decision-maker's preferences by a weight vector $\w$. The conditional logit assigns each alternative a linear utility and turns the utilities into probabilities with a softmax:
+\begin{equation}
+  U(a) = \w \cdot \x(s,a) = \sum_f w_f \, x_f(s,a), \qquad
+  P(a \mid s) = \frac{\exp U(a)}{\sum_{a' \in A(s)} \exp U(a')}.
+  \label{eq:clogit}
+\end{equation}
+The model follows from assuming that each alternative's true utility is $U(a)$ plus independent Gumbel-distributed noise, and that the decision-maker picks the alternative with the highest true utility~\cite{train2009}.
+
+Three properties of \cref{eq:clogit} shape the rest of this study.
+\begin{enumerate}[label=(\roman*)]
+  \item \textbf{Only differences matter.} Adding a constant to every utility leaves the probabilities unchanged. A feature that takes the same value for every legal move of a position, such as ``the mover is a pawn up'', therefore cancels out and cannot influence the prediction. Every feature must vary across the legal moves.
+  \item \textbf{Exact decomposition.} The preference for move $a$ over move $a'$ is $U(a) - U(a') = \sum_f w_f \,[x_f(s,a) - x_f(s,a')]$, a sum of per-feature terms. For two players with weights $\w$ and $\w'$, the difference in their preferences decomposes in the same way into terms $(w'_f - w_f)\,[x_f(s,a) - x_f(s,a')]$. These are the explanations used in \cref{sec:res-explanations}.
+  \item \textbf{Independence of irrelevant alternatives.} The ratio $P(a \mid s) / P(a' \mid s) = \exp[U(a) - U(a')]$ does not depend on the other moves. Adding a near-copy of one move therefore takes probability proportionally from all moves, rather than mainly from its copy. Mixtures of logits do not have this property.
+\end{enumerate}
+
+The weights are fitted by maximising the log-likelihood of the moves actually chosen. Throughout this report, model fit is reported as the mean negative log-likelihood (NLL) per position, in nats.
+
+\subsection{Bayesian Inference and Partial Pooling}
+
+In Bayesian inference, the parameters $\theta$ of a model are given a prior distribution $p(\theta)$, and the data $\mathcal{D}$ update it to a posterior by Bayes' rule, $p(\theta \mid \mathcal{D}) \propto p(\mathcal{D} \mid \theta)\, p(\theta)$~\cite{gelman2013}. The posterior expresses what is known about the parameters after seeing the data, including how uncertain that knowledge is. A Gaussian prior $\N(0, \sigma^2)$ on each weight, for instance, makes the posterior mode equal to the maximum likelihood estimate with an L2 penalty.
+
+When data fall into groups, such as rating bands, there are three ways to fit them. \emph{No pooling} fits each group separately, which is noisy when a group is small. \emph{Complete pooling} fits one set of parameters to all groups, which ignores real differences. \emph{Partial pooling}, through a hierarchical model, fits each group separately but ties them together through a shared prior whose own parameters (hyperparameters) are learned from the data. Small or noisy groups are then pulled towards the others, and well-measured groups mostly keep their own estimates. No pooling and complete pooling are the two limits of partial pooling.
+
+\subsection{Gaussian Random-Walk Priors}
+\label{sec:theory-rw}
+
+When groups are ordered, as rating bands are, the natural prior is not that all groups share one mean, but that neighbouring groups are similar. A Gaussian random walk encodes this. For a single weight across bands $b = 0, \ldots, B-1$,
+\begin{equation}
+  w_b \sim \N(w_{b-1}, \tau^2), \qquad b = 1, \ldots, B-1,
+  \label{eq:rw}
+\end{equation}
+where the step size $\tau$ controls how quickly the weight may change from one band to the next. If $\tau$ is itself given a prior and learned, the data decide how similar neighbouring bands are: large observed differences make a large $\tau$ likely, and small ones shrink $\tau$ and pull the bands together.
+
+The random walk is a joint prior over the whole chain, not a sequential fitting procedure, so information flows in both directions. For an interior band, the two Gaussian factors in which $w_b$ appears combine into
+\begin{equation}
+  w_b \mid w_{b-1}, w_{b+1} \sim \N\!\left(\tfrac{w_{b-1} + w_{b+1}}{2},\; \tfrac{\tau^2}{2}\right),
+  \label{eq:rw-cond}
+\end{equation}
+so each band is shrunk towards the average of its two neighbours. If the band's own data give an estimate $\hat w_b$ with standard error $\mathrm{se}_b$, the posterior mean is approximately the precision-weighted average of $\hat w_b$ and that neighbour average. With little data (large $\mathrm{se}_b$) or a small $\tau$, the neighbours dominate. With plenty of data, the band keeps its own estimate. This is the same structure as the hidden state of a linear-Gaussian state-space model, with rating in the role of time.
+
+\subsection{Variational Inference}
+
+For a conditional logit with a Gaussian prior, the posterior has no closed form, because the softmax likelihood is not conjugate to a Gaussian. Two families of approximation are used in this study.
+
+\emph{Variational inference}~\cite{blei2017} chooses a tractable family of distributions $q(\theta)$ and finds the member closest to the posterior by maximising the evidence lower bound (ELBO),
+\begin{equation}
+  \mathrm{ELBO}(q) = \mathbb{E}_{q}\!\left[\log p(\mathcal{D} \mid \theta) + \log p(\theta) - \log q(\theta)\right] \leq \log p(\mathcal{D}),
+  \label{eq:elbo}
+\end{equation}
+where the gap is the Kullback--Leibler divergence from $q$ to the true posterior. With a \emph{mean-field} Gaussian family, every parameter gets an independent normal distribution. Stochastic variational inference (SVI) maximises a Monte Carlo estimate of \cref{eq:elbo} by gradient ascent. It scales well, but the mean-field family cannot represent correlations between parameters, and it is known to underestimate posterior variance.
+
+\emph{Markov chain Monte Carlo} instead draws samples whose distribution converges to the exact posterior. The No-U-Turn sampler (NUTS)~\cite{hoffman2014} is the standard choice for continuous models. It is accurate but far slower, and in this study it is used only to check the SVI intervals on a reduced problem.
+
+Hierarchical models are easier for both methods when written in \emph{non-centred} form~\cite{papaspiliopoulos2007}. Instead of sampling $w_b \sim \N(w_{b-1}, \tau^2)$ directly, one samples standard-normal steps $\epsilon_b \sim \N(0, 1)$ and sets $w_b = w_{b-1} + \tau \epsilon_b$. This removes the strong dependence between $\tau$ and the weights (the ``funnel'') that makes small values of $\tau$ hard to explore.
+
+\subsection{Plug-In and Posterior Predictive}
+
+There are two ways to predict with a posterior. The \emph{plug-in} prediction uses a single point estimate, such as the posterior mean $\bar\w$: $P(a \mid s, \bar\w)$. The \emph{posterior predictive} averages the prediction over the posterior:
+\begin{equation}
+  P(a \mid s, \mathcal{D}) = \int P(a \mid s, \w)\, p(\w \mid \mathcal{D})\, d\w \approx \frac{1}{M}\sum_{m=1}^{M} P(a \mid s, \w^{(m)}),
+  \label{eq:predictive}
+\end{equation}
+with $\w^{(m)}$ drawn from the (approximate) posterior. When the posterior is narrow the two coincide. When it is wide, the predictive tempers confident predictions made by uncertain weights. An average of logits is itself a mixture of logits, so the predictive is no longer bound by IIA.
+
+\subsection{Finite Mixtures and Latent Classes}
+
+A finite mixture assumes that each observation is generated by one of $K$ latent classes, with class $k$ chosen with probability $\pi_k$. For a choice model, the likelihood of a decision marginalises over the class:
+\begin{equation}
+  P(a \mid s) = \sum_{k=1}^{K} \pi_k \, \softmax_a\!\big(\w_k \cdot \x(s,\cdot)\big).
+  \label{eq:mixture}
+\end{equation}
+The class can be redrawn for each decision or shared across a group of decisions, such as all of one player's moves in a game. In the latter case the group's decisions are multiplied inside the sum over classes, which ties them together. Mixed-membership models, as in latent Dirichlet allocation~\cite{blei2003}, sit between the two: each group has its own class proportions $\boldsymbol\theta_g$, drawn from a Dirichlet distribution around the population proportions. Mixture likelihoods can be maximised directly with a gradient-based optimiser such as L-BFGS~\cite{liu1989}, or with the expectation--maximisation algorithm.
+
+\subsection{Paired-Comparison Ratings}
+
+The strength of players who compete in pairs is commonly modelled with the Bradley--Terry model~\cite{bradley1952}, of which the Elo system~\cite{elo1978} is a version. Each player $i$ has a rating $R_i$, and the expected score of $i$ against $j$ is
+\begin{equation}
+  E_{ij} = \frac{1}{1 + 10^{-(R_i - R_j)/400}},
+  \label{eq:elo}
+\end{equation}
+so that a 400-point difference corresponds to odds of ten to one. Given the results of many games, the ratings can be fitted jointly by maximum likelihood. Because only differences are identified, some players' ratings must be fixed as anchors.
+
+Together, these concepts form the basis of the models in this study: a conditional logit whose weights are tied across ordered rating bands by a random-walk prior, fitted with variational inference, extended with latent mixtures, and turned into bots whose strength is measured on the Elo scale.

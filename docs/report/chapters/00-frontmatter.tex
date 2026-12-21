@@ -1,0 +1,85 @@
+% ================================================================ abstract
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\markright{Abstract}
+
+Chess engines now play far beyond human strength, yet they say little about how humans actually choose their moves, or how that choice changes as a player improves. Neural models of human play predict moves well but cannot give reasons. This study develops a deliberately simple and interpretable alternative: a conditional logit over the legal moves of a position, where each move is described by 34 named features (10 cheap tactical signals and 24 human-style principles) and the feature weights vary across seven rating bands (1000--2399) under a hierarchical Bayesian random-walk prior.
+
+The model was fitted to 280,000 positions from Lichess rapid games using stochastic variational inference. On the held-out test split it predicts the played move with a top-1 accuracy of 36.0\% and a top-3 accuracy of 63.9\%, and it is well calibrated (expected calibration error 0.004). It beats an engine-based baseline on log-likelihood (2.28 vs 2.43 nats) but not on top-1 accuracy (33.6\% vs 37.0\%). Principles were found to matter mainly in quiet opening positions, and skill was found to show up in \emph{how} features are weighted rather than in how predictable moves are: the penalty for leaving material hanging roughly doubles from the lowest to the highest band. Partial pooling helps clearly when data per band is scarce, and a mixture of latent decision styles improves the test log-likelihood by a further 0.10--0.12 nats.
+
+Because the model is linear, it produces exact contrastive explanations of the form ``a 1200 most likely plays this; a 2000 prefers that, chiefly because\ldots'', which are stable across posterior draws (96\%) and refits (94\%). Finally, the model was extended with one reply of lookahead and with an explicit calculation feature, and turned into playing bots. Without calculation the bots play at about 900 Elo whatever rating they imitate; with depth-10 calculation their strength rises with the imitated rating, from about 1080 to 1560 Elo. The results show that a small, interpretable probabilistic model can describe how human move choice changes with skill, while also making clear what such a model leaves out.
+
+% ================================================================ contents and lists
+\cleardoublepage
+\tableofcontents
+
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{chapter}{List of Figures}
+\listoffigures
+
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{chapter}{List of Tables}
+\listoftables
+
+% ================================================================ nomenclature
+\cleardoublepage
+\chapter*{Nomenclature}
+\addcontentsline{toc}{chapter}{Nomenclature}
+\markright{Nomenclature}
+
+Bold symbols are vectors; their entries are plain (for example $w_f$ is entry $f$ of $\w$).
+
+\subsubsection*{Variables and functions}
+\begin{tabularx}{\textwidth}{@{}p{30mm}X@{}}
+$s$ & A chess position, with the player to move called the \emph{mover} \\
+$a$, $a'$ & A legal move; a reply by the opponent \\
+$A(s)$ & The set of legal moves in position $s$ \\
+$s_a$ & The position after move $a$ is played in $s$ \\
+$b$ & Rating band index, $b = 0, \ldots, 6$ for 1000--1199 up to 2200--2399 \\
+$p$ & Game phase: opening, middlegame or endgame \\
+$f$ & Feature index, $f = 1, \ldots, 34$ \\
+$\x(s,a)$ & Feature vector of move $a$ in position $s$ \\
+$\w_{b,p}$ & Weight vector for band $b$ and phase $p$ \\
+$U(a)$ & Utility of move $a$: $\w_{b,p} \cdot \x(s,a)$ \\
+$P(a \mid s)$ & Probability that the mover plays $a$ in $s$ \\
+$\mu_f$, $\sigma_f$ & Shared mean and phase spread of feature $f$'s lowest-band weights \\
+$\tau_f$ & Random-walk step size of feature $f$ across bands \\
+$z_{p,f}$, $\epsilon_{b,p,f}$ & Standard-normal variables of the non-centred parameterisation \\
+$q(\theta)$ & Variational approximation to the posterior over parameters $\theta$ \\
+$K$ & Number of latent classes in a mixture \\
+$\pi_{b,k}$ & Mixing weight of class $k$ for band $b$ \\
+$\boldsymbol\theta_g$ & Class proportions of player-game $g$ (mixed membership) \\
+$\alpha$ & Dirichlet concentration of $\boldsymbol\theta_g$ around $\boldsymbol\pi_b$ \\
+$\boldsymbol\psi(s,a)$, $\mathbf{r}_b$ & Move-habit features and their weights (evaluator model) \\
+$\boldsymbol\phi(t)$, $\mathbf{v}_b$ & Position features of a position $t$ and their weights \\
+$V_b(t)$ & Value of position $t$ for band $b$: $\mathbf{v}_b \cdot \boldsymbol\phi(t)$ \\
+$Q(s,a)$ & Utility of move $a$ in the evaluator model \\
+$T_b$ & Softmin temperature of band $b$ (opponent model) \\
+$\mathrm{loss}_k(s,a)$ & Pawns lost by $a$ relative to the best move, by a depth-$k$ search (clipped at 15) \\
+$\mathrm{blunder}_k(s,a)$ & Indicator that $\mathrm{loss}_k(s,a) \geq 3$ \\
+$c_b$, $d_b$ & Band weights of $\mathrm{loss}_k$ and $\mathrm{blunder}_k$ \\
+$R_i$ & Elo rating of player or bot $i$ \\
+\end{tabularx}
+
+\subsubsection*{Acronyms and abbreviations}
+\begin{tabularx}{\textwidth}{@{}p{30mm}X@{}}
+PGM & Probabilistic graphical model \\
+MLE & Maximum likelihood estimate \\
+MAP & Maximum a posteriori \\
+NLL & Negative log-likelihood (nats per position) \\
+SVI & Stochastic variational inference \\
+ELBO & Evidence lower bound \\
+MCMC & Markov chain Monte Carlo \\
+NUTS & No-U-Turn sampler \\
+L-BFGS & Limited-memory Broyden--Fletcher--Goldfarb--Shanno optimiser \\
+IIA & Independence of irrelevant alternatives \\
+SEE & Static exchange evaluation \\
+ECE & Expected calibration error \\
+CI & Confidence or credible interval (90\% unless stated) \\
+HMM & Hidden Markov model \\
+UCI & Universal Chess Interface \\
+cp & Centipawn (one hundredth of a pawn) \\
+TP, TPx & Tactical-plus-principle model, per band (TP) and per band $\times$ phase (TPx) \\
+\end{tabularx}
