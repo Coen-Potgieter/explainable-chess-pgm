@@ -21,6 +21,7 @@ source: "Project docs (docs/report.md, docs/design.md)"
 # [[ECP-MCMC|MCMC]]
 # [[ECP-ApproximateInference|Approximate Inference]]
 # [[ECP-Mixtures|Mixtures and Latent Styles]]
+# [[ECP-Evaluator|Evaluator and Move Habits]]
 # [[ECP-Lookahead|Lookahead]]
 # [[ECP-Calculation|Calculation]]
 # [[ECP-EloRatings|Elo Ratings]]

@@ -14,7 +14,7 @@ source: "Project code and docs (src/ecp/lookahead.py, src/ecp/depth.py; docs/rep
 ```table-of-contents
 ```
 
-See [[ECP-Notation]]. Builds on [[ECP-ConditionalLogit]] and [[ECP-Mixtures]].
+See [[ECP-Notation]]. Builds on [[ECP-ConditionalLogit]], [[ECP-Mixtures]] and [[ECP-Evaluator]] (the full feature lists, fitting and how to explain a depth-1 score).
 
 # Overview
 
