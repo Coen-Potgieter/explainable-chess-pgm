@@ -5,7 +5,7 @@ decisions are recorded in `docs/design.md` / `docs/research-log.md`.
 
 Order: measure → discuss → one v3 rebuild → demo → report.
 
-## Step 1: Measure (in progress)
+## Step 1: Measure (done)
 
 - [x] **Lookahead gain by phase.** Already in `results/m9/strata.csv` (see
   `docs/theory/ECP-Evaluator.md`, "By Phase"): depth 1 helps 1600+ in middlegames
@@ -14,10 +14,13 @@ Order: measure → discuss → one v3 rebuild → demo → report.
   the move model with reworded features (position features minus a constant cancel in
   the softmax; S1 cost 0.010 nats). The real question is feature wording + whether we want
   lookahead. This goes into discussion 1.
-- [ ] **Maia on our test split.** Like-for-like accuracy gap (Maia-1 per-rating nets via lc0,
-  and/or Maia-2). Not tuning: no model choice depends on test results.
-- [ ] **Bots vs Maia for Elo anchors.** Maia has no search, nor do we, so time control
-  doesn't matter; Maia's Lichess bot ratings anchor our Elo scale.
+- [x] **Maia on our test split** (`results/maia/summary.md`). Maia-1: NLL 1.509, top-1 51.7%,
+  top-3 79.7%. Ours: HIER_v2 2.186 / 36.0% / 63.9%; M7 mixture 2.065 / 38.8% / 65.8%. The gap is
+  largest in openings (51.4% vs 31.3%), then middlegame (51.3% vs 38.1%) and endgame
+  (55.8% vs 42.6%).
+- [x] **Bots vs Maia for Elo anchors** (`results/maia/elo.md`). On the Lichess rapid scale:
+  Stockfish 1320/1600/2000 → 1465/1747/1995. v1 bots 1060–1210 at every band; calc_10
+  1267 (1000 band), 1585 (1600), 1693 (2200), so still compressed.
 
 ## Step 2: Discussions (before any v3 code)
 

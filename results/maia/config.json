@@ -1,0 +1,28 @@
+{
+ "lichess": {
+  "date": "2026-12-22",
+  "maia1100": {
+   "bot": "maia1",
+   "rapid": 1533,
+   "blitz": 1396,
+   "classical": 1608,
+   "rapid_games": 693220
+  },
+  "maia1500": {
+   "bot": "maia5",
+   "rapid": 1617,
+   "blitz": 1436,
+   "classical": 1709,
+   "rapid_games": 249905
+  },
+  "maia1900": {
+   "bot": "maia9",
+   "rapid": 1727,
+   "blitz": 1571,
+   "classical": 1826,
+   "rapid_games": 233567
+  }
+ },
+ "maia_games": 540,
+ "boot": 200
+}

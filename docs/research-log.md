@@ -590,3 +590,37 @@ Train 10,500 / validation 7,000 Stockfish-scored positions, weights per band
 - `king_exposure` is worth only 0.002 nats, yet it is the top driver of 1.5% of rating
   contrasts, rendered as "more drawn to letting enemy pieces bear on the king". That text
   misleads, so for a v2 feature set it should be redefined or dropped.
+
+## 2026-12-22: Maia comparison and Lichess-scale Elo (next-iteration plan, step 1)
+
+- **Maia-1 on our test split** (`scripts/run_maia.py`, `results/maia/summary.md`). Each band
+  is scored by the Maia net nearest its centre (capped at 1900), with real game history, one
+  node and policy temperature 1. Maia was trained on games up to 2019 and ours are from
+  November 2026, so there is no overlap. This is a comparison, not tuning.
+
+| Model (test, n = 26,890) | NLL | Top-1 | Top-3 |
+| --- | --- | --- | --- |
+| Maia-1, matched nets | 1.509 | 51.7% | 79.7% |
+| M7 hybrid mixture, K = 8 | 2.065 | 38.8% | 65.8% |
+| HIER_v2 | 2.186 | 36.0% | 63.9% |
+
+  - Gap: 13–16 points of top-1 and 0.56–0.68 nats. On average Maia gives the played move
+    about twice the probability (e^0.68 ≈ 2).
+  - By phase (top-1, Maia vs HIER_v2): opening 51.4% vs 31.3%, middlegame 51.3% vs 38.1%,
+    endgame 55.8% vs 42.6%. The gap is largest in openings, where Maia can memorise
+    rating-typical theory.
+  - Maia-1 matches best near its own rating, and tops out at 1900, which weakens it for the
+    2200 band.
+- **Bot Elo anchored on Maia's Lichess bots** (`scripts/play_maia.py`, `results/maia/elo.md`).
+  540 new games: every M10 bot and Stockfish level against the 1100, 1500 and 1900 nets.
+  These are refitted jointly with the 1,080 M10 games, with the nets fixed at the Lichess
+  rapid ratings of maia1, maia5 and maia9 (1533, 1617, 1727, fetched 2026-12-22).
+  - Stockfish's nominal levels at 0.1 s per move on the Lichess rapid scale: 1320 → 1465,
+    1600 → 1747, 2000 → 1995. M10's Elos were therefore about 150 too low at the bottom
+    and about right at the top.
+  - Lichess rapid Elo of the bots: v1 1060–1210 at every band. calc_10: 1000 → 1267,
+    1600 → 1585, 2200 → 1693. So the bots are still compressed: too strong for the 1000
+    band and about 600 too weak for the 2200 band.
+  - Caveats: the anchors span only 1533–1727, so the bots' ratings outside that range are
+    extrapolated. Maia's bots are rated against humans who chose to play them, and we
+    assume they play the one-node top policy move.

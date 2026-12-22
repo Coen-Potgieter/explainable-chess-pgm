@@ -23,6 +23,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import subprocess
 import sys
 import time
 import zlib
@@ -81,8 +82,23 @@ class Bot:
         return legal[self.rng.choice(len(legal), p=p / p.sum())]
 
 
+def _maia(net: int) -> chess.engine.SimpleEngine:
+    """Maia-1 network in lc0 on the CPU (blas), so it doesn't compete for the GPU."""
+    role = f"maia{net}"
+    if role not in _engines:
+        e = chess.engine.SimpleEngine.popen_uci(["lc0", f"--weights=data/maia/maia-{net}.pb.gz"],
+                                                stderr=subprocess.DEVNULL)
+        e.configure({"Backend": "blas", "Threads": 1})
+        _engines[role] = e
+    return _engines[role]
+
+
 def _player(spec: str, seed: int):
-    """'sf1320' -> anchor engine; 'calc_10@6' -> model calc_10 at band 6."""
+    """'sf1320' -> anchor engine; 'maia1100' -> Maia-1 net, one node (its top policy move, as
+    Maia's Lichess bots play); 'calc_10@6' -> model calc_10 at band 6."""
+    if spec.startswith("maia"):
+        eng = _maia(int(spec[4:]))
+        return lambda board, last: eng.play(board, chess.engine.Limit(nodes=1)).move
     if spec.startswith("sf"):
         elo = int(spec[2:])
         sf = _engine(spec)
