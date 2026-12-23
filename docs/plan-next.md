@@ -26,20 +26,43 @@ Order: measure → discuss → one v3 rebuild → demo → report.
 
 Taken in order; later ones depend on earlier ones. Record the outcome under each.
 
-1. **Architecture:** move-model wording or evaluator wording (own minus opponent), and do we
-   want lookahead in the main model? Inputs: by-phase table above, Maia gap.
-2. **Features:** add rook on the 7th, opponent pawn structure (free in evaluator wording),
-   tilt ("just blundered", "down material"); rework `doubled` (positive weight);
-   underpromotion fix; keep mate features learned? (data: mate-in-1 played 69% at
-   1000–1199, ~85–90% at 2000+).
-3. **Blunder definition:** visible (loss shows at depth 1–2) vs deep; win probability vs pawns.
-4. **Time and phase:** clock as a conditioning variable vs a higher cut-off (60 s drops 1.3%
-   of positions but 7% of endgames); queens on/off as a phase axis.
-5. **Latent styles:** keep / rename / continuous (1–2-dim "care" dial) / temperature-only
+1. **Architecture. Decided (2026-12-23): evaluator** (position features own minus
+   opponent, plus move habits, with lookahead as a switchable component). The hierarchical
+   prior and phase split must be carried over (M9 was MLE, per band only).
+2. **Features (in discussion).** Candidates, roughly by expected payoff:
+   - *Opening knowledge*: popularity of the move in this position among the mover's band, and
+     among strong players ("mainline"), counted on training games only. Targets the biggest
+     Maia gap (openings 31% vs 51%) and gives "2200s follow the mainline, 1200s don't".
+   - *Simple tactics*: move creates a fork (attacks two pieces worth more or undefended);
+     move pins a piece.
+   - *Responds to the last move*: attacks or captures the piece the opponent just moved
+     (Maia sees the move history; we don't).
+   - *User's list*: rook on the 7th; opponent's doubled/isolated pawns (free in evaluator
+     wording). Mate features stay learned (mate-in-1 played 69% at 1000–1199, ~85–90%
+     at 2000+). Centre-control cap: dropped by the user.
+   - *Fixes*: underpromotion; investigate `doubled` (positive weight in the evaluator);
+     `king_exposure` (drop or replace: low value, misleading text).
+   - *Backlog in `docs/ideas.md`*: outposts, colour complex, king activity as distance to the
+     action, knight vs bishop trades, SEE-aware promotion. Plus a knight-on-the-rim habit.
+   - *Not features*: tilt and clock are constant across a position's moves, so they cancel in
+     the softmax; they could only enter as conditioning (like rating), not as features.
+   - *Pruning*: drop-one (and drop-group for collinear sets) ablation on the v3 evaluator. Drop
+     a feature when it's worth < ~0.002 nats and either misleads in explanations or splits
+     credit with a collinear partner. Otherwise accept naive-but-harmless features.
+3. **Blunder definition (in discussion):** use Lichess's win-probability rule (as published in
+   its source) instead of our 3-pawn rule (Lichess's old centipawn threshold); add a
+   visible/deep split as our own analysis.
+4. **Time (in discussion):** user prefers selecting unhurried positions over modelling time.
+   Candidate: cut-off relative to the base time instead of a fixed 30 s.
+5. **Phase (in discussion):** user wants a richer typology (heavy-piece endgame, queenless
+   middlegame, open/closed, ...). Options: discrete position types vs weights varying
+   smoothly with crisp descriptors (queens on/off, non-pawn material, open files, piece
+   types left); compare both on validation.
+6. **Latent styles:** keep / rename / continuous (1–2-dim "care" dial) / temperature-only
    check. User has more thoughts. After features, which may absorb part of it.
-6. **Clustered errors:** in scope? Needs consecutive moves.
-7. **Data:** consecutive moves per game, endgame oversampling, longer window, player split.
-   Mostly follows from 2, 5 and 6.
+7. **Clustered errors:** in scope? Needs consecutive moves.
+8. **Data:** consecutive moves per game, endgame oversampling, longer window, player split.
+   Mostly follows from 2, 6 and 7.
 
 ## Step 3: v3 rebuild
 
