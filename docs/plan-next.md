@@ -21,6 +21,17 @@ Order: measure → discuss → one v3 rebuild → demo → report.
 - [x] **Bots vs Maia for Elo anchors** (`results/maia/elo.md`). On the Lichess rapid scale:
   Stockfish 1320/1600/2000 → 1465/1747/1995. v1 bots 1060–1210 at every band; calc_10
   1267 (1000 band), 1585 (1600), 1693 (2200), so still compressed.
+- **Follow-up on Maia** (from memory of the papers, not yet verified): Maia-1 is a small
+  lc0-style residual CNN (~6 blocks), one net per 100-point bin, trained on millions of
+  Lichess games, with the last few positions as input. Maia-2 is one model conditioned on both
+  players' ratings. No phase split and no extra endgame capacity. The paper may have skipped
+  the first plies when scoring, so its ~50% may be opening-free; ours includes openings.
+  Borrowable: move history (the "responds to last move" feature) and their data filtering.
+  Not the architecture or the data scale: our limit is what the features can express. Their bots
+  are compressed too (the 1100 net plays at 1533) because they play the top move; ours sample.
+  Lower sampling noise in the demo is a product choice, not a model change.
+- **Opening knowledge**: the user is open to it, as long as openings aren't over-optimised. The
+  popularity tables (below) are bounded: counts, fading out naturally once a position is rare.
 
 ## Step 2: Discussions (before any v3 code)
 
@@ -41,7 +52,10 @@ Taken in order; later ones depend on earlier ones. Record the outcome under each
      wording). Mate features stay learned (mate-in-1 played 69% at 1000–1199, ~85–90%
      at 2000+). Centre-control cap: dropped by the user.
    - *Fixes*: underpromotion; investigate `doubled` (positive weight in the evaluator);
-     `king_exposure` (drop or replace: low value, misleading text).
+     `king_exposure` (drop or replace: low value, misleading text). Note: the user's Bc4-hits-f7
+     example is `king_pressure` (our attacks on their king), not `king_exposure` (their attacks
+     on our king zone). Hypothesis for exposure looking good in openings: castling moves the
+     king zone to g1/h1, where enemy pieces already aim, so castling raises measured exposure.
    - *Backlog in `docs/ideas.md`*: outposts, colour complex, king activity as distance to the
      action, knight vs bishop trades, SEE-aware promotion. Plus a knight-on-the-rim habit.
    - *Not features*: tilt and clock are constant across a position's moves, so they cancel in
@@ -49,15 +63,32 @@ Taken in order; later ones depend on earlier ones. Record the outcome under each
    - *Pruning*: drop-one (and drop-group for collinear sets) ablation on the v3 evaluator. Drop
      a feature when it's worth < ~0.002 nats and either misleads in explanations or splits
      credit with a collinear partner. Otherwise accept naive-but-harmless features.
+     Why: extra features don't steal predictive power (the hierarchical prior shrinks useless
+     ones); the costs are collinear features splitting credit (unstable weights: mobility,
+     checks, advance had the worst SVI uncertainty) and junk drivers in explanations. Agreed
+     stance: admit naive-but-harmless parts rather than over-engineer every feature.
 3. **Blunder definition (in discussion):** use Lichess's win-probability rule (as published in
    its source) instead of our 3-pawn rule (Lichess's old centipawn threshold); add a
-   visible/deep split as our own analysis.
-4. **Time (in discussion):** user prefers selecting unhurried positions over modelling time.
-   Candidate: cut-off relative to the base time instead of a fixed 30 s.
+   visible/deep split as our own analysis. Roughly: drops of 10/20/30 win-% points for
+   inaccuracy/mistake/blunder; verify exact thresholds and the cp→win% mapping in Lichess's
+   source before citing. Reference for "against perfect play": Anderson, Kleinberg &
+   Mullainathan (KDD 2016), tablebase-based, so few-piece positions only.
+4. **Time (in discussion):** user prefers selecting unhurried positions over modelling time
+   (Claude agrees). Candidate: cut-off relative to the base time (e.g. ≥ 10% of the starting
+   clock) instead of a fixed 30 s. Caveats: the model then describes unhurried *rapid* players,
+   not classical (say so in the report); the cut falls hardest on endgames (a 2-min cut drops
+   17% of them), another reason to oversample endgames.
 5. **Phase (in discussion):** user wants a richer typology (heavy-piece endgame, queenless
    middlegame, open/closed, ...). Options: discrete position types vs weights varying
    smoothly with crisp descriptors (queens on/off, non-pawn material, open files, piece
-   types left); compare both on validation.
+   types left); compare both on validation. Claude's reservations (not opposition): fuzzy
+   labels like "dynamic" or "principled" are mini-classifiers with their own naivety; hard
+   boundaries misfile positions (the Berlin problem); sparse cells are less of an issue thanks
+   to the shared phase mean in the hierarchy.
+
+**Open questions to the user (2026-12-23):** happy with Lichess's win-% blunder rule? With a
+relative clock cut-off? With running the phase comparison (discrete types vs smooth
+descriptors)? Then on to latent styles, clustered errors, data.
 6. **Latent styles:** keep / rename / continuous (1–2-dim "care" dial) / temperature-only
    check. User has more thoughts. After features, which may absorb part of it.
 7. **Clustered errors:** in scope? Needs consecutive moves.
