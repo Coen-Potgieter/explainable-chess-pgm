@@ -1,0 +1,5 @@
+{
+ "root": "data/v3/processed",
+ "scheme": "six",
+ "steps": 400
+}

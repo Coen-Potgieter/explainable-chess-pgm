@@ -624,3 +624,101 @@ Train 10,500 / validation 7,000 Stockfish-scored positions, weights per band
   - Caveats: the anchors span only 1533–1727, so the bots' ratings outside that range are
     extrapolated. Maia's bots are rated against humans who chose to play them, and we
     assume they play the one-node top policy move.
+
+## 2026-12-23: v3 data, phase cells, feature and data lift (next-iteration plan, steps 1–6)
+
+- **Top-move Elo** (`scripts/play_maia.py play-top|rate-top`, `results/maia/top.md`). 1,800
+  games: every M10 bot plays each Maia-1 net from 10 openings (first 8 plies of random training
+  games) × 2 colours, once sampling and once playing its top move. These are fitted jointly
+  with the M10 games, and Maia is anchored at its Lichess rapid ratings. lc0 now gets
+  `ucinewgame` per game; before this it carried state across games, but refitting with the
+  540 games from 2026-12-22 moves nothing by more than about 20 points.
+  - Top-move play adds +177 to +423 Elo for every bot, so "sampling bot vs Maia" understated
+    the model by 200–400 points.
+  - v1 top-move bots: 1365 / 1410 / 1393 for the 1000 / 1600 / 2200 bands, still flat across
+    bands. calc_10 top-move: 1718 / 1916 / 1927. calc_2 and above beat all three Maia nets
+    with top-move play.
+- **New data** (`scripts/collect_v3.py`, `scripts/build_v3.py`, `data/v3/`). Lichess
+  November 2026, 95M games scanned, 10+0 and 10+5 only, both players in the same band.
+  - Players are split 80/10/10 by a hash of the username. A game is test if either player is
+    test, else val if either is val; val/test positions are moves by val/test players only.
+  - Per band: 15,000 train, 2,000 val and 2,000 test games, 4 positions per game, with
+    endgames oversampled ×10. `w` reweights to the natural phase mix, about 0.65 for
+    endgames and 1.2 for middlegames.
+  - 532k positions in all (train 420k, val 56k, test 56k); 19% endgames; 17% in book.
+  - Opening popularity tables come from the first 16 plies of 9.7M train-only games, with
+    leave-one-out for training positions.
+- **Phase cells** (`scripts/run_v3.py phase`; dnll vs three cells, 90% game-clustered
+  interval):
+
+| Data, features | none (1 cell) | six cells |
+| --- | --- | --- |
+| old data, v2 features (`phase_old_v2.md`) | +0.048 [0.044, 0.051] | −0.0058 [−0.0073, −0.0040] |
+| new data, v3 features (`phase_new_v3.md`) | +0.029 [0.027, 0.030] | −0.0080 [−0.0090, −0.0070] |
+
+  Six cells (opening, middlegame with/without queens, queen/rook/minor-piece endgames) win
+  on both datasets. The gain is in middlegames (2.151 → 2.140) and endgames (1.764 → 1.748).
+  The smallest training cell is end_queen with 5,191 positions; pooling handles it.
+- **Feature lift** (`run_v3.py compare`, six cells, new validation, dnll vs v2):
+
+| Set | Features | NLL | Top-1 | Top-3 | dnll |
+| --- | --- | --- | --- | --- | --- |
+| v2 (move-model features) | 34 | 2.151 | 36.6% | 65.0% | — |
+| v3base (evaluator depth-0 features) | 35 | 2.165 | 36.6% | 64.6% | +0.014 [0.011, 0.016] |
+| v3 (v3base + 12 new) | 47 | 2.045 | 40.2% | 67.6% | −0.106 [−0.111, −0.102] |
+
+  - The evaluator's wording alone is slightly worse than v2's (+0.014), as on the old data
+    (+0.013).
+  - The 12 new features give −0.12 over v3base. Most of it is in openings (2.325 → 1.978);
+    the middlegame gain is 0.025 and the endgame gain 0.026. On the old data the lift was −0.088.
+  - Against Maia (test, not comparable until the test run): top-1 is now 40% vs 52%.
+- **Data lift** (`run_v3.py datalift`; the same features fitted on the old 225k training
+  positions vs the new 420k, both scored on the new validation set):
+  - v2: −0.0017 [−0.0025, −0.0009]. v3: −0.0062 [−0.0073, −0.0052].
+  - Nearly doubling the data and adding endgames is worth under 0.01 nats, against 0.12 for
+    features. The model is limited by what it can express, not by data. This is the main
+    input to the latent-style discussion.
+  - Caveat: the old v3 fit's popularity weights were learned with tables from the old games
+    but are scored with the new tables.
+- **Counter-intuitive weights** (v3, six cells, posterior means on standardised features;
+  "cells" = band × phase cells whose 90% interval excludes 0, of 42):
+  - `m_underpromotes`: negative in 34 cells, so the v2 bug (underpromotion favoured) is gone.
+  - `s_isolated`: negative in 39. `s_doubled`: negative in 25, positive in 9. It is positive
+    only in middlegames (+0.04 to +0.09), where doubling usually comes from a recapture
+    towards the centre.
+  - `s_king_exposure` (enemy attacks on own king zone): positive in 32. It is about 0 in
+    middlegames with queens and +0.26 to +0.52 in endgames, where it measures an active
+    king, overlapping `king_centre_end`. The explanation text "lets enemy pieces bear on
+    the king" misleads, so restrict it to queens-on positions or rename it.
+  - `s_bad_bishop`: positive in endgames (+0.19 to +0.33). The sign is coded correctly, but the
+    count isn't divided by the number of pawns and is zero without a bishop, so it mostly
+    measures keeping a bishop and pawns. Redefine as a fraction or drop it.
+- **Ablation** (`run_v3.py ablate`, 400 SVI steps per fit, six cells; dnll = cost of dropping,
+  positive = the feature helps; `ablate_old.md`, `ablate_new.md`):
+
+| Dropped | Old data | New data |
+| --- | --- | --- |
+| popularity (both) | 0.070 | 0.090 [0.087, 0.093] |
+| `pop_band` alone | 0.014 | 0.034 |
+| `pop_strong` alone | 0.000 | 0.0005 |
+| reactive (`responds_last`, `is_recapture`) | 0.016 | 0.018 |
+| `responds_last` alone | 0.008 | 0.009 |
+| mobility (own, opponent) | 0.021 | 0.015 |
+| king safety (shield, exposure, pressure) | 0.007 | 0.008 |
+| `knight_rim` | 0.010 | 0.006 |
+| minor pieces (pair, B vs N, bad bishop, outposts) | 0.003 | 0.004 |
+| `outposts` | 0.003 | 0.003 |
+| `king_pawn_dist_end` | 0.002 | 0.002 |
+| `king_exposure` | 0.0015 | 0.002 |
+| `pins` | 0.001 | 0.002 |
+| `rook_seventh`, `bishop_pair`, `doubled`, `underpromotes` | 0.0005–0.001 | 0.0007–0.001 |
+| `creates_fork` | 0.000 | 0.0005 |
+| `bishop_vs_knight`, `bad_bishop` | 0.000 | 0.000 |
+
+  - The two datasets agree. `pop_band` carries the popularity gain once `pop_strong` is gone;
+    `pop_strong` alone adds nothing on top of `pop_band`.
+  - Candidates to cut: `bishop_vs_knight` and `bad_bishop`, which add nothing.
+    `creates_fork` and `pop_strong` add ≤ 0.0005. `creates_fork` is near zero because
+    `swing`/`threat` already price tactics.
+  - Pruning is left for the latent-style discussion. Nothing has been dropped, and the test
+    set is untouched.

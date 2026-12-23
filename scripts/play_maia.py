@@ -12,9 +12,19 @@ plus results/m10/games.csv with the Maia nets fixed at their Lichess ratings and
 else, Stockfish levels included, free. Primary scale: Lichess rapid (our data are mostly
 10+0 rapid); blitz and classical anchors are reported as a sensitivity check.
 
+`play-top` (added 2026-12-23) asks whether the bots' compressed ratings come from sampling
+noise or from the model's judgement. Each bot plays each Maia net twice over the same 10 human
+openings (the first 8 plies of random training games, each opening once per colour): once
+sampling its moves, once playing its most likely move ('top:' prefix), as Maia's bots do. The
+openings are needed because a top-move bot against Maia is deterministic; using the same
+openings for both variants keeps the comparison paired. Appends to results/maia/games_top.csv;
+`rate` includes these games.
+
 Usage:
     python scripts/play_maia.py play [--workers 6]
+    python scripts/play_maia.py play-top [--workers 6]
     python scripts/play_maia.py rate
+    python scripts/play_maia.py rate-top
 """
 
 from __future__ import annotations
@@ -37,6 +47,8 @@ from play_m10 import fit_ratings, play_game  # noqa: E402
 
 OUT = Path("results/maia")
 GAMES = OUT / "games.csv"
+GAMES_TOP = OUT / "games_top.csv"
+OPENING_PLIES, N_OPENINGS = 8, 10
 # Lichess ratings of Maia's bots, fetched from https://lichess.org/api/user/{maia1,maia5,maia9}
 # on 2026-12-22 (games in brackets; all with RD 45).
 LICHESS = {
@@ -70,6 +82,56 @@ def play(args) -> None:
     with Pool(args.workers) as pool:
         for k, r in enumerate(pool.imap_unordered(play_game, tasks), 1):
             pd.DataFrame([r]).to_csv(GAMES, mode="a", header=not GAMES.exists(), index=False)
+            if k % 50 == 0 or k == len(tasks):
+                print(f"  {k}/{len(tasks)} games, {time.time() - t0:.0f}s", file=sys.stderr, flush=True)
+
+
+def openings(n: int = N_OPENINGS, plies: int = OPENING_PLIES, seed: int = 0) -> list[tuple[str, ...]]:
+    """n distinct opening sequences: the first `plies` moves of random training-split games."""
+    import glob
+    import io
+
+    import chess.pgn
+
+    train = set()
+    for f in sorted(glob.glob("data/processed/positions/*.parquet")):
+        d = pd.read_parquet(f, columns=["game_id", "split"])
+        train |= set(d.game_id[d.split == "train"])
+    games = pd.read_parquet("data/interim/games.parquet", columns=["game_id", "movetext"])
+    games = games[games.game_id.isin(train)].sample(frac=1.0, random_state=seed)
+    out = []
+    for text in games.movetext:
+        moves = [m.uci() for m in chess.pgn.read_game(io.StringIO(text)).mainline_moves()][:plies]
+        if len(moves) == plies and tuple(moves) not in out:
+            out.append(tuple(moves))
+        if len(out) == n:
+            return out
+    raise RuntimeError("not enough games")
+
+
+def play_top(args) -> None:
+    m10 = pd.read_csv(M10_GAMES)
+    bots = sorted(p for p in set(m10.white) | set(m10.black) if "@" in p)
+    ops = openings()
+    tasks = []
+    for b in bots:
+        for v in (b, "top:" + b):
+            for a in MAIA:
+                for k, op in enumerate(ops):
+                    tasks += [(v, a, 2 * k, op), (a, v, 2 * k + 1, op)]
+    done = set()
+    if GAMES_TOP.exists():
+        g = pd.read_csv(GAMES_TOP)
+        done = set(zip(g.white, g.black, g.game))
+    tasks = [t for t in tasks if t[:3] not in done]
+    tasks.sort(key=lambda t: -sum("calc_10" in p for p in t[:2]))  # slow games first
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "openings.json").write_text(json.dumps([" ".join(o) for o in ops], indent=1))
+    print(f"{len(tasks)} games to play", file=sys.stderr, flush=True)
+    t0 = time.time()
+    with Pool(args.workers) as pool:
+        for k, r in enumerate(pool.imap_unordered(play_game, tasks), 1):
+            pd.DataFrame([r]).to_csv(GAMES_TOP, mode="a", header=not GAMES_TOP.exists(), index=False)
             if k % 50 == 0 or k == len(tasks):
                 print(f"  {k}/{len(tasks)} games, {time.time() - t0:.0f}s", file=sys.stderr, flush=True)
 
@@ -165,6 +227,54 @@ def rate(args) -> None:
     print("\n".join(lines))
 
 
+def rate_top(args) -> None:
+    """Sampling vs top-move Elo per bot (results/maia/top.md, top.csv).
+
+    Primary fit: M10 games + games_top.csv, Maia fixed at Lichess rapid. games.csv (2026-12-22) is
+    left out of the primary fit: lc0 then kept state across games in a worker, so Maia didn't always
+    play its pure one-node policy move; it is included as a sensitivity check. The paired column is
+    the score difference (top minus sampling) vs Maia over the same openings and colours."""
+    m10, top = pd.read_csv(M10_GAMES), pd.read_csv(GAMES_TOP)
+    anchors = {m: float(LICHESS[m]["rapid"]) for m in MAIA}
+    g = pd.concat([m10, top], ignore_index=True)
+    fit = fit_ratings(g, anchors)
+    fit_all = fit_ratings(pd.concat([g, pd.read_csv(GAMES)], ignore_index=True), anchors)
+    rng = np.random.default_rng(0)
+    boots = [fit_ratings(g.iloc[rng.integers(0, len(g), len(g))], anchors) for _ in range(args.boot)]
+    rows = []
+    bots = sorted({p for p in set(top.white) | set(top.black) if "@" in p and not p.startswith("top:")})
+    for b in bots:
+        t = "top:" + b
+        d = np.array([bb[t] - bb[b] for bb in boots])
+        s_samp, n = _score(top, b, "maia")
+        s_top, _ = _score(top, t, "maia")
+        model, band = b.split("@")
+        rows.append({"model": model, "band": BAND_EDGES[int(band)], "sampling": fit[b], "top": fit[t],
+                     "gain": fit[t] - fit[b], "gain_lo": np.percentile(d, 5), "gain_hi": np.percentile(d, 95),
+                     "score_vs_maia_sampling": s_samp, "score_vs_maia_top": s_top, "games_each": n,
+                     "sampling_all_games": fit_all[b], "top_all_games": fit_all[t]})
+    df = pd.DataFrame(rows)
+    order = ["v1"] + sorted([m for m in df.model.unique() if m.startswith("calc_")], key=lambda x: int(x[5:]))
+    df["model"] = pd.Categorical(df.model, order)
+    df = df.sort_values(["model", "band"])
+    df.to_csv(OUT / "top.csv", index=False)
+    lines = ["# Sampling vs top-move bots on the Lichess scale\n",
+             f"Each bot played each Maia-1 net (1100, 1500, 1900) {N_OPENINGS} openings × 2 colours, once sampling its "
+             f"moves and once playing its most likely move (as Maia's bots do); openings are the first {OPENING_PLIES} "
+             "plies of random training games (`openings.json`). Joint Bradley-Terry fit over these "
+             f"{len(top):,} games plus the 1,080 M10 games, Maia fixed at Lichess rapid "
+             "(" + ", ".join(f"{m} {LICHESS[m]['rapid']}" for m in MAIA) + "). 90% bootstrap over games for the gain. "
+             "Sensitivity columns add the 540 games of 2026-12-22 (lc0 then carried state across games).\n",
+             "| model | band | sampling | top move | gain | 90% interval | score vs Maia (sampling) | "
+             "score vs Maia (top) | sampling, all games | top, all games |", "| --- " * 10 + "|"]
+    for r in df.itertuples():
+        lines.append(f"| {r.model} | {r.band} | {r.sampling:.0f} | {r.top:.0f} | {r.gain:+.0f} | "
+                     f"[{r.gain_lo:+.0f}, {r.gain_hi:+.0f}] | {r.score_vs_maia_sampling:.2f} | "
+                     f"{r.score_vs_maia_top:.2f} | {r.sampling_all_games:.0f} | {r.top_all_games:.0f} |")
+    (OUT / "top.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -172,10 +282,14 @@ def main() -> None:
     p.add_argument("--games", type=int, default=10, help="games per bot-Maia pairing")
     p.add_argument("--sf-games", type=int, default=10, help="games per Stockfish-Maia pairing")
     p.add_argument("--workers", type=int, default=6)
+    t = sub.add_parser("play-top")
+    t.add_argument("--workers", type=int, default=6)
     r = sub.add_parser("rate")
     r.add_argument("--boot", type=int, default=200)
+    rt = sub.add_parser("rate-top")
+    rt.add_argument("--boot", type=int, default=200)
     args = ap.parse_args()
-    play(args) if args.cmd == "play" else rate(args)
+    {"play": play, "play-top": play_top, "rate": rate, "rate-top": rate_top}[args.cmd](args)
 
 
 if __name__ == "__main__":

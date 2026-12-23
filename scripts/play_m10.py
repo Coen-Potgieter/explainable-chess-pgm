@@ -57,8 +57,9 @@ def _engine(role: str) -> chess.engine.SimpleEngine:
 
 
 class Bot:
-    def __init__(self, model: str, band: int, seed: int):
+    def __init__(self, model: str, band: int, seed: int, top: bool = False):
         z = np.load(OUT / "fits" / f"{model}.npz")
+        self.top = top  # play the most likely move instead of sampling (as Maia's bots do)
         self.W, self.mean, self.std = z["W"][band], z["mean"], z["std"]
         self.depth = int(model.split("_")[1]) if model.startswith("calc_") else None
         self.rng = np.random.default_rng(seed)
@@ -78,6 +79,8 @@ class Bot:
             loss = np.array([np.clip((best - cp.get(m, best - 1500)) / 100.0, 0, LOSS_CLIP) for m in legal])
             X = np.hstack([X, loss[:, None], (loss >= BLUNDER)[:, None].astype(float)])
         u = ((X - self.mean) / self.std) @ self.W
+        if self.top:
+            return legal[int(np.argmax(u))]
         p = np.exp(u - u.max())
         return legal[self.rng.choice(len(legal), p=p / p.sum())]
 
@@ -95,26 +98,35 @@ def _maia(net: int) -> chess.engine.SimpleEngine:
 
 def _player(spec: str, seed: int):
     """'sf1320' -> anchor engine; 'maia1100' -> Maia-1 net, one node (its top policy move, as
-    Maia's Lichess bots play); 'calc_10@6' -> model calc_10 at band 6."""
+    Maia's Lichess bots play); 'calc_10@6' -> model calc_10 at band 6, sampling its moves;
+    'top:calc_10@6' -> the same model playing its most likely move."""
     if spec.startswith("maia"):
         eng = _maia(int(spec[4:]))
-        return lambda board, last: eng.play(board, chess.engine.Limit(nodes=1)).move
+        game = object()  # a new game key makes python-chess send ucinewgame: lc0 keeps no state across games
+        return lambda board, last: eng.play(board, chess.engine.Limit(nodes=1), game=game).move
     if spec.startswith("sf"):
         elo = int(spec[2:])
         sf = _engine(spec)
         sf.configure({"UCI_LimitStrength": True, "UCI_Elo": elo})
         return lambda board, last: sf.play(board, chess.engine.Limit(time=ANCHOR_TIME)).move
-    model, band = spec.split("@")
-    bot = Bot(model, int(band), seed)
+    top = spec.startswith("top:")
+    model, band = spec.removeprefix("top:").split("@")
+    bot = Bot(model, int(band), seed, top=top)
     return bot.move
 
 
 def play_game(task: tuple) -> dict:
-    white, black, idx = task
+    """task = (white, black, idx) or (white, black, idx, opening), where opening is a tuple of UCI
+    moves played before the players take over (needed when both players are deterministic)."""
+    white, black, idx = task[:3]
     seed = zlib.crc32(f"{white}-{black}-{idx}".encode())
     players = {chess.WHITE: _player(white, seed), chess.BLACK: _player(black, seed + 1)}
     board = chess.Board()
     last_cap = None
+    for u in (task[3] if len(task) > 3 else ()):
+        mv = chess.Move.from_uci(u)
+        last_cap = mv.to_square if board.is_capture(mv) else None
+        board.push(mv)
     t0 = time.time()
     while not board.is_game_over(claim_draw=True) and board.ply() < MAX_PLIES:
         mv = players[board.turn](board, last_cap)

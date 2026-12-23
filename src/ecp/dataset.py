@@ -55,13 +55,16 @@ class ChoiceData:
         return ChoiceData(self.X[:, idx], self.seg, self.chosen_row, self.pos, self.moves, list(names))
 
 
-def load(split: str | None = None, root: Path = PROCESSED) -> ChoiceData:
+def load(split: str | None = None, root: Path = PROCESSED, features: list[str] | None = None) -> ChoiceData:
+    """`features`: move-table columns to use (default: the v2 FEATURES)."""
+    features = list(FEATURES) if features is None else list(features)
     pos = pd.read_parquet(root / "positions")
     if split is not None:
         pos = pos[pos["split"] == split]
     pos = pos.sort_values("pos_id").reset_index(drop=True)
     keep = set(pos["pos_id"])
-    mv = pd.read_parquet(root / "moves", filters=[("pos_id", "in", list(keep))] if split else None)
+    mv = pd.read_parquet(root / "moves", columns=["pos_id", "move", "chosen"] + features,
+                         filters=[("pos_id", "in", list(keep))] if split else None)
     mv = mv.sort_values(["pos_id", "move"], kind="stable").reset_index(drop=True)
 
     pos_index = pd.Series(np.arange(len(pos)), index=pos["pos_id"])
@@ -72,12 +75,12 @@ def load(split: str | None = None, root: Path = PROCESSED) -> ChoiceData:
         "each position needs exactly one chosen move"
     pos["phase_idx"] = pos["phase"].map({p: i for i, p in enumerate(PHASES)}).astype(int)
     return ChoiceData(
-        X=mv[FEATURES].to_numpy(dtype=np.float32),
+        X=mv[features].to_numpy(dtype=np.float32),
         seg=seg,
         chosen_row=chosen_row,
         pos=pos,
         moves=mv[["pos_id", "move"]],
-        features=list(FEATURES),
+        features=features,
     )
 
 

@@ -1,0 +1,8 @@
+{
+ "root": "data/v3/processed",
+ "scheme": "six",
+ "sets": [
+  "v2",
+  "v3"
+ ]
+}

@@ -98,8 +98,8 @@ Taken in order; later ones depend on earlier ones. Record the outcome under each
    subsample, Lichess rule): blunder rate is flat across clock buckets from 30 s up (about 3–8%
    per bucket, no knee; small n under 2 min). Raising to 60 s or 120 s would drop 7% or 17% of
    endgames for no measured gain. Re-check on the v3 data (bigger sample). The model describes
-   unhurried rapid players (76% of games are 10+0); say so. Awaiting user.
-5. **Phase (in discussion).** Proposal: compare three schemes on validation, with the same
+   unhurried rapid players (76% of games are 10+0); say so. **Agreed: keep 30 s.**
+5. **Phase. Agreed: run the comparison.** Compare three schemes on validation, with the same
    hierarchy:
    - (0) no phase;
    - (1) current: endgame if non-pawn material ≤ 13, else opening up to move 10, else
@@ -119,18 +119,54 @@ Taken in order; later ones depend on earlier ones. Record the outcome under each
    phases isn't evidence against them: a CNN learns phase interactions itself; a linear model
    can only get them from phase cells or interaction terms.
 
-**Open questions to the user (2026-12-23):** keep the 30 s cut-off? Run the 0/1/2 phase
-comparison? Then on to latent styles, clustered errors, data.
 6. **Latent styles:** keep / rename / continuous (1–2-dim "care" dial) / temperature-only
-   check. User has more thoughts. After features, which may absorb part of it.
-7. **Clustered errors:** in scope? Needs consecutive moves.
-8. **Data:** consecutive moves per game, endgame oversampling, longer window, player split.
-   Mostly follows from 2, 6 and 7.
+   check. Discuss *after* the new features exist (they may absorb part of it), with results.
+7. **Clustered errors** (and tilt): in scope? Needs consecutive moves (whole games are stored).
+8. **Data. Agreed (2026-12-23):**
+   - Goals: endgame coverage, deep opening tables, sequences, precision for the ablation, no
+     player leakage. Not headline lift.
+   - One full month (Lichess 2026-11), streamed; uniform reservoir of 30k qualifying games per
+     band over the month. Rated rapid, 600+0 and 600+5 only; same-band filter as before
+     (already in v2: both players in one 200-point band).
+   - Split by player (hash of username, 80/10/10); a game is test if either player is, else val
+     if either is, else train; val/test positions are moves by val/test players only.
+   - Whole games stored; fitting sample per band: 15k train / 2k val / 2k test games, up to 4
+     positions per game, endgame plies drawn with weight 10 (≈ 18% endgames vs 7% in v2).
+     Evaluation reweights to the natural phase mix of eligible plies (endgames are 11.4% of
+     eligible moves; v2's 7.4% was per game, which under-weights long games).
+   - Popularity tables from every qualifying training game of the month (first 16 plies, SAN
+     line as key, transpositions not merged), leave-one-out for training positions.
+   - Intervals resample whole games.
+
+## Execution order (agreed 2026-12-23)
+
+1. Top-move Elo for the current bots (in progress; `scripts/play_maia.py play-top`, `rate-top`).
+2. Collect (`scripts/fetch_parallel.py | zstd -dc | scripts/collect_v3.py`; Lichess throttles a
+   single connection to ~135 KB/s, parallel ranges give ~2 MiB/s) and build
+   (`scripts/build_v3.py select|tables|features`).
+3. Data lift: the v2 model (old features) refit on the new data, scored on the new validation.
+4. Phase comparison (none / three / six), `scripts/run_v3.py phase` (also run on the old data).
+5. Feature lift: v2 features vs evaluator base vs evaluator + new features (`run_v3.py compare`).
+6. Ablation (`run_v3.py ablate`); look at counter-intuitive weights (`doubled`, `king_exposure`).
+7. Then discuss latent styles and clustered errors with these results; then the single test
+   evaluation (and top-move + sampling Elo for v2 and v3 together).
+
+**Status (2026-12-23 evening): steps 1–6 done**; full numbers in `docs/research-log.md`
+(2026-12-23 entry) and `results/v3/`, `results/maia/top.md`.
+- Top-move play adds +180 to +420 Elo per bot; v1 top-move bots are still flat across bands (about 1400).
+- New data: 532k positions from November 2026, 19% endgames.
+- Phase: six cells beat three (−0.008) and none (+0.029 for none vs three) → **use six**.
+- Feature lift: v3 −0.106 vs v2 (top-1 36.6% → 40.2%), mostly openings via `pop_band`;
+  v3base alone +0.014 (slightly worse than v2).
+- Data lift: under 0.01 nats (v2 −0.002, v3 −0.006). The model is limited by what it can
+  express, not by data.
+- Ablation: cut candidates `bishop_vs_knight`, `bad_bishop`, `creates_fork`, `pop_strong`;
+  redefine `king_exposure` (queens-on only) and `bad_bishop` (fraction) if kept.
+- Next: discussion of latent styles and clustered errors, then pruning, then freeze and run the single test.
 
 ## Step 3: v3 rebuild
 
-One data rebuild + refit with everything agreed in step 2. Tune on validation; freeze; one
-test evaluation.
+See "Execution order" above. Tune on validation; freeze; one test evaluation.
 
 ## Step 4: Demo and report (later)
 
