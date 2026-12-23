@@ -140,3 +140,17 @@ is between faithfulness (true to the model) and plausibility (convincing to a hu
   using over 12 million online chess games (PMC12553403). **To read**: the closest chess
   precedent. Check how it measures planning and how our results relate before claiming
   novelty.
+
+## Added for v3 planning (blunder definition, Maia)
+
+- Anderson, A., Kleinberg, J. & Mullainathan, S. (2016). Assessing human error against a
+  benchmark of perfection. *KDD '16*. doi:10.1145/2939672.2939803, arXiv:1606.04956. Blunder =
+  a move that worsens the game-theoretic value (6-piece tablebases, FICS games); position
+  difficulty predicts errors better than skill or time.
+- McIlroy-Young, R., Sen, S., Kleinberg, J. & Anderson, A. (2020). Aligning superhuman AI with
+  human behavior: chess as a model system. *KDD '20*. arXiv:2006.01855. Maia-1; filtering
+  (same-bin games, no bullet, < 30 s moves dropped, first 10 plies skipped in evaluation).
+- Lichess move judgements (source code, read 2026-12-23): scalachess
+  `core/src/main/scala/eval.scala` (cp → winning chances, multiplier −0.00368208, cp clamped
+  to ±1000); lila `modules/tree/src/main/Advice.scala` (winning-chance drop ≥ 0.3 blunder,
+  ≥ 0.2 mistake, ≥ 0.1 inaccuracy; MateAdvice for mates).

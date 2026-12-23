@@ -21,15 +21,20 @@ Order: measure → discuss → one v3 rebuild → demo → report.
 - [x] **Bots vs Maia for Elo anchors** (`results/maia/elo.md`). On the Lichess rapid scale:
   Stockfish 1320/1600/2000 → 1465/1747/1995. v1 bots 1060–1210 at every band; calc_10
   1267 (1000 band), 1585 (1600), 1693 (2200), so still compressed.
-- **Follow-up on Maia** (from memory of the papers, not yet verified): Maia-1 is a small
-  lc0-style residual CNN (~6 blocks), one net per 100-point bin, trained on millions of
-  Lichess games, with the last few positions as input. Maia-2 is one model conditioned on both
-  players' ratings. No phase split and no extra endgame capacity. The paper may have skipped
-  the first plies when scoring, so its ~50% may be opening-free; ours includes openings.
-  Borrowable: move history (the "responds to last move" feature) and their data filtering.
-  Not the architecture or the data scale: our limit is what the features can express. Their bots
-  are compressed too (the 1100 net plays at 1533) because they play the top move; ours sample.
-  Lower sampling noise in the demo is a product choice, not a model change.
+- **Follow-up on Maia** (McIlroy-Young et al., KDD 2020, arXiv:2006.01855; checked
+  2026-12-23): lc0-style residual CNN, 6 blocks × 64 channels, previous 12 plies as input;
+  one net per 100-point bin (1100–1900), 12M training games each. Filtering: only games where
+  both players are in the same bin; no bullet; moves with < 30 s left dropped; the first 10
+  plies skipped in evaluation. Reported accuracy 46–52%. No phase split or endgame analysis.
+  Bots: one forward pass, top policy move (README: `go nodes 1`), plus opening books on Lichess.
+  **Decision (user):** Maia is a different product; do our own thing now and treat their ideas
+  as later optimisations. Ideas recorded: move history (→ "responds to the last move"
+  feature, already a candidate); their filtering (we already use the same 30 s rule; the
+  same-bin rule is not used by us). Not borrowed: architecture and data scale.
+- **Bot rating with top-move play (deferred).** Maia's bots play their top move, ours sample, so
+  "our bot vs Maia" mixes model quality with noise. Add an argmax variant of each bot to the
+  Elo suite as an extra player (sampling stays for the demo). Not needed before iterating: the
+  v2 fits are saved, so run it once for v2 and v3 together in the v3 evaluation.
 - **Opening knowledge**: the user is open to it, as long as openings aren't over-optimised. The
   popularity tables (below) are bounded: counts, fading out naturally once a position is rare.
 
@@ -40,7 +45,9 @@ Taken in order; later ones depend on earlier ones. Record the outcome under each
 1. **Architecture. Decided (2026-12-23): evaluator** (position features own minus
    opponent, plus move habits, with lookahead as a switchable component). The hierarchical
    prior and phase split must be carried over (M9 was MLE, per band only).
-2. **Features (in discussion).** Candidates, roughly by expected payoff:
+2. **Features. Decided (2026-12-23): build all candidates below, then ablate.** Opening
+   popularity is in. `king_exposure` stays until the ablation (no early drops). Tilt moves to
+   discussion 7. Candidates, roughly by expected payoff:
    - *Opening knowledge*: popularity of the move in this position among the mover's band, and
      among strong players ("mainline"), counted on training games only. Targets the biggest
      Maia gap (openings 31% vs 51%) and gives "2200s follow the mainline, 1200s don't".
@@ -67,28 +74,53 @@ Taken in order; later ones depend on earlier ones. Record the outcome under each
      ones); the costs are collinear features splitting credit (unstable weights: mobility,
      checks, advance had the worst SVI uncertainty) and junk drivers in explanations. Agreed
      stance: admit naive-but-harmless parts rather than over-engineer every feature.
-3. **Blunder definition (in discussion):** use Lichess's win-probability rule (as published in
-   its source) instead of our 3-pawn rule (Lichess's old centipawn threshold); add a
-   visible/deep split as our own analysis. Roughly: drops of 10/20/30 win-% points for
-   inaccuracy/mistake/blunder; verify exact thresholds and the cp→win% mapping in Lichess's
-   source before citing. Reference for "against perfect play": Anderson, Kleinberg &
-   Mullainathan (KDD 2016), tablebase-based, so few-piece positions only.
-4. **Time (in discussion):** user prefers selecting unhurried positions over modelling time
-   (Claude agrees). Candidate: cut-off relative to the base time (e.g. ≥ 10% of the starting
-   clock) instead of a fixed 30 s. Caveats: the model then describes unhurried *rapid* players,
-   not classical (say so in the report); the cut falls hardest on endgames (a 2-min cut drops
-   17% of them), another reason to oversample endgames.
-5. **Phase (in discussion):** user wants a richer typology (heavy-piece endgame, queenless
-   middlegame, open/closed, ...). Options: discrete position types vs weights varying
-   smoothly with crisp descriptors (queens on/off, non-pawn material, open files, piece
-   types left); compare both on validation. Claude's reservations (not opposition): fuzzy
-   labels like "dynamic" or "principled" are mini-classifiers with their own naivety; hard
-   boundaries misfile positions (the Berlin problem); sparse cells are less of an issue thanks
-   to the shared phase mean in the hierarchy.
+3. **Blunder definition. Decided (2026-12-23): Lichess's rule**, replacing our ≥ 300 cp at
+   depth 10. From the source (checked 2026-12-23):
+   - scalachess `core/src/main/scala/eval.scala`: winning chances
+     wc(cp) = 2 / (1 + exp(−0.00368208 · cp)) − 1, with cp clamped to ±1000 and mate = ±1000;
+     win% = 50 + 50·wc.
+   - lila `modules/tree/src/main/Advice.scala`: a drop in wc (mover's view) ≥ 0.3 is a blunder,
+     ≥ 0.2 a mistake, ≥ 0.1 an inaccuracy, i.e. 15 / 10 / 5 win-% points (not 30/20/10 as
+     first said). Lost or allowed mates use a separate rule (MateAdvice: by the cp before,
+     thresholds 700 and 999 cp).
+   - On the non-test engine subsample (17.5k positions): 6.6% of played moves are blunders by
+     this rule.
+   - Plus our own visible/deep split (does the loss show at depth 1–2?) as analysis.
+   - Background reference: Anderson, Kleinberg & Mullainathan, "Assessing Human Error Against a
+     Benchmark of Perfection", KDD 2016 (doi 10.1145/2939672.2939803). Blunder = a move that
+     worsens the game-theoretic value, from 6-piece tablebases; FICS games. They reject
+     engine-based labels; their main finding is that position difficulty predicts errors
+     better than skill or time. Cite as the "against perfect play" definition we can't use in
+     general.
+   - The claim that 300 cp was Lichess's old threshold is unverified; don't cite it.
+4. **Time. Decided: no time feature; select unhurried positions.** Cut-off: proposed to keep
+   ≥ 30 s on the mover's clock (as now, and Maia's threshold). Evidence (non-test engine
+   subsample, Lichess rule): blunder rate is flat across clock buckets from 30 s up (about 3–8%
+   per bucket, no knee; small n under 2 min). Raising to 60 s or 120 s would drop 7% or 17% of
+   endgames for no measured gain. Re-check on the v3 data (bigger sample). The model describes
+   unhurried rapid players (76% of games are 10+0); say so. Awaiting user.
+5. **Phase (in discussion).** Proposal: compare three schemes on validation, with the same
+   hierarchy:
+   - (0) no phase;
+   - (1) current: endgame if non-pawn material ≤ 13, else opening up to move 10, else
+     middlegame;
+   - (2) refined, exact, 6 cells:
+     - opening;
+     - middlegame with queens;
+     - middlegame without queens;
+     - endgame with a queen;
+     - endgame with rooks and no queens;
+     - minor-piece / pawn endgame.
 
-**Open questions to the user (2026-12-23):** happy with Lichess's win-% blunder rule? With a
-relative clock cut-off? With running the phase comparison (discrete types vs smooth
-descriptors)? Then on to latent styles, clustered errors, data.
+   Keep (2) only if it beats (1) on validation by more than the noise. Smooth descriptors and
+   fuzzy types (open/closed, dynamic) only if (2) bears fruit. Claude's reservations, not
+   opposition: fuzzy labels are mini-classifiers; hard boundaries misfile positions (the
+   Berlin problem); the hierarchy's shared phase mean handles sparse cells. Maia having no
+   phases isn't evidence against them: a CNN learns phase interactions itself; a linear model
+   can only get them from phase cells or interaction terms.
+
+**Open questions to the user (2026-12-23):** keep the 30 s cut-off? Run the 0/1/2 phase
+comparison? Then on to latent styles, clustered errors, data.
 6. **Latent styles:** keep / rename / continuous (1–2-dim "care" dial) / temperature-only
    check. User has more thoughts. After features, which may absorb part of it.
 7. **Clustered errors:** in scope? Needs consecutive moves.
