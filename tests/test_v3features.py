@@ -119,3 +119,11 @@ def test_king_exposure_gated_on_queens():
     from ecp.v3features import redefined_state_features
     b = chess.Board("4k3/8/8/8/8/8/3q4/4K3 w - - 0 1")   # black queen next to the white king
     assert redefined_state_features(b, chess.WHITE)["king_exposure_q"] > 0
+
+
+def test_king_engaged_end_only_in_endgames():
+    from ecp.v3features import redefined_state_features
+    end = chess.Board("4k3/8/8/8/8/8/3r4/4K3 w - - 0 1")          # rook next to the white king, endgame
+    assert redefined_state_features(end, chess.WHITE)["king_engaged_end"] > 0
+    mid = chess.Board("r3k3/8/8/8/8/8/3q4/R2QK2R w - - 0 1")     # queens and rooks on: not an endgame
+    assert redefined_state_features(mid, chess.WHITE)["king_engaged_end"] == 0.0

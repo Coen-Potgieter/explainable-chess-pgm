@@ -164,6 +164,11 @@ Taken in order; later ones depend on earlier ones. Record the outcome under each
   redefine `king_exposure` (queens-on only) and `bad_bishop` (fraction) if kept.
 - Next: discussion of latent styles and clustered errors, then pruning, then freeze and run the single test.
 
+**Status (2026-12-24): features frozen as v3f** (44 features; `docs/feature-decisions.md`). Pruning and
+redefinition cost 0.0007 against v3 and give cleaner explanations. Next: whether depth-10 calculation
+(+0.17 on top of v3, `results/v3/calc_m10.md`) goes into the main model, and how the demo would run it;
+then latent styles and clustered errors on top.
+
 ## Step 3: v3 rebuild
 
 See "Execution order" above. Tune on validation; freeze; one test evaluation.

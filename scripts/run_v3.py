@@ -36,7 +36,7 @@ from ecp.lookahead import MOVE_FEATURES, STATE_FEATURES  # noqa: E402
 from ecp.metrics import per_position_metrics  # noqa: E402
 from ecp.pgn_stream import N_BANDS  # noqa: E402
 from ecp.v3data import PHASE_SCHEMES, add_descriptors, cluster_boot, phase_index, weighted_mean  # noqa: E402
-from ecp.v3features import NEW_MOVE, NEW_STATE, REDEFINED_MOVE, REDEFINED_STATE, V3_FEATURES, V3R_FEATURES  # noqa: E402
+from ecp.v3features import NEW_MOVE, NEW_STATE, REDEFINED_MOVE, REDEFINED_STATE, V3_FEATURES, V3F_FEATURES, V3R_FEATURES  # noqa: E402
 
 OUT = Path("results/v3")
 FITS = Path("data/v3/fits")
@@ -48,6 +48,7 @@ FEATURE_SETS = {
     "v3base": [f"m_{k}" for k in MOVE_FEATURES] + [f"s_{k}" for k in STATE_FEATURES],
     "v3": list(V3_FEATURES),
     "v3r": list(V3R_FEATURES),  # round 2: v3 with empty/redundant features dropped or redefined
+    "v3f": list(V3F_FEATURES),  # round 2 final candidate
 }
 GROUPS = {  # drop-group ablation: sets of related or collinear features
     "popularity": ["m_pop_band", "m_pop_strong"],
@@ -173,13 +174,15 @@ def cmd_ablate(args) -> None:
     rows = [summary_row("full", base, None)]
     if args.all:
         flagged = feats
+    elif args.set == "v3f":
+        flagged = ["s_king_engaged_end", "m_pop_gap", "s_rook_seventh_active"]
     elif args.set == "v3r":
         flagged = [f"m_{k}" for k in REDEFINED_MOVE] + [f"s_{k}" for k in REDEFINED_STATE]
     else:
         flagged = [f"m_{k}" for k in NEW_MOVE] + [f"s_{k}" for k in NEW_STATE] + ["s_king_exposure", "s_doubled", "m_underpromotes"]
     drops = {f: [f] for f in flagged if f in feats}
     drops.update({f"group:{k}": [c for c in v if c in feats] for k, v in GROUPS.items()
-                  if args.set != "v3r" or k in ("popularity", "minor_balance", "king_safety")})
+                  if args.set not in ("v3r", "v3f") or k in ("popularity", "minor_balance", "king_safety")})
     drops = {k: v for k, v in drops.items() if v}
     for name, cols in drops.items():
         keep = [i for i, f in enumerate(feats) if f not in cols]

@@ -173,3 +173,32 @@ Sources: `results/v3/compare_r2.md`, `ablate_r2.md`, `drivers_new_v3_six.md` and
     2.64 (2200), so stronger players follow their band's opening book more closely.
 - **`rook_seventh_active`:** same cost and share as the old rule, but the rule is the correct
   one. Keep it.
+
+### Final candidate v3f (2026-12-24)
+
+v3r without `minor_balance`, `minor_x_locks` and `minor_x_pawns`, and with `king_exposure_q` replaced
+by **`king_engaged_end`**. Rule: enemy attacks on the squares around our king, counted only when
+non-pawn material is ≤ 13 after the move (the endgame test `king_centre_end` uses), else 0.
+Explanation: "brings the king into the fight". It keeps the part of `king_exposure` that was
+signal, the king joining the play in endgames, and gives it an honest name. The middlegame
+part, which was worth nothing, is gone.
+
+Not the same as v2's `king_activity`, which v3 replaced with `king_centre_end`:
+
+| Feature | Measures |
+| --- | --- |
+| `king_centre_end` | King near the centre |
+| `king_pawn_dist_end` | King near the pawns |
+| `king_engaged_end` | King near enemy pieces (opposition, attacking a rook or minor piece) |
+
+Results (`results/v3/compare_r2f.md`, `ablate_r2f.md`, `drivers_r2f_v3f_six.md`):
+
+- **v3f vs v3: +0.0007 [0.0003, 0.0012] with 44 features instead of 47.** That is a tie in
+  practice. The endgame is fully recovered (1.748 vs 1.748); the middlegame is 0.001 worse.
+- **`king_engaged_end`:** removal cost 0.0017; top-3 reason in 4.8% of positions, as often as
+  `king_pawn_dist_end`. Its weight grows through the endgame types: queen +0.10, rook +0.15,
+  minor piece +0.28. When it is dropped, its weight goes to `mobility` and `king_pressure`,
+  not to `king_centre_end`, so it is not a duplicate.
+- `pop_gap` 0.0004 and `rook_seventh_active` 0.0009, as in round 2.
+
+**Decision: freeze v3f as the feature set** for the calculation question and latent styles.

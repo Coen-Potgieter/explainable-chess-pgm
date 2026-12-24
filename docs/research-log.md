@@ -748,3 +748,10 @@ Reasoning and full results: `docs/feature-decisions.md`. Code: `v3features.REDEF
   - `pop_gap` takes credit from `pop_band` much less often than `pop_strong` did
     (top-3 in 0.7% vs 2.9% of positions).
   - The `pop_band` opening weight rises with rating, from 1.72 to 2.64.
+- **Final candidate v3f** (44 features): v3r without the minor-piece/openness features and with
+  `king_engaged_end` (enemy attacks on our king zone, endgames only) in place of
+  `king_exposure_q`.
+  - Versus v3: +0.0007 [0.0003, 0.0012], a tie with 3 fewer features; the endgame is
+    recovered.
+  - `king_engaged_end` costs 0.0017 to remove and is a top-3 reason in 4.8% of positions.
+  - Frozen as the feature set (`docs/feature-decisions.md`).

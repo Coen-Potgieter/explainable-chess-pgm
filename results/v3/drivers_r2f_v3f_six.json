@@ -1,0 +1,39 @@
+{
+ "fit": "r2f_v3f_six",
+ "root": "data/v3/processed",
+ "scheme": "six",
+ "shifts": {
+  "s_king_engaged_end": {
+   "own_weight_by_phase": [
+    -0.0,
+    -0.08500000089406967,
+    -0.03400000184774399,
+    0.09600000083446503,
+    0.1509999930858612,
+    0.2759999930858612
+   ],
+   "top_shifts": [
+    {
+     "feature": "s_mobility",
+     "mean_abs_shift": 0.0913
+    },
+    {
+     "feature": "s_king_pressure",
+     "mean_abs_shift": 0.0724
+    },
+    {
+     "feature": "s_king_centre_end",
+     "mean_abs_shift": 0.0258
+    },
+    {
+     "feature": "s_material",
+     "mean_abs_shift": 0.0254
+    },
+    {
+     "feature": "s_king_pawn_dist_end",
+     "mean_abs_shift": 0.0207
+    }
+   ]
+  }
+ }
+}

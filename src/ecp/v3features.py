@@ -45,7 +45,8 @@ REDEFINED_STATE = [
     "minor_x_locks",        # minor_balance x central locked pawn pairs (c-f files) / 4
     "minor_x_pawns",        # minor_balance x pawns on the board / 16
     "rook_seventh_active",  # rooks on the 7th that attack enemy pawns there or confine their king to its 8th
-    "king_exposure_q",      # king_exposure, only while a queen is on the board
+    "king_exposure_q",      # king_exposure, only while a queen is on the board (tested, worth nothing)
+    "king_engaged_end",     # endgame only (non-pawn material <= 13): enemy attacks on our king's zone
 ]
 REDEFINED_MOVE = ["pop_gap"]  # pop_strong - pop_band: how much more 2200+ players favour the move
 DROPPED = ["m_creates_fork", "m_pop_strong", "s_bad_bishop", "s_bishop_vs_knight", "s_rook_seventh",
@@ -54,7 +55,11 @@ PSI = MOVE_FEATURES + NEW_MOVE
 PHI = STATE_FEATURES + NEW_STATE
 V3_FEATURES = [f"m_{k}" for k in PSI] + [f"s_{k}" for k in PHI]
 V3R_FEATURES = ([f for f in V3_FEATURES if f not in DROPPED] + [f"m_{k}" for k in REDEFINED_MOVE]
-                + [f"s_{k}" for k in REDEFINED_STATE])
+                + [f"s_{k}" for k in REDEFINED_STATE if k != "king_engaged_end"])
+# Final candidate (docs/feature-decisions.md, round 2 results): v3r without the minor-piece/openness
+# features and with king_exposure_q replaced by king_engaged_end.
+V3F_FEATURES = ([f for f in V3R_FEATURES if f not in ("s_minor_balance", "s_minor_x_locks", "s_minor_x_pawns",
+                                                      "s_king_exposure_q")] + ["s_king_engaged_end"])
 
 OPENING_PLIES = 16
 STRONG_ELO = 2200
@@ -166,12 +171,15 @@ def redefined_state_features(board: chess.Board, us: chess.Color) -> dict[str, f
     bal = float((bu - nu) - (bt - nt))
     pawns = len(board.pieces(chess.PAWN, chess.WHITE)) + len(board.pieces(chess.PAWN, chess.BLACK))
     queens = board.pieces(chess.QUEEN, chess.WHITE) | board.pieces(chess.QUEEN, chess.BLACK)
+    npm = material(board, chess.WHITE, pawns=False) + material(board, chess.BLACK, pawns=False)
+    exposure = float(attacks_on_zone(board, them, us))
     return {
         "minor_balance": bal,
         "minor_x_locks": bal * central_locks(board) / 4.0,
         "minor_x_pawns": bal * pawns / 16.0,
         "rook_seventh_active": float(_rook_seventh_active(board, us) - _rook_seventh_active(board, them)),
-        "king_exposure_q": float(attacks_on_zone(board, them, us)) if queens else 0.0,
+        "king_exposure_q": exposure if queens else 0.0,
+        "king_engaged_end": exposure if npm <= 13 else 0.0,
     }
 
 
@@ -281,6 +289,6 @@ def position_features(board: chess.Board, last_capture_sq: int | None, last_move
     return moves, rows
 
 
-__all__ = ["V3_FEATURES", "V3R_FEATURES", "REDEFINED_STATE", "REDEFINED_MOVE", "DROPPED",
+__all__ = ["V3_FEATURES", "V3R_FEATURES", "V3F_FEATURES", "REDEFINED_STATE", "REDEFINED_MOVE", "DROPPED",
            "redefined_state_features", "central_locks", "PSI", "PHI", "NEW_STATE", "NEW_MOVE", "PopularityTables", "popularity",
            "position_features", "band_of", "OPENING_PLIES", "STRONG_ELO"]
