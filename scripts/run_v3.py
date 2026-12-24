@@ -10,6 +10,9 @@ Usage:
     python scripts/run_v3.py phase --root data/processed --features v2 --tag old_v2
     python scripts/run_v3.py compare --root data/v3/processed --scheme three --sets v2 v3base v3 --tag new
     python scripts/run_v3.py ablate --root data/v3/processed --scheme three --tag new
+    python scripts/run_v3.py compare --scheme six --sets v3 v3r --tag r2
+    python scripts/run_v3.py ablate --set v3r --scheme six --tag r2
+    python scripts/run_v3.py drivers --fit r2_v3r_six --shift s_doubled s_minor_balance
     python scripts/run_v3.py datalift --scheme six --sets v2 v3   (old-data vs new-data fits, both on new val)
 """
 
@@ -33,7 +36,7 @@ from ecp.lookahead import MOVE_FEATURES, STATE_FEATURES  # noqa: E402
 from ecp.metrics import per_position_metrics  # noqa: E402
 from ecp.pgn_stream import N_BANDS  # noqa: E402
 from ecp.v3data import PHASE_SCHEMES, add_descriptors, cluster_boot, phase_index, weighted_mean  # noqa: E402
-from ecp.v3features import NEW_MOVE, NEW_STATE, V3_FEATURES  # noqa: E402
+from ecp.v3features import NEW_MOVE, NEW_STATE, REDEFINED_MOVE, REDEFINED_STATE, V3_FEATURES, V3R_FEATURES  # noqa: E402
 
 OUT = Path("results/v3")
 FITS = Path("data/v3/fits")
@@ -44,6 +47,7 @@ FEATURE_SETS = {
     "v2": list(FEATURES),
     "v3base": [f"m_{k}" for k in MOVE_FEATURES] + [f"s_{k}" for k in STATE_FEATURES],
     "v3": list(V3_FEATURES),
+    "v3r": list(V3R_FEATURES),  # round 2: v3 with empty/redundant features dropped or redefined
 }
 GROUPS = {  # drop-group ablation: sets of related or collinear features
     "popularity": ["m_pop_band", "m_pop_strong"],
@@ -52,6 +56,7 @@ GROUPS = {  # drop-group ablation: sets of related or collinear features
     "king_safety": ["s_king_shield", "s_king_exposure", "s_king_pressure"],
     "mobility": ["s_mobility", "s_opp_mobility"],
     "reactive": ["m_responds_last", "m_is_recapture"],
+    "minor_balance": ["s_minor_balance", "s_minor_x_locks", "s_minor_x_pawns"],
 }
 
 
@@ -160,15 +165,22 @@ def cmd_compare(args) -> None:
 
 
 def cmd_ablate(args) -> None:
-    feats = FEATURE_SETS["v3"]
+    feats = FEATURE_SETS[args.set]
     train, val = load_split(Path(args.root), "train", feats), load_split(Path(args.root), "val", feats)
     standardise(train, val)
     _, full = fit_model(train, args.scheme, steps=args.steps, log_every=0)
     base = score(full.W_mean, val, args.scheme)
     rows = [summary_row("full", base, None)]
-    drops = {f: [f] for f in feats} if args.all else {f: [f] for f in [f"m_{k}" for k in NEW_MOVE] + [f"s_{k}" for k in NEW_STATE]
-                                                       + ["s_king_exposure", "s_doubled", "m_underpromotes"]}
-    drops.update({f"group:{k}": v for k, v in GROUPS.items()})
+    if args.all:
+        flagged = feats
+    elif args.set == "v3r":
+        flagged = [f"m_{k}" for k in REDEFINED_MOVE] + [f"s_{k}" for k in REDEFINED_STATE]
+    else:
+        flagged = [f"m_{k}" for k in NEW_MOVE] + [f"s_{k}" for k in NEW_STATE] + ["s_king_exposure", "s_doubled", "m_underpromotes"]
+    drops = {f: [f] for f in flagged if f in feats}
+    drops.update({f"group:{k}": [c for c in v if c in feats] for k, v in GROUPS.items()
+                  if args.set != "v3r" or k in ("popularity", "minor_balance", "king_safety")})
+    drops = {k: v for k, v in drops.items() if v}
     for name, cols in drops.items():
         keep = [i for i, f in enumerate(feats) if f not in cols]
         tr, va = train.select_features([feats[i] for i in keep]), val.select_features([feats[i] for i in keep])
@@ -179,8 +191,8 @@ def cmd_ablate(args) -> None:
         r["seconds"] = round(time.time() - t0)
         rows.append(r)
         print(r, flush=True)
-    write(f"ablate_{args.tag}", f"Drop-one / drop-group ablation ({args.tag}, scheme {args.scheme})",
-          f"Validation; dnll = model without the feature(s) minus the full v3 model (positive = the feature helps). "
+    write(f"ablate_{args.tag}", f"Drop-one / drop-group ablation ({args.tag}, set {args.set}, scheme {args.scheme})",
+          f"Validation; dnll = model without the feature(s) minus the full {args.set} model (positive = the feature helps). "
           f"SVI {args.steps} steps per fit.", rows, {"root": args.root, "scheme": args.scheme, "steps": args.steps})
 
 
@@ -208,6 +220,63 @@ def cmd_datalift(args) -> None:
           {"root": args.root, "scheme": args.scheme, "sets": args.sets})
 
 
+def cmd_drivers(args) -> None:
+    """How often each feature is a top-3 driver of the played move (|w·(x_chosen - mean_legal x)|), and
+    its mean |contribution|, under a saved compare fit; plus where a feature's weight goes when it is
+    dropped (per band x phase MLE with and without it, mean |weight shift| of the other features)."""
+    z = np.load(FITS / f"{args.fit}.npz")
+    feats = list(z["features"])
+    W = z["W_draws"].mean(axis=0)
+    val = load_split(Path(args.root), "val", feats)
+    X = (val.X - z["mean"]) / z["std"]
+    P = len(PHASE_SCHEMES[args.scheme])
+    ph = phase_index(val.pos, args.scheme)
+    rb = val.pos["band"].to_numpy()
+    contrib = W[rb[val.seg], ph[val.seg]] * X
+    cnt = np.bincount(val.seg, minlength=val.n_pos)
+    mean = np.stack([np.bincount(val.seg, contrib[:, j], minlength=val.n_pos) / cnt for j in range(len(feats))], 1)
+    ch = (contrib - mean[val.seg])[val.chosen_row]
+    rank = (-np.abs(ch)).argsort(1).argsort(1)
+    xc = X[val.chosen_row][val.seg]
+    varies = np.stack([np.bincount(val.seg, (X[:, j] != xc[:, j]).astype(float), minlength=val.n_pos) > 0
+                       for j in range(len(feats))], 1).mean(0)
+    rows = [{"feature": f, "mean_abs_w": float(np.abs(W[..., j]).mean()), "varies": float(varies[j]),
+             "top3_driver": float((rank[:, j] < 3).mean()), "mean_abs_contrib": float(np.abs(ch[:, j]).mean())}
+            for j, f in enumerate(feats)]
+    shifts = {}
+    if args.shift:
+        train = load_split(Path(args.root), "train", feats)
+        train.X = (train.X - z["mean"]) / z["std"]
+        g = train.pos["band"].to_numpy() * P + phase_index(train.pos, args.scheme)
+        fit = lambda d: fit_clogit(d.X, d.seg, d.chosen_row, g, N_BANDS * P, d.features, l2=L2).W.reshape(N_BANDS, P, -1)  # noqa: E731
+        Wf = fit(train)
+        for drop in args.shift:
+            keep = [f for f in feats if f != drop]
+            Wd = fit(train.select_features(keep))
+            s = sorted(((float(np.abs(Wd[..., i] - Wf[..., feats.index(f)]).mean()), f) for i, f in enumerate(keep)),
+                       reverse=True)[:5]
+            shifts[drop] = {"own_weight_by_phase": Wf[..., feats.index(drop)].mean(0).round(3).tolist(),
+                            "top_shifts": [{"feature": f, "mean_abs_shift": round(v, 4)} for v, f in s]}
+            print(drop, shifts[drop], flush=True)
+    df = pd.DataFrame(rows).sort_values("top3_driver", ascending=False)
+    lines = [f"# Explanation drivers ({args.fit}, validation)\n",
+             "`top3_driver`: share of positions where the feature is among the three largest |w·(x_played − mean over legal "
+             "moves)|. `varies`: share of positions where the feature differs between the played move and some other legal "
+             "move. Weights on standardised features, posterior mean.\n", df.round(4).to_markdown(index=False), ""]
+    if shifts:
+        lines += ["## Weight shift when a feature is dropped (per band × phase MLE)\n"]
+        for k, v in shifts.items():
+            lines.append(f"- **{k}** (own weight by phase {v['own_weight_by_phase']}): "
+                         + ", ".join(f"{t['feature']} {t['mean_abs_shift']}" for t in v["top_shifts"]))
+        lines.append("")
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / f"drivers_{args.fit}.md").write_text("\n".join(lines) + "\n")
+    df.to_csv(OUT / f"drivers_{args.fit}.csv", index=False)
+    (OUT / f"drivers_{args.fit}.json").write_text(json.dumps({"fit": args.fit, "root": args.root, "scheme": args.scheme,
+                                                              "shifts": shifts}, indent=1))
+    print("\n".join(lines), flush=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -224,14 +293,20 @@ def main() -> None:
     a.add_argument("--root", default="data/v3/processed")
     a.add_argument("--scheme", default="three", choices=list(PHASE_SCHEMES))
     a.add_argument("--steps", type=int, default=400)
+    a.add_argument("--set", default="v3", choices=list(FEATURE_SETS))
     a.add_argument("--all", action="store_true", help="drop every feature, not just new/flagged ones")
     a.add_argument("--tag", required=True)
     dl = sub.add_parser("datalift")
     dl.add_argument("--root", default="data/v3/processed")
     dl.add_argument("--scheme", default="six", choices=list(PHASE_SCHEMES))
     dl.add_argument("--sets", nargs="+", default=["v2", "v3"])
+    dr = sub.add_parser("drivers")
+    dr.add_argument("--root", default="data/v3/processed")
+    dr.add_argument("--scheme", default="six", choices=list(PHASE_SCHEMES))
+    dr.add_argument("--fit", required=True, help="name of a compare fit in data/v3/fits, e.g. new_v3r_six")
+    dr.add_argument("--shift", nargs="*", default=[], help="features to drop for the weight-shift check")
     args = ap.parse_args()
-    {"phase": cmd_phase, "compare": cmd_compare, "ablate": cmd_ablate, "datalift": cmd_datalift}[args.cmd](args)
+    {"phase": cmd_phase, "compare": cmd_compare, "ablate": cmd_ablate, "datalift": cmd_datalift, "drivers": cmd_drivers}[args.cmd](args)
 
 
 if __name__ == "__main__":

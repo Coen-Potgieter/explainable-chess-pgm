@@ -1,0 +1,6 @@
+{
+ "fit": "new_v3_six",
+ "root": "data/v3/processed",
+ "scheme": "six",
+ "shifts": {}
+}

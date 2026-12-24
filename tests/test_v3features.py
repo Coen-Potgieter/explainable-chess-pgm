@@ -92,3 +92,30 @@ def test_position_features_shape():
     moves, rows = position_features(b, None, None)
     assert len(moves) == 20 and all(len(r) == len(V3_FEATURES) for r in rows)
     assert len(PSI) == 16 + len(NEW_MOVE)
+
+
+def test_redefined_state_features():
+    from ecp.v3features import central_locks, redefined_state_features
+    # White: two bishops vs black's two knights; d4/d5 and e4/e5 locked; the a2 pawn is not locked.
+    b = chess.Board("4k3/8/2n1n3/3pp3/3PP3/8/P7/2B1KB2 w - - 0 1")
+    assert central_locks(b) == 2
+    f = redefined_state_features(b, chess.WHITE)
+    assert f["minor_balance"] == 4.0          # (2 - 0) - (0 - 2)
+    assert f["minor_x_locks"] == 4.0 * 2 / 4
+    assert f["minor_x_pawns"] == 4.0 * 5 / 16
+    assert f["king_exposure_q"] == 0.0         # no queens
+    assert redefined_state_features(b, chess.BLACK)["minor_balance"] == -4.0
+
+
+def test_rook_seventh_active():
+    from ecp.v3features import redefined_state_features
+    # Rook on c7 attacking the b7 pawn counts; with no pawns on the 7th and the king off the 8th it doesn't.
+    assert redefined_state_features(chess.Board("8/1pR5/8/4k3/8/8/8/4K3 w - - 0 1"), chess.WHITE)["rook_seventh_active"] == 1.0
+    assert redefined_state_features(chess.Board("8/2R5/8/4k3/8/8/8/4K3 w - - 0 1"), chess.WHITE)["rook_seventh_active"] == 0.0
+    assert redefined_state_features(chess.Board("6k1/2R5/8/8/8/8/8/4K3 w - - 0 1"), chess.WHITE)["rook_seventh_active"] == 1.0
+
+
+def test_king_exposure_gated_on_queens():
+    from ecp.v3features import redefined_state_features
+    b = chess.Board("4k3/8/8/8/8/8/3q4/4K3 w - - 0 1")   # black queen next to the white king
+    assert redefined_state_features(b, chess.WHITE)["king_exposure_q"] > 0

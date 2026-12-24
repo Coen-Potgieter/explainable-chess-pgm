@@ -730,3 +730,21 @@ Train 10,500 / validation 7,000 Stockfish-scored positions, weights per band
   - v3 + calc_10: NLL 1.980, top-1 43.0%, against M10's v2 + calc_10 at 2.054 and 40.4%.
   - Calculation wins in middlegames (2.17 → 1.97) and endgames. Popularity wins in openings.
   - Outside the opening, the new principle features add little (middlegame 2.197 → 2.176).
+
+## 2026-12-24: feature pruning round 2
+
+Reasoning and full results: `docs/feature-decisions.md`. Code: `v3features.REDEFINED_*`,
+`scripts/add_v3r.py` (adds the new columns in place) and `run_v3.py drivers`.
+
+- **Dropped:** `bad_bishop` and `creates_fork`.
+- **Redefined:**
+  - `pop_strong` → `pop_gap`
+  - `bishop_vs_knight` → `minor_balance` × openness (central locks, pawn count)
+  - `rook_seventh` → `rook_seventh_active`
+  - `king_exposure` → `king_exposure_q` (queens on only)
+- **Result:** v3r is +0.002 worse than v3, all in endgames, because gating `king_exposure`
+  removed an endgame king-activity signal.
+  - The minor-piece/openness features add nothing (0.0002 as a group).
+  - `pop_gap` takes credit from `pop_band` much less often than `pop_strong` did
+    (top-3 in 0.7% vs 2.9% of positions).
+  - The `pop_band` opening weight rises with rating, from 1.72 to 2.64.

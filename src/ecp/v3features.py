@@ -18,7 +18,7 @@ import math
 
 import chess
 
-from ecp.features import VAL, material
+from ecp.features import VAL, attacks_on_zone, material
 from ecp.lookahead import MOVE_FEATURES, STATE_FEATURES, root_balance, state_features
 from ecp.lookahead import move_features as base_move_features
 
@@ -38,9 +38,23 @@ NEW_MOVE = [
     "pop_band",       # log share of this move among the mover's band in this opening line
     "pop_strong",     # the same among 2200+ players ("mainline")
 ]
+# Round 2 (docs/plan-next.md, "Feature pruning"): replacements for features that the ablation
+# showed to be empty or redundant. Computed on the position after the move, own minus opponent.
+REDEFINED_STATE = [
+    "minor_balance",        # (own bishops - own knights) - (their bishops - their knights)
+    "minor_x_locks",        # minor_balance x central locked pawn pairs (c-f files) / 4
+    "minor_x_pawns",        # minor_balance x pawns on the board / 16
+    "rook_seventh_active",  # rooks on the 7th that attack enemy pawns there or confine their king to its 8th
+    "king_exposure_q",      # king_exposure, only while a queen is on the board
+]
+REDEFINED_MOVE = ["pop_gap"]  # pop_strong - pop_band: how much more 2200+ players favour the move
+DROPPED = ["m_creates_fork", "m_pop_strong", "s_bad_bishop", "s_bishop_vs_knight", "s_rook_seventh",
+           "s_king_exposure"]
 PSI = MOVE_FEATURES + NEW_MOVE
 PHI = STATE_FEATURES + NEW_STATE
 V3_FEATURES = [f"m_{k}" for k in PSI] + [f"s_{k}" for k in PHI]
+V3R_FEATURES = ([f for f in V3_FEATURES if f not in DROPPED] + [f"m_{k}" for k in REDEFINED_MOVE]
+                + [f"s_{k}" for k in REDEFINED_STATE])
 
 OPENING_PLIES = 16
 STRONG_ELO = 2200
@@ -117,6 +131,48 @@ def new_state_features(board: chess.Board, us: chess.Color) -> list[float]:
     if npm <= 13:
         f["king_pawn_dist_end"] = _king_pawn_dist(board, us) - _king_pawn_dist(board, them)
     return [f[k] for k in NEW_STATE]
+
+
+def central_locks(board: chess.Board) -> int:
+    """White pawn on the c-f files with a black pawn directly in front of it."""
+    n = 0
+    for sq in board.pieces(chess.PAWN, chess.WHITE):
+        if 2 <= chess.square_file(sq) <= 5 and sq + 8 < 64 and board.piece_at(sq + 8) == chess.Piece(chess.PAWN, chess.BLACK):
+            n += 1
+    return n
+
+
+def _rook_seventh_active(board: chess.Board, color: chess.Color) -> int:
+    rank = 6 if color == chess.WHITE else 1
+    back = 7 if color == chess.WHITE else 0
+    them = not color
+    pawns = [sq for sq in board.pieces(chess.PAWN, them) if chess.square_rank(sq) == rank]
+    k = board.king(them)
+    king_back = k is not None and chess.square_rank(k) == back
+    n = 0
+    for r in board.pieces(chess.ROOK, color):
+        if chess.square_rank(r) != rank:
+            continue
+        att = board.attacks(r)
+        if king_back or any(p in att for p in pawns):
+            n += 1
+    return n
+
+
+def redefined_state_features(board: chess.Board, us: chess.Color) -> dict[str, float]:
+    them = not us
+    bu, nu = _minors(board, us)
+    bt, nt = _minors(board, them)
+    bal = float((bu - nu) - (bt - nt))
+    pawns = len(board.pieces(chess.PAWN, chess.WHITE)) + len(board.pieces(chess.PAWN, chess.BLACK))
+    queens = board.pieces(chess.QUEEN, chess.WHITE) | board.pieces(chess.QUEEN, chess.BLACK)
+    return {
+        "minor_balance": bal,
+        "minor_x_locks": bal * central_locks(board) / 4.0,
+        "minor_x_pawns": bal * pawns / 16.0,
+        "rook_seventh_active": float(_rook_seventh_active(board, us) - _rook_seventh_active(board, them)),
+        "king_exposure_q": float(attacks_on_zone(board, them, us)) if queens else 0.0,
+    }
 
 
 # --------------------------------------------------------------------------- move features
@@ -225,5 +281,6 @@ def position_features(board: chess.Board, last_capture_sq: int | None, last_move
     return moves, rows
 
 
-__all__ = ["V3_FEATURES", "PSI", "PHI", "NEW_STATE", "NEW_MOVE", "PopularityTables", "popularity",
+__all__ = ["V3_FEATURES", "V3R_FEATURES", "REDEFINED_STATE", "REDEFINED_MOVE", "DROPPED",
+           "redefined_state_features", "central_locks", "PSI", "PHI", "NEW_STATE", "NEW_MOVE", "PopularityTables", "popularity",
            "position_features", "band_of", "OPENING_PLIES", "STRONG_ELO"]
