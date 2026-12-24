@@ -196,6 +196,194 @@ Hypotheses, written before fitting:
   Bots with calculation get stronger with band and with k; v1 bots are about equally
   strong at every band.
 
+### 3.6 Our own search: variant A, material-only (v3, specified 2026-12-24 before fitting)
+
+M10's calculation features came from Stockfish: depth 1 already gave +0.155 of depth 10's
++0.195. Stockfish has two drawbacks for this project. Its centipawn verdict includes a
+neural-network positional judgement, which is a black box. And shipping it in the demo
+raises a GPL question. Our own earlier search (M9, depth 1, principle-scored leaves, no
+quiescence) gained only 0.02–0.07. Variant A asks how much of Stockfish's gain is
+*transparent forced material*.
+
+**Search** (`src/ecp/search.py`). It is pure python-chess, with a swappable leaf evaluation;
+variant B, principle-scored leaves, will reuse the same search.
+
+- **Depth k:** the root move, then k − 1 further full-width plies (negamax with alpha-beta),
+  then quiescence. So depth 1 is the move plus quiescence.
+- **Quiescence:** stand pat on the leaf value, then try captures and promotions, ordered most
+  valuable victim first. When the side to move is in check, it searches all evasions with no
+  stand pat. Checks are not otherwise extended.
+- **Leaf, variant A:** material, own minus opponent, with P 1, N 3, B 3, R 5, Q 9.
+- **Terminal positions:** checkmate scores as losing 100 pawns; stalemate and insufficient
+  material score as 0.
+- **Each root move** gets an exact value (full window, like Stockfish's MultiPV).
+
+**Features (as M10):** `loss_k(a)` is the best root value minus the value of a, in pawns,
+clipped at 15. `blunder_k(a)` is 1 if `loss_k(a) ≥ 3`. Depths k ∈ {1, 2, 3}.
+
+**Comparison (C):** M10's Stockfish features at k ∈ {1, 2, 4, 6, 10}, on the same positions,
+on top of the same base features.
+- Data and recipe: the M10 subsample (10,500 train / 7,000 validation positions,
+  old data), per-band MLE, L2 1e-4, as in `scripts/compare_calc_v3.py`.
+- Base features: v3f.
+- Script: `scripts/compare_search.py`.
+
+Hypotheses, written before fitting:
+
+- **H14.** A at depth 1 recovers at least half of Stockfish depth 1's gain over v3f. The
+  missing part is Stockfish's positional judgement and its better quiescence.
+- **H15.** A's gain grows from depth 1 to 2, and little from 2 to 3, as Stockfish's did.
+- **H16.** As in M10, A's per-band aversion to material lost rises with rating.
+
+Result (2026-12-24, `results/v3/search_A.md`): H14 rejected (A recovers 14% of Stockfish
+depth 1's gain, 28% by depth 3); H15 and H16 hold. See the research log.
+
+### 3.7 Our own search: variant B, principles looked ahead (v3, specified 2026-12-24 before fitting)
+
+Variant B evaluates the leaves of the search with the player's own principles. This is the
+"board evaluation x moves down" that the switch to the evaluator (§3.4) was for. It extends M9
+in three ways: quiescence, depth 2, and depth as a latent variable per band.
+
+**Evaluator.** V_b,c(t) = v_b,c · φ̃(t). v_b,c are the frozen depth-0 v3f position weights
+(`s_` features, band b, phase cell c of the root). φ̃ is φ *without* `swing`, `threat` and
+`mate_threat`.
+
+- **Two-stage fit.** v is estimated once at depth 0, then frozen. The search parameters are
+  fitted afterwards. Assumption, agreed with the user: a player evaluates a position two
+  moves ahead the same way they evaluate the one in front of them.
+- **Why drop the three features from leaves.** At depth 0 their weights partly stand in for
+  the missing lookahead (M9's H9). At leaves they would count the next move twice. Quiescence
+  plays the captures out instead.
+- **Joint fit not used, because:**
+  - the likelihood is not concave in v, so the fit can settle in the wrong place;
+  - v, τ and π partly substitute for each other;
+  - it needs the reply positions in memory (M9: 29M for 28k positions; ×30 per extra ply).
+
+  The cost of two-stage is measured instead (check 1 below).
+
+**Leaves.** After the searched plies, captures and promotions are resolved by the
+material-only quiescence of §3.6, and φ̃ is evaluated at the quiet position at the end of the
+best material line. This keeps the search independent of band weights, so it runs once and
+each band's V is one dot product per leaf.
+
+**Values of a move a** (s_a = position after a; s_aa′ = after a and reply a′):
+
+    Q_0(a) = r_b,c · ψ(a) + V_b,c(s_a)
+    Q_1(a) = r_b,c · ψ(a) + softmin_τ_b { V_b,c(leaf(s_aa′)) : replies a′ }
+    Q_2(a) = r_b,c · ψ(a) + softmin_τ_b { max_a″ V_b,c(leaf(s_aa′a″)) : replies a′ }
+    softmin_τ(x) = −τ log mean exp(−x / τ)
+
+- **τ_b, respect for the opponent:** how strongly a player of band b expects the opponent
+  to find the reply that is worst for them. τ → 0 is minimax; τ → ∞ is a random opponent.
+  It is fitted per band. This is a quantal-response (noisy-optimal) opponent model,
+  following van Opheusden et al. (2023).
+- **Own follow-up:** the player's own second move (a″) is the best by V. This keeps depth 2's
+  inner maximum independent of τ, so it can be precomputed per band. Storage is then the same
+  as at depth 1: one value per (a, a′) per band.
+- **Which moves are searched:**
+  - **Root:** every legal move of the player, which is inherent to the softmax over legal
+    moves.
+  - **Below the root:** either *full width* (every reply, and every own follow-up) or
+    *candidate replies*. Softmin needs a value for each reply searched, so there is no
+    alpha-beta pruning above quiescence.
+
+**Candidate replies.** People consider a few replies, not all ~31.
+- The candidates at each level below the root are:
+  - all *forcing* moves: checks, captures and promotions;
+  - plus the *k* most plausible quiet moves, by the frozen depth-0 model of the band to move
+    (the opponent's band for replies, the player's own for the follow-up). k = 6.
+- **Why this is allowed now:** M9 avoided pruning by a fitted model because that model was
+  fitted at the same time. Here the depth-0 model is frozen (two-stage), so selecting with it
+  is not circular.
+- **What it can miss:** a quiet killer reply outside the top k, which humans miss too.
+- **How the softmin treats it:** the softmin averages over the candidates searched (n =
+  number of candidates).
+- **Later, not now:** k could become a per-band parameter ("how many replies does a 1200
+  consider?"). It stays fixed at first.
+
+**Depth as a latent variable per move:**
+
+    P(a | s, b) = Σ_k π_b,k softmax_a Q_k(a),   k ∈ {0, 1, 2},   Σ_k π_b,k = 1
+
+- **π_b,k, how often a player of band b calculates k plies:** a hidden choice on each move
+  ("did they calculate this time?"), not a blend of horizons.
+- **Shared weights:** ψ weights r and the evaluator V are shared by all components, so only
+  probability mass is traded between depths, not feature weights.
+- **Priors:** logit π_b and log τ_b each follow a random walk over bands, like the feature
+  weights.
+- **Fitting:** r_b,c starts from depth 0 and is refitted with τ and π by SVI, while v stays
+  frozen.
+
+**Implementation on the M10 subsample** (`src/ecp/search_b.py`, `scripts/b_search.py`,
+`scripts/fit_b.py`; added 2026-12-24 before fitting):
+
+- **Evaluator:** the new-data v3f HIER fit (`data/v3/fits/r2f_v3f_six.npz`, posterior mean),
+  applied to the old-data subsample. Players are split by the same username hash, so validation
+  players are never in its training data.
+- **Recipe:** the same per-band recipe as A and C, so B is comparable to them. The base is the
+  v3f per-band fit, and B adds Δ_k(a) = softmin_τ_b(leaves_k(a)) − V(s_a) per depth k.
+  - A per-band scale β_b multiplies Δ, because the frozen evaluator comes from a different fit.
+  - Additive: U = w·x + Σ_k β_b,k Δ_k. Mixture: P = π_b,0 softmax(w·x) + Σ_k π_b,k
+    softmax(w·x + β_b Δ_k).
+  - w, τ_b, β_b and π_b are fitted jointly with L-BFGS. The hierarchical prior comes in at
+    full scale.
+- **Candidate ranking:** quiet candidates are ranked by the habit part r·ψ alone (27 µs per
+  move), not the full depth-0 utility, which would evaluate every reply's position, the very cost
+  candidates avoid.
+- **Leaves:** φ̃ is computed with `state_features(..., tactical=False)`, about 0.4 ms instead
+  of 1.1 ms.
+- **Leaf resolution** (`search.resolve_pv`): a lean version of A's quiescence. It searches at
+  most 6 plies, considers check evasions only in the first 2 of them, generates only captures
+  and promotions, and doesn't detect stalemate.
+  - Why: A's quiescence averaged about 700 nodes per leaf on real positions, because
+    capture → check → evasions chains exploded. Depth 1 full width then took 15 s per position.
+  - The lean version makes the whole search about 10× faster (1.5 s per position).
+  - A's own runs keep the original quiescence.
+
+**Checks:**
+
+1. **Two-stage vs joint, at depth 1** on M9's data (reply features already built). M9's joint
+   `mix` gained +0.073. The difference is the cost of two-stage.
+2. **Additive vs mixture.** Additive: Q(a) = r·ψ + Σ_k λ_b,k V_k(a), every move judged by a
+   blend of horizons, as more features in one logit. Mixture: as above. It is run first on
+   variant A's loss features at depths 1–3 together, which is free, then on B. The additive λs
+   are expected to be unstable because the V_k are highly correlated; the mixture is preferred
+   for the depth story if they are.
+3. **B vs A vs C** (Stockfish) on the M10 subsample, recipe as §3.6.
+4. **Full width vs candidates, at depth 1** on the subsample (full width is affordable there).
+   If NLL and τ_b agree closely, depth 2 and beyond use candidates only.
+
+Hypotheses, written before fitting:
+
+- **H17.** B at depth 1 beats A at depth 1: principles add value beyond forced material.
+- **H18.** τ_b falls with rating: stronger players expect stronger replies.
+- **H19.** The depth profile shifts with rating: π_b,0 falls and π_b,2 rises from 1000 to 2200.
+- **H20.** Two-stage loses less than 0.02 nats against the joint fit at depth 1.
+- **H21.** Candidate replies (k = 6) change depth-1 validation NLL by less than 0.005 nats
+  against full width.
+
+**Compute.**
+- Per position: one φ̃ evaluation ≈ 1.1 ms in Python, and about 31 legal moves.
+- Parallel speed: worker processes on this Apple M1 (4 performance + 4 efficiency cores) give
+  about a 3× speed-up over one process. That is measured on variant A: 7 workers took 345 s
+  and 919 s at depths 1 and 2, against an estimated 910 s and 2,850 s for one process.
+
+| Run | Leaves per position | Python (≈ 3× parallel) | Storage |
+| --- | --- | --- | --- |
+| Depth 1 full width, M10 subsample (17.5k) | ~1,000 | ~2 h | ~0.5 GB (one value per band per leaf) |
+| Depth 1 candidates, subsample | ~190 | ~25 min | ~0.1 GB |
+| Depth 2 candidates, subsample | ~1,100 | ~2 h | as depth 1 (inner max precomputed) |
+| Depth 2 full width, subsample | ~30,000 | ~2 days | as depth 1 |
+| Depth 2 candidates, all 532k | ~1,100 | ~2.5 days | ~3 GB |
+| Depth 2 full width, all 532k | ~30,000 | ~2 months | ~15 GB |
+
+- **Demo bot at depth 2 with candidates:** about 1 s per move in Python, more in the browser.
+- **Candidates make depth 2 feasible in Python** for the experiments and the demo.
+- **A compiled core** (C++ with an MIT-licensed move generator, Python bindings, a WebAssembly
+  build for the demo; about 2–4 days, mostly proving the features match the Python ones) is
+  only needed for depth 3+, the full data at depth 2 in hours, or a snappier bot. It is
+  decided after B at depth 1 (see `docs/plan-next.md`).
+
 ## 4. Features (initial set)
 
 All features are computed with python-chess, with no search beyond 1-ply checks. The

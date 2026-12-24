@@ -120,6 +120,7 @@ class _Graph:
         n_rep = np.asarray(d.n_replies)
         self.terminal = jnp.asarray(n_rep == 0)
         self.log_n = jnp.asarray(np.log(np.maximum(n_rep, 1)).astype(np.float32))
+        self.leaf_mask = jnp.ones(d.phi1.shape[1], jnp.float32)  # zero entries: features ignored at leaves
 
     def _per_band(self, M, W, slices):
         return jnp.concatenate([M[a:b] @ W[k] for k, (a, b) in enumerate(slices)])
@@ -135,7 +136,7 @@ class _Graph:
             k = jnp.exp(log_tau)[self.row_band]
             return jnp.stack([lp0, segment_log_softmax(k * (base + v0), self.seg, self.N)], 1)
         tau = jnp.exp(log_tau)[self.row_band]
-        x = self._per_band(self.phi1, v, self.leaf_slices)
+        x = self._per_band(self.phi1, v * self.leaf_mask, self.leaf_slices)
         y = -x / tau[self.leaf_row]
         mx = jax.ops.segment_max(y, self.leaf_row, num_segments=self.R)
         mx = jax.lax.stop_gradient(jnp.where(self.terminal, 0.0, mx))
@@ -156,8 +157,11 @@ class _Graph:
 
 
 def fit_depth(d: DepthData, B: int, kind: str, l2: float = 1e-4, init: DepthFit | None = None,
-              maxiter: int = 300, graph: _Graph | None = None) -> DepthFit:
+              maxiter: int = 300, graph: _Graph | None = None, fixed_v: np.ndarray | None = None) -> DepthFit:
+    """fixed_v: freeze the evaluator at these weights (two-stage fit, design.md §3.7); only r, τ
+    and π are fitted."""
     g = graph or _Graph(d, B)
+    fv = None if fixed_v is None else jnp.asarray(fixed_v, jnp.float32)
     M, S = d.psi.shape[1], d.phi0.shape[1]
     shapes = [(B, M), (B, S), (B,), (B,)]
     sizes = [int(np.prod(s)) for s in shapes]
@@ -172,6 +176,8 @@ def fit_depth(d: DepthData, B: int, kind: str, l2: float = 1e-4, init: DepthFit 
 
     def objective(theta):
         r, v, lt, lp = unpack(theta)
+        if fv is not None:
+            v = fv
         nll = -jnp.mean(g.pos_logp(r, v, lt, lp, kind))
         return nll + 0.5 * l2 * (jnp.sum(r**2) + jnp.sum(v**2))
 
@@ -185,6 +191,8 @@ def fit_depth(d: DepthData, B: int, kind: str, l2: float = 1e-4, init: DepthFit 
     bounds = [(None, None)] * (sizes[0] + sizes[1]) + [(-4.0, 4.0)] * sizes[2] + [(-8.0, 8.0)] * sizes[3]
     res = minimize(f, theta0, jac=True, method="L-BFGS-B", bounds=bounds, options={"maxiter": maxiter})
     r, v, lt, lp = [np.asarray(p, dtype=np.float32) for p in unpack(res.x)]
+    if fixed_v is not None:
+        v = np.asarray(fixed_v, dtype=np.float32)
     return DepthFit(kind, r, v, lt, lp, float(res.fun), int(res.nit))
 
 

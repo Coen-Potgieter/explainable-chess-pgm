@@ -178,3 +178,27 @@ See "Execution order" above. Tune on validation; freeze; one test evaluation.
 - Demo on the chosen model, calculation bot (open question: ship GPL WebAssembly Stockfish,
   or our own evaluator + small search?), refutation lines in the coach.
 - Report updated once, after v3 and the demo settle.
+
+## Option on file: cloud compute (logged 2026-12-24, not taken)
+
+Only for runs too long for the laptop. The main candidate is B at depth 2 with candidate replies
+on all 532k positions: about 2.5 days locally (§3.7 of `docs/design.md`).
+
+- **The local machine:** Apple M1 with 4 performance + 4 efficiency cores and 16 GB. Worker
+  processes give about 3× a single process. More parallel jobs only share the same cores.
+- **Free trials** (late 2026; check current terms):
+  - Google Cloud: $300 over 90 days.
+  - Oracle: $300 over 30 days, plus an Always Free Arm machine (reportedly cut to 2 cores
+    and 12 GB in June 2026).
+  - Azure: $200 over 30 days.
+  - AWS: $100–200.
+- **Why the trials help little:** trial accounts cap cores (Google's trial reportedly at about 8
+  virtual cores, unverified), which is roughly the M1. Always-free machines and Colab/Kaggle have
+  2–4 cores.
+- **When it would pay:** a paid account (e.g. Google, upgraded from the trial, which normally
+  keeps the remaining credits and lifts the core cap) renting a 64-core spot machine for a few
+  hours. Probably single-digit dollars per full depth-2 run; check prices first.
+- **The alternative:** the C++ search core (§3.7) costs days of work, but speeds up everything
+  50–200× permanently, including the demo bot. Cloud only speeds up training runs.
+- **Decision:** not now. Revisit if B works and depth 2 on all data is wanted. Signing up is the
+  user's call (their account and card).

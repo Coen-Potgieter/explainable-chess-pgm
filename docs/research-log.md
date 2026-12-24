@@ -755,3 +755,27 @@ Reasoning and full results: `docs/feature-decisions.md`. Code: `v3features.REDEF
     recovered.
   - `king_engaged_end` costs 0.0017 to remove and is a top-3 reason in 4.8% of positions.
   - Frozen as the feature set (`docs/feature-decisions.md`).
+
+## 2026-12-24: our own search, variant A vs Stockfish (C)
+
+Design: `docs/design.md` §3.6–3.7. Code: `src/ecp/search.py`, `scripts/own_search.py`,
+`scripts/compare_search.py`. Results: `results/v3/search_A.md`. M10 subsample, validation NLL,
+each model = v3f + (pawns lost vs best at depth k, blunder flag).
+
+- **A (material-only search) recovers little of Stockfish's gain.** Gain over v3f: A d1 +0.019,
+  d2 +0.039, d3 +0.045; Stockfish d1 +0.137, d2 +0.169, d10 +0.169.
+  - A recovers 14% of Stockfish's gain at depth 1, 23% at 2, 28% at depth 3 (vs SF d4).
+  - **H14 rejected** (expected at least half at depth 1).
+  - **H15 holds:** A grows d1 → d2 (+0.020) and barely d2 → d3 (+0.006). Stockfish is flat
+    after depth 2 (d2 1.978, d10 1.977).
+  - **H16 holds broadly:** aversion per pawn lost rises from about −0.3 (1000) to −1.2 (2200),
+    noisy in the 1200–1800 bands.
+- **Reading:** Stockfish's gain is mostly its evaluation, not its depth. Depth 1 already gives
+  80% of depth 10's gain, and a deeper material-only search does not close the gap. Stockfish's
+  "loss" encodes positional judgement that v3f's depth-0 principles do not fully capture.
+  This is the case for B: leaves scored with our own principles rather than material.
+- A at depth 3 got worse in endgames than depth 2 (1.849 vs 1.799), the one non-monotone cell.
+- Cost: A d3 took 2.4 h for 17.5k positions with 7 workers.
+- B search fixed before running: A's quiescence exploded on capture–check chains (~700 nodes per
+  leaf, 15 s per position at depth 1). B uses the lean `search.resolve_pv` (≤ 6 plies, evasions only
+  in the first 2), about 10× faster; A keeps its original quiescence.

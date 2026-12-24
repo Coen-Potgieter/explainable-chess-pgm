@@ -1,0 +1,25 @@
+{
+ "root": "data/v3/old/processed",
+ "l2": 0.0001,
+ "clip": 15.0,
+ "blunder": 3.0,
+ "train": 10500,
+ "val": 7000,
+ "share": [
+  {
+   "stockfish": "SF_d1",
+   "ours": "A_d1",
+   "share_of_gain": 0.14083374528083528
+  },
+  {
+   "stockfish": "SF_d2",
+   "ours": "A_d2",
+   "share_of_gain": 0.23353589846465317
+  },
+  {
+   "stockfish": "SF_d4",
+   "ours": "A_d3",
+   "share_of_gain": 0.2747700219094364
+  }
+ ]
+}

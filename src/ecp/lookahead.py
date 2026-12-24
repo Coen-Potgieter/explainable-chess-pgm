@@ -148,8 +148,11 @@ def root_balance(board: chess.Board) -> float:
     return max(-5, min(5, material(board, us) - material(board, not us))) / 5.0
 
 
-def state_features(board: chess.Board, us: chess.Color, root_bal: float) -> list[float]:
-    """φ(t) for the position on `board`, from the perspective of `us`."""
+def state_features(board: chess.Board, us: chess.Color, root_bal: float, tactical: bool = True) -> list[float]:
+    """φ(t) for the position on `board`, from the perspective of `us`.
+
+    tactical=False skips `swing`, `threat` and `mate_threat` (left at 0): the search's leaves
+    don't use them, because quiescence plays the captures out (design.md §3.7)."""
     them = not us
     stm = board.turn
     sign = 1.0 if stm == us else -1.0
@@ -159,12 +162,13 @@ def state_features(board: chess.Board, us: chess.Color, root_bal: float) -> list
     if board.is_checkmate():
         f["mated"] = sign * -1.0  # the side to move is mated
     elif not board.is_stalemate():
-        f["swing"] = sign * max_loss(board, not stm)[0]
         nb = null_pushed(board)
-        f["threat"] = -sign * max_loss(nb, stm)[0]
+        if tactical:
+            f["swing"] = sign * max_loss(board, not stm)[0]
+            f["threat"] = -sign * max_loss(nb, stm)[0]
+            f["mate_threat"] = sign * float(_mate_in_one(board))
         own, opp = board.legal_moves.count() / 10.0, nb.legal_moves.count() / 10.0
         f["mobility"], f["opp_mobility"] = (own, opp) if stm == us else (opp, own)
-        f["mate_threat"] = sign * float(_mate_in_one(board))
 
     f["center_control"] = float(sum(len(board.attackers(us, s)) - len(board.attackers(them, s)) for s in CENTER))
     f["king_shield"] = float(pawn_shield(board, us) - pawn_shield(board, them))
