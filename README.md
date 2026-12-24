@@ -21,6 +21,8 @@ O-O here, mainly because they weight king safety more and material grabs less".
 python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 brew install stockfish   # only for the engine baseline (scripts/engine_evals.py)
+# Optional: the Rust search core for variant B (needs a Rust toolchain; docs/design.md §3.8)
+(cd rust/ecp_core && VIRTUAL_ENV=../../.venv ../../.venv/bin/maturin develop --release)
 .venv/bin/pytest
 ```
 

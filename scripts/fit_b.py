@@ -42,11 +42,12 @@ jax.config.update("jax_enable_x64", False)
 SEARCH = Path("data/v3/search")
 OUT = Path("results/v3")
 MAXITER = 300
+SUFFIX = ""  # --suffix _rs: fit the Rust port's search output (B_{mode}_rs.npz), write search_B_rs.*
 
 
 def load_b(d, mode: str):
     """Align a B search file to the rows of `d`: v0 (R,), leaf values (L,), leaf -> row (L,)."""
-    z = np.load(SEARCH / f"B_{mode}.npz", allow_pickle=False)
+    z = np.load(SEARCH / f"B_{mode}{SUFFIX}.npz", allow_pickle=False)
     key = pd.MultiIndex.from_arrays([z["pos_id"], z["move"]])
     idx = pd.Series(np.arange(len(key)), index=key).reindex(pd.MultiIndex.from_frame(d.moves)).to_numpy()
     assert not np.isnan(idx).any(), f"B_{mode} is missing moves"
@@ -127,7 +128,10 @@ def fit(bd: BData, kind: str, K: int, w0: np.ndarray):
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--modes", nargs="+", default=["d1full", "d1cand", "d2cand"])
+    ap.add_argument("--suffix", default="")
     a = ap.parse_args()
+    global SUFFIX
+    SUFFIX = a.suffix
     ids = set(pd.read_parquet("data/processed/engine/evals.parquet", columns=["pos_id"]).pos_id)
     data = {}
     for s in ("train", "val"):
@@ -170,7 +174,7 @@ def main() -> None:
         res[name] = m
         for b in range(N_BANDS):
             row = {"model": name, "band": BAND_EDGES[b], "tau": float(np.exp(p[1][b])), "iterations": nit}
-            for k in range(len(modes)):
+            for k in range(len(modes) if kind == "additive" else 1):  # the mixture shares beta_1
                 row[f"beta_{k + 1}"] = float(p[2][b, k])
             if kind == "mixture":
                 pi = np.exp(np.r_[0.0, p[3][b]]) / np.exp(np.r_[0.0, p[3][b]]).sum()
@@ -193,9 +197,9 @@ def main() -> None:
             row["gain_vs_v3f"], row["lo"], row["hi"] = boot_gain(res["v3f"].nll.to_numpy(), r.nll.to_numpy(), g, rng)
         rows.append(row)
     df, pf = pd.DataFrame(rows), pd.DataFrame(params)
-    df.to_csv(OUT / "search_B.csv", index=False)
-    pf.to_csv(OUT / "search_B_params.csv", index=False)
-    (OUT / "search_B.json").write_text(json.dumps({"modes": a.modes, "l2": L2, "maxiter": MAXITER,
+    df.to_csv(OUT / f"search_B{SUFFIX}.csv", index=False)
+    pf.to_csv(OUT / f"search_B_params{SUFFIX}.csv", index=False)
+    (OUT / f"search_B{SUFFIX}.json").write_text(json.dumps({"modes": a.modes, "l2": L2, "maxiter": MAXITER,
                                                    "evaluator": "data/v3/fits/r2f_v3f_six.npz"}, indent=1))
     lines = ["# Variant B (principles looked ahead) vs A and Stockfish, on top of v3f\n",
              f"M10 subsample: train {tr.n_pos:,}, validation {va.n_pos:,}. Per-band weights, L2 1e-4. B uses the frozen "
@@ -208,7 +212,7 @@ def main() -> None:
     lines += ["## Fitted parameters by band\n", pf.round(3).to_markdown(index=False), "",
               "## A additive check: aversion per pawn lost at each depth (raw weights)\n",
               pd.DataFrame(a_w).round(3).to_markdown(index=False), ""]
-    (OUT / "search_B.md").write_text("\n".join(lines) + "\n")
+    (OUT / f"search_B{SUFFIX}.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines), flush=True)
 
 

@@ -7,7 +7,11 @@ Modes: d1full (depth 1, every reply), d1cand (depth 1, candidate replies, k = 6)
        d2cand (depth 2, candidate replies and follow-ups, k = 6).
 Writes data/v3/search/B_{mode}.npz: pos_id, move (per row), v0, n (leaves per row), vals.
 
-Usage: python scripts/b_search.py --modes d1cand d1full d2cand [--workers 7]
+With --engine rust the search runs in the Rust port (ecp_core, docs/design.md §3.8; build with
+`maturin develop --release` in rust/ecp_core) and writes B_{mode}_rs.npz, so the Python output
+stays as the reference to compare against.
+
+Usage: python scripts/b_search.py --modes d1cand d1full d2cand [--workers 7] [--engine python|rust]
 """
 
 from __future__ import annotations
@@ -47,10 +51,41 @@ def _one(task):
     return pid, [m.uci() for m in moves], v0, leaves
 
 
+def rust_evaluators(feats, W, mean, std):
+    """One evaluator per (band, cell), arranged in ecp_core's feature order."""
+    import ecp_core
+    evs = []
+    for b in range(W.shape[0]):
+        for c in range(W.shape[1]):
+            ev = Evaluator.from_fit(feats, W[b, c], mean, std)
+            idx = {n: i for i, n in enumerate(ev.phi_names)}
+            order = [idx[n] for n in ecp_core.PHI]
+            evs.append(([float(x) for x in ev.phi_mean[order]], [float(x) for x in ev.phi_scale[order]],
+                        [float(x) for x in ev.psi_mean], [float(x) for x in ev.psi_scale]))
+    return evs
+
+
+def run_rust(mode: str, pos: pd.DataFrame, cell: np.ndarray, threads: int) -> None:
+    import ecp_core
+    z = np.load(FIT)
+    feats, W, mean, std = list(z["features"]), z["W_draws"].mean(axis=0), z["mean"], z["std"]
+    evs = rust_evaluators(feats, W, mean, std)
+    idx = (pos.band.astype(int).to_numpy() * W.shape[1] + cell.astype(int)).tolist()
+    depth, k = MODES[mode]
+    t0 = time.time()
+    n_moves, moves, v0, n, vals = ecp_core.b_values_batch(pos.fen.tolist(), idx, evs, depth, k, threads)
+    pids = np.repeat(pos.pos_id.to_numpy().astype(str), n_moves)
+    vals = np.frombuffer(vals, np.float32)
+    np.savez(OUT / f"B_{mode}_rs.npz", pos_id=pids, move=np.array(moves), v0=np.frombuffer(v0, np.float32),
+             n=np.frombuffer(n, np.uint32).astype(np.int32), vals=vals)
+    print(f"{mode} (rust): {len(pos):,} positions, {len(vals):,} leaves, {time.time() - t0:.0f}s", flush=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--modes", nargs="+", default=["d1cand", "d1full", "d2cand"])
     ap.add_argument("--workers", type=int, default=7)
+    ap.add_argument("--engine", choices=["python", "rust"], default="python")
     a = ap.parse_args()
     ids = set(pd.read_parquet("data/processed/engine/evals.parquet", columns=["pos_id"]).pos_id)
     pos = pd.read_parquet("data/v3/old/processed/positions")
@@ -59,6 +94,11 @@ def main() -> None:
     cell = phase_index(pos, "six")
     tasks = list(zip(pos.pos_id, pos.fen, pos.band.astype(int), cell.astype(int)))
     OUT.mkdir(parents=True, exist_ok=True)
+    if a.engine == "rust":
+        for mode in a.modes:
+            run_rust(mode, pos, cell, a.workers)
+        print("BSEARCH EXIT 0", flush=True)
+        return
     for mode in a.modes:
         t0 = time.time()
         pids, moves, v0s, ns, vals = [], [], [], [], []

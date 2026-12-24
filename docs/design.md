@@ -382,7 +382,61 @@ Hypotheses, written before fitting:
 - **A compiled core** (C++ with an MIT-licensed move generator, Python bindings, a WebAssembly
   build for the demo; about 2–4 days, mostly proving the features match the Python ones) is
   only needed for depth 3+, the full data at depth 2 in hours, or a snappier bot. It is
-  decided after B at depth 1 (see `docs/plan-next.md`).
+  decided after B at depth 1 (see `docs/plan-next.md`). Decided 2026-12-24: see §3.8.
+
+Result (2026-12-25, `results/v3/search_B.md`, `m9_twostage.md`): H17 holds strongly (B depth-1
+mixture +0.097 over v3f, against A's +0.019; d1 + d2 mixture +0.113, 67% of Stockfish's best
+gain); H19 holds (π_0 falls 0.58 → 0.25, π_2 rises 0.32 → 0.54 from 1000 to 2200); H18 not
+supported; H20 holds narrowly for the mixture (0.019); H21 mixed (0.009 for the mixture).
+See the research log.
+
+### 3.8 The compiled search core (Rust, `rust/ecp_core`, decided 2026-12-24)
+
+**Why.** B at depth 1 recovers 70% of Stockfish depth 1's gain (`results/v3/search_B_d1.md`),
+so B is the road ahead. In Python, B on the full data costs about a day at depth 1 and
+about a week at depth 2, and a joint fit (if the two-stage fit proves too lossy) would need the
+search re-run every time the evaluator moves. A compiled core makes these runs take minutes.
+
+**Rust rather than C++.**
+- The toolchain was already installed.
+- `maturin` builds the module straight into the virtual environment.
+- It is memory-safe, so a port bug shows up as a test failure rather than silent corruption.
+
+**What is ported (only the hot path).**
+- Board, FEN parsing, `push` and legal move generation: a line-by-line port of python-chess 2.0
+  (`board.rs`). No chess library is used, because the order of the moves matters (below).
+- φ̃ (the 20 v3f position features without swing, threat and mate_threat) and ψ (the 16 move
+  habits) (`features.rs`), and `resolve_pv`, `searched_moves`, `leaf_value` and `b_values`
+  (`search.rs`).
+- Everything else stays in Python: data, the evaluator fit, the B fit in jax, and the demo.
+  The demo keeps the Python search, because it runs in Pyodide. A WebAssembly build of the
+  crate is possible later if the bot needs it.
+
+**Exactness: the port must reproduce Python move for move.** The search breaks ties by taking
+the first move generated, so the same values in a different move order evaluate a different line.
+- **Move order:** python-chess's generation order is reproduced: pieces from the highest
+  square down, then castling, pawn captures, single pushes, double pushes and en passant;
+  evasions when in check.
+- **Candidate ties:** quiet candidates are ranked with `np.argsort(util)[::-1][:k]`. numpy's
+  default sort is not stable, so numpy's introsort is ported (`np_argsort`). It matches numpy
+  on 23,700 random tie-heavy arrays.
+- **Floating point:** feature sums follow Python's order. V and the habit utility are plain
+  sums, where numpy's `dot` may round differently in the last bit. That matters only if two
+  different candidate moves tie to the last bit.
+
+**Validation (all on the M10 subsample's positions, the Python output as the reference).**
+1. **Pieces:** `scripts/check_rust_parity.py` checks 3,000 positions: real ones, positions after
+   random play (to get more checks, en passant, castling and promotions) and 17 hand-made edge
+   cases. It compares legal moves and captures (in order), null-move mobility, game-over status,
+   φ̃, ψ for every move, `resolve_pv` value and line, and candidate sets. It also compares
+   `b_values` for depth 1 full width, depth 1 candidates and depth 2 candidates.
+2. **Whole runs:** `scripts/compare_rust_npz.py` compares the full Rust search output with
+   tonight's Python output, row by row (v0 and the leaf values of every root move).
+3. **End to end:** `fit_b.py --suffix _rs` refits B on the Rust output. Its validation NLL must
+   equal the Python-output fit.
+4. **Tests:** `tests/test_search_rs.py` (fixed positions, skipped if the module isn't built).
+
+**Build:** `cd rust/ecp_core && maturin develop --release`. Use: `scripts/b_search.py --engine rust`.
 
 ## 4. Features (initial set)
 

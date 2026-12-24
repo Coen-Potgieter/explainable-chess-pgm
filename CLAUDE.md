@@ -39,6 +39,8 @@ across rating bands. Stretch goal: latent plans.
 
 ## Commands
 - Setup: `python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt` (and `brew install stockfish`)
+- Rust search core (variant B): `cd rust/ecp_core && VIRTUAL_ENV=../../.venv ../../.venv/bin/maturin develop --release`.
+  It must match the Python reference (`src/ecp/search*.py`) exactly; check with `scripts/check_rust_parity.py`.
 - Tests: `.venv/bin/pytest`
 - Pipeline and experiments: see README "Pipeline". Each `scripts/run_mN.py` writes `results/mN/summary.md`.
 - Final test-split evaluation: `.venv/bin/python scripts/run_test_eval.py` and `scripts/run_test_m7.py` (run only when model choices are frozen).

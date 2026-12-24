@@ -779,3 +779,57 @@ each model = v3f + (pawns lost vs best at depth k, blunder flag).
 - B search fixed before running: A's quiescence exploded on capture–check chains (~700 nodes per
   leaf, 15 s per position at depth 1). B uses the lean `search.resolve_pv` (≤ 6 plies, evasions only
   in the first 2), about 10× faster; A keeps its original quiescence.
+
+## 2026-12-25: variant B at depths 1 and 2, the two-stage check, and the Rust search core
+
+Design: `docs/design.md` §3.7–3.8. Code: `src/ecp/search_b.py`, `scripts/b_search.py`,
+`scripts/fit_b.py`, `rust/ecp_core`. Results: `results/v3/search_B.md`, `m9_twostage.md`,
+`rust_parity.md`, `rust_parity_full.md`. M10 subsample, validation NLL, gain over v3f (2.1467).
+
+- **B beats A clearly, and depth 2 adds over depth 1.**
+
+  | Model | Gain over v3f [90%] |
+  |:--|:--|
+  | A d1 / d2 / d3 | +0.019 / +0.039 / +0.045 |
+  | B d1 full width, additive / mixture | +0.061 / +0.097 [0.086, 0.108] |
+  | B d1 candidates, additive / mixture | +0.064 / +0.088 |
+  | B d2 candidates, additive / mixture | +0.083 / +0.109 [0.098, 0.121] |
+  | B d1 + d2 candidates, mixture (π_0, π_1, π_2) | +0.113 [0.102, 0.125] |
+  | Stockfish d1 / d2 / d10 | +0.137 / +0.169 / +0.169 |
+
+  - **H17 holds strongly:** B at depth 1 recovers 57% of Stockfish's best gain (A: 11%).
+    B d1 + d2 recovers 67%.
+  - The mixture beats the additive form at every depth (by 0.024–0.036).
+  - Depth 2 adds +0.021 over depth 1 with candidates (mixture). Full width was worth +0.009
+    at depth 1, so a full-width depth 2 would probably add a little more.
+- **H19 holds** (d1 + d2 mixture): π_0, the share playing on habit alone, falls from 0.58 (1000)
+  to 0.25 (2200); π_2 rises from 0.32 to 0.54. π_1 stays small (0.10–0.21): with depth 2 in
+  the mixture, the depth-1 component carries little. Both trends are noisy in the middle bands
+  (π_2 = 0.50 at 1600; π_0 = 0.49 at 1800).
+  - In the depth-1-only mixture, π_1 rises from 0.42 to 0.77.
+- **H18 not supported:** τ_b has no clear trend with rating at any depth (0.6–1.4 in the mixtures).
+- **H21 mixed:** candidates cost 0.009 nats for the mixture (limit 0.005) and nothing for the
+  additive form. Depth 2 used candidates anyway; the cost is small next to depth 2's gain.
+- **H20 holds narrowly (M9 data):** two-stage loses 0.019 nats against the joint fit for the
+  mixture (joint +0.073, two-stage +0.055 over d0; limit 0.02). For pure depth 1 it loses 0.065
+  (joint +0.022, two-stage −0.043). The two-stage mixture's τ collapses to 0.07, almost a hard
+  min.
+  - Dropping swing, threat and mate_threat at M9's unresolved leaves is much worse (mixture
+    +0.018, depth 1 −0.32): without line resolution, the proxies are the only tactical signal.
+    B resolves captures at its leaves first, so this does not carry over, but it shows the
+    resolution matters.
+  - So a joint fit of the evaluator could add about 0.02 to B.
+- **Rust search core** (`rust/ecp_core`, §3.8): a line-by-line port of python-chess move
+  generation, φ̃, ψ, `resolve_pv`, candidate selection and `b_values`, with move order and numpy's
+  argsort tie-breaking reproduced exactly.
+  - Parity: 3,017 positions (edge cases, validation FENs, random-play positions) match at every
+    level (moves, features, resolve, candidates, b_values); largest differences 4e-16 (φ̃) and
+    2e-14 (leaf values).
+  - Full subsample output identical to Python for d1full (18.2M leaves), d1cand and d2cand
+    (4.8M leaves each): 0 mismatching rows, largest difference exactly 0. Refitting on the Rust
+    output gives the same NLLs and parameters.
+  - Speed (8 threads): d1 full width 37 s, d1 candidates 11 s, d2 candidates 45 s for 17.5k
+    positions. Python took 9,020 s for d2 candidates: about 200× faster.
+- **Next:** the joint fit is now feasible (resolved lines depend only on material, so leaf
+  features can be stored once and the evaluator refitted without searching again), as are
+  full-width depth 2 and the full data set.

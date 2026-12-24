@@ -1,0 +1,287 @@
+//! Variant B search, ported from src/ecp/search.py (`resolve_pv`) and src/ecp/search_b.py
+//! (`searched_moves`, `leaf_value`, `b_values`). Same move orders and tie-breaks.
+
+use crate::board::*;
+use crate::features::*;
+
+pub const MATE: f64 = 100.0;
+pub const INF: f64 = 1e9;
+
+/// Frozen weights for one (band, phase cell): V = Σ scale·(φ̃ − mean), habit = Σ scale·(ψ − mean).
+#[derive(Clone, Debug)]
+pub struct Evaluator {
+    pub phi_mean: [f64; N_PHI],
+    pub phi_scale: [f64; N_PHI],
+    pub psi_mean: [f64; N_PSI],
+    pub psi_scale: [f64; N_PSI],
+}
+
+impl Evaluator {
+    pub fn value(&self, raw: &[f64; N_PHI]) -> f64 {
+        let mut s = 0.0;
+        for i in 0..N_PHI {
+            s += self.phi_scale[i] * (raw[i] - self.phi_mean[i]);
+        }
+        s
+    }
+    pub fn habit(&self, raw: &[f64; N_PSI]) -> f64 {
+        let mut s = 0.0;
+        for i in 0..N_PSI {
+            s += self.psi_scale[i] * (raw[i] - self.psi_mean[i]);
+        }
+        s
+    }
+}
+
+#[inline]
+fn piece_value(pt: u8) -> i32 {
+    match pt {
+        PAWN => 1,
+        KNIGHT => 3,
+        BISHOP => 3,
+        ROOK => 5,
+        QUEEN => 9,
+        _ => 0, // KING and empty
+    }
+}
+
+/// search.material_leaf: material for the side to move (king = 0).
+pub fn material_leaf(b: &Board) -> f64 {
+    let us = b.turn;
+    let mut s = 0i32;
+    for pt in [PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING] {
+        s += piece_value(pt)
+            * (b.pieces_mask(pt, us).count_ones() as i32 - b.pieces_mask(pt, 1 - us).count_ones() as i32);
+    }
+    s as f64
+}
+
+fn victim_value(b: &Board, m: Move) -> i32 {
+    if b.is_en_passant(m) {
+        return 1;
+    }
+    piece_value(b.piece_type_at(m.to))
+}
+
+/// search.resolve_pv: lean material quiescence; returns (value for the side to move, best line).
+pub fn resolve_pv(b: &Board, mut alpha: f64, beta: f64, qdepth: u32, max_q: u32, max_check_q: u32) -> (f64, Vec<Move>) {
+    let mut best;
+    let mut line: Vec<Move> = Vec::new();
+    let moves: Vec<Move>;
+    if qdepth < max_check_q && b.is_check() {
+        moves = b.legal_moves();
+        if moves.is_empty() {
+            return (-MATE, Vec::new());
+        }
+        best = -INF;
+    } else {
+        best = material_leaf(b);
+        if best >= beta || qdepth >= max_q {
+            return (best, Vec::new());
+        }
+        alpha = alpha.max(best);
+        let mut ms = b.legal_captures();
+        let rank = if b.turn == WHITE { rank_bb(6) } else { rank_bb(1) };
+        let pawns7 = b.pieces_mask(PAWN, b.turn) & rank;
+        if pawns7 != 0 {
+            let mut p = Vec::new();
+            b.legal_moves_masked(pawns7, BB_ALL, &mut p);
+            for m in p {
+                if m.promo != 0 && !b.is_capture(m) {
+                    ms.push(m);
+                }
+            }
+        }
+        // Python's sort is stable; so is Vec::sort_by_key.
+        ms.sort_by_key(|&m| -(victim_value(b, m) + if m.promo != 0 { piece_value(m.promo) } else { 0 }));
+        moves = ms;
+    }
+    for m in moves {
+        let nb = b.push(Some(m));
+        let (v, sub) = resolve_pv(&nb, -beta, -alpha, qdepth + 1, max_q, max_check_q);
+        let v = -v;
+        if v > best {
+            best = v;
+            line.clear();
+            line.push(m);
+            line.extend(sub);
+        }
+        if v > alpha {
+            alpha = v;
+        }
+        if alpha >= beta {
+            break;
+        }
+    }
+    (best, line)
+}
+
+/// The resolved line's end position (search.quiesce_line + pushes).
+pub fn resolved(b: &Board) -> Board {
+    let (_, line) = resolve_pv(b, -INF, INF, 0, 6, 2);
+    let mut x = *b;
+    for m in line {
+        x = x.push(Some(m));
+    }
+    x
+}
+
+/// search_b.leaf_value
+pub fn leaf_value(b: &Board, ev: &Evaluator, us: usize, rb: f64) -> f64 {
+    ev.value(&phi_tilde(&resolved(b), us, rb))
+}
+
+/// numpy's default argsort (introsort, `aquicksort_` in numpy/_core/src/npysort/quicksort.cpp),
+/// ported so that ties among quiet moves are broken exactly as `np.argsort(util)` does.
+pub fn np_argsort(v: &[f64]) -> Vec<usize> {
+    let n = v.len();
+    let mut t: Vec<usize> = (0..n).collect();
+    if n < 2 {
+        return t;
+    }
+    let less = |a: f64, b: f64| a < b;
+    let (mut pl, mut pr) = (0usize, n - 1);
+    let mut stack: Vec<usize> = Vec::new();
+    let mut depth: Vec<i64> = Vec::new();
+    let mut cdepth: i64 = ((usize::BITS - 1 - n.leading_zeros()) as i64) * 2;
+    loop {
+        if cdepth < 0 {
+            // numpy falls back to heapsort here; unreachable for the move counts we sort.
+            t[pl..=pr].sort_by(|&a, &b| v[a].partial_cmp(&v[b]).unwrap());
+        } else {
+            while pr - pl > 15 {
+                let pm = pl + ((pr - pl) >> 1);
+                if less(v[t[pm]], v[t[pl]]) {
+                    t.swap(pm, pl);
+                }
+                if less(v[t[pr]], v[t[pm]]) {
+                    t.swap(pr, pm);
+                }
+                if less(v[t[pm]], v[t[pl]]) {
+                    t.swap(pm, pl);
+                }
+                let vp = v[t[pm]];
+                let mut pi = pl;
+                let mut pj = pr - 1;
+                t.swap(pm, pj);
+                loop {
+                    pi += 1;
+                    while less(v[t[pi]], vp) {
+                        pi += 1;
+                    }
+                    pj -= 1;
+                    while less(vp, v[t[pj]]) {
+                        pj -= 1;
+                    }
+                    if pi >= pj {
+                        break;
+                    }
+                    t.swap(pi, pj);
+                }
+                let pk = pr - 1;
+                t.swap(pi, pk);
+                if pi - pl < pr - pi {
+                    stack.push(pi + 1);
+                    stack.push(pr);
+                    pr = pi - 1;
+                } else {
+                    stack.push(pl);
+                    stack.push(pi - 1);
+                    pl = pi + 1;
+                }
+                cdepth -= 1;
+                depth.push(cdepth);
+            }
+            for i in (pl + 1)..=pr {
+                let vi = t[i];
+                let vv = v[vi];
+                let mut j = i;
+                while j > pl && less(vv, v[t[j - 1]]) {
+                    t[j] = t[j - 1];
+                    j -= 1;
+                }
+                t[j] = vi;
+            }
+        }
+        match (stack.pop(), stack.pop()) {
+            (Some(r), Some(l)) => {
+                pr = r;
+                pl = l;
+                cdepth = depth.pop().unwrap();
+            }
+            _ => break,
+        }
+    }
+    t
+}
+
+/// search_b.searched_moves: all legal moves (k None) or forcing moves + the k quiet moves with
+/// the highest habit utility (ties as `np.argsort(util)[::-1][:k]`).
+pub fn searched_moves(b: &Board, legal: &[Move], ev: &Evaluator, k: Option<usize>, last_cap: Option<u8>) -> Vec<Move> {
+    let k = match k {
+        None => return legal.to_vec(),
+        Some(k) => k,
+    };
+    let mut forcing = Vec::new();
+    let mut quiet = Vec::new();
+    for &m in legal {
+        if b.is_capture(m) || m.promo != 0 || b.gives_check(m) {
+            forcing.push(m);
+        } else {
+            quiet.push(m);
+        }
+    }
+    if quiet.len() > k {
+        let util: Vec<f64> = quiet.iter().map(|&m| ev.habit(&move_features(b, m, last_cap))).collect();
+        let order = np_argsort(&util);
+        let picked: Vec<Move> = order.iter().rev().take(k).map(|&i| quiet[i]).collect();
+        quiet = picked;
+    }
+    forcing.extend(quiet);
+    forcing
+}
+
+#[inline]
+fn cap_sq(b: &Board, m: Move) -> Option<u8> {
+    if b.is_capture(m) {
+        Some(m.to)
+    } else {
+        None
+    }
+}
+
+/// search_b.b_values: (root moves, v0 per move, leaf values per move) for depth 1 or 2.
+pub fn b_values(b: &Board, ev: &Evaluator, depth: u32, k: Option<usize>) -> (Vec<Move>, Vec<f64>, Vec<Vec<f64>>) {
+    let us = b.turn;
+    let rb = root_balance(b);
+    let roots = b.legal_moves();
+    let mut v0s = Vec::with_capacity(roots.len());
+    let mut leaves = Vec::with_capacity(roots.len());
+    for &a in &roots {
+        let ca = cap_sq(b, a);
+        let ba = b.push(Some(a));
+        v0s.push(ev.value(&phi_tilde(&ba, us, rb)));
+        let mut vals = Vec::new();
+        let la = ba.legal_moves();
+        if !ba.is_game_over_with(la.len()) {
+            for r in searched_moves(&ba, &la, ev, k, ca) {
+                let cr = cap_sq(&ba, r);
+                let br = ba.push(Some(r));
+                let lr = br.legal_moves();
+                if depth == 1 {
+                    vals.push(leaf_value(&br, ev, us, rb));
+                } else if br.is_game_over_with(lr.len()) {
+                    vals.push(ev.value(&phi_tilde(&br, us, rb)));
+                } else {
+                    let mut best = f64::NEG_INFINITY;
+                    for f in searched_moves(&br, &lr, ev, k, cr) {
+                        best = best.max(leaf_value(&br.push(Some(f)), ev, us, rb));
+                    }
+                    vals.push(best);
+                }
+            }
+        }
+        leaves.push(vals);
+    }
+    (roots, v0s, leaves)
+}

@@ -1,0 +1,23 @@
+[package]
+name = "ecp_core"
+version = "0.1.0"
+edition = "2021"
+description = "Variant B search (docs/design.md §3.7-3.8): a port of python-chess move generation, the v3f leaf features and the lean quiescence, matching the Python reference move for move."
+publish = false
+
+[lib]
+name = "ecp_core"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+pyo3 = { version = "0.22.6", features = ["extension-module"], optional = true }
+rayon = "1.10"
+
+[features]
+default = ["python"]
+python = ["dep:pyo3"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

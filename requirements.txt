@@ -2,6 +2,7 @@ chess==2.0.0
 jax==0.12.1
 jaxlib==0.12.1
 matplotlib==3.11.2
+maturin==1.17.0
 numpy==2.5.5
 numpyro==0.22.0
 pandas==3.1.2

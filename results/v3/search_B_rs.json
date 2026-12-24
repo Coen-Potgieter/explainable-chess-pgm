@@ -1,0 +1,10 @@
+{
+ "modes": [
+  "d1full",
+  "d1cand",
+  "d2cand"
+ ],
+ "l2": 0.0001,
+ "maxiter": 300,
+ "evaluator": "data/v3/fits/r2f_v3f_six.npz"
+}

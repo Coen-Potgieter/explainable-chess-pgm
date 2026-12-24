@@ -1,0 +1,85 @@
+"""The Rust port (ecp_core) must reproduce the Python reference exactly (docs/design.md §3.8).
+
+Skipped if the extension is not built (`cd rust/ecp_core && maturin develop --release`).
+The large check is scripts/check_rust_parity.py; these are quick, fixed cases.
+"""
+
+import random
+
+import chess
+import numpy as np
+import pytest
+
+ecp_core = pytest.importorskip("ecp_core")
+
+from ecp.lookahead import move_features, root_balance  # noqa: E402
+from ecp.search import resolve_pv  # noqa: E402
+from ecp.search_b import Evaluator, b_values, phi_tilde, searched_moves  # noqa: E402
+
+FENS = [
+    chess.STARTING_FEN,
+    "r3k2r/8/8/8/1b6/8/8/R3K2R w KQkq - 0 1",          # castling, one side through attack
+    "8/8/8/8/k2Pp2Q/8/8/4K3 b - d3 0 1",               # en passant that would expose the king
+    "8/8/8/2k5/3Pp3/8/8/4K3 b - d3 0 1",               # legal en passant
+    "1n2k3/2P5/8/8/8/8/8/4K3 w - - 0 1",               # promotions, with capture
+    "4k3/8/8/8/8/5n2/8/r3K3 w - - 0 1",                # double check
+    "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",                  # stalemate
+    "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+    "2kr1b1r/ppp1q1pp/3p1n2/8/3nPQ2/1BNP4/PPP3PP/R1B2RK1 b - - 4 11",
+]
+
+
+def _evaluator(seed=0):
+    from ecp.lookahead import MOVE_FEATURES
+    from ecp.v3features import V3F_FEATURES
+    rng = np.random.default_rng(seed)
+    feats = list(V3F_FEATURES)
+    W, mean, std = rng.normal(size=len(feats)), rng.normal(size=len(feats)) * 0.1, rng.uniform(0.5, 2, len(feats))
+    ev = Evaluator.from_fit(feats, W, mean, std)
+    assert len(ev.psi_mean) == len(MOVE_FEATURES)
+    idx = {n: i for i, n in enumerate(ev.phi_names)}
+    order = [idx[n] for n in ecp_core.PHI]
+    evr = ([float(x) for x in ev.phi_mean[order]], [float(x) for x in ev.phi_scale[order]],
+           [float(x) for x in ev.psi_mean], [float(x) for x in ev.psi_scale])
+    return ev, evr
+
+
+@pytest.mark.parametrize("fen", FENS)
+def test_moves_and_features(fen):
+    b = chess.Board(fen)
+    assert ecp_core.legal_moves(fen) == [m.uci() for m in b.legal_moves]
+    assert ecp_core.legal_captures(fen) == [m.uci() for m in b.generate_legal_captures()]
+    ev, _ = _evaluator()
+    rb = root_balance(b)
+    assert ecp_core.root_balance(fen) == rb
+    for us in (chess.WHITE, chess.BLACK):
+        py = dict(zip(ev.phi_names, phi_tilde(b, us, rb, ev.phi_names)))
+        rs = dict(zip(ecp_core.PHI, ecp_core.phi(fen, us, rb)))
+        assert all(abs(py[n] - rs[n]) < 1e-12 for n in ev.phi_names)
+    for m in b.legal_moves:
+        assert ecp_core.move_features(fen, m.uci(), None) == move_features(b, m, None)
+
+
+@pytest.mark.parametrize("fen", FENS)
+def test_resolve_and_search(fen):
+    b = chess.Board(fen)
+    v, line = resolve_pv(b)
+    assert ecp_core.resolve_pv(fen) == (v, [m.uci() for m in line])
+    ev, evr = _evaluator(1)
+    if not b.is_game_over():
+        assert set(ecp_core.searched_moves(fen, evr, 6, None)) == {m.uci() for m in searched_moves(b, ev, 6, None)}
+    for depth, k in [(1, None), (1, 6)]:
+        ms, v0, lv = b_values(b, ev, depth, k)
+        msr, v0r, lvr = ecp_core.b_values(fen, evr, depth, k)
+        assert [m.uci() for m in ms] == msr
+        assert np.allclose(v0, v0r, atol=1e-12)
+        for x, y in zip(lv, lvr):
+            assert np.allclose(sorted(x), sorted(y), atol=1e-12)
+
+
+def test_argsort_matches_numpy():
+    rng = random.Random(0)
+    for _ in range(2000):
+        n = rng.randint(1, 60)
+        x = [rng.randint(0, rng.randint(1, 6)) * 0.37 for _ in range(n)]
+        assert ecp_core.np_argsort(x) == np.argsort(np.array(x)).tolist()
