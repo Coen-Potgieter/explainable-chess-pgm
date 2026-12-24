@@ -76,7 +76,8 @@ def featurize(board: chess.Board, mean: np.ndarray, std: np.ndarray, phase_idx: 
               last_capture_sq: int | None = None) -> PositionView:
     ctx = position_context(board, last_capture_sq)
     moves = list(board.legal_moves)
-    raw = np.array([[move_features(board, m, ctx)[f] for f in FEATURES] for m in moves], dtype=np.float32)
+    feats = [move_features(board, m, ctx) for m in moves]  # once per move, not once per feature
+    raw = np.array([[d[f] for f in FEATURES] for d in feats], dtype=np.float32)
     return PositionView(board, moves, (raw - mean) / std, phase_idx, raw)
 
 
