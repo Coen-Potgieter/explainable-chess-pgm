@@ -722,3 +722,11 @@ Train 10,500 / validation 7,000 Stockfish-scored positions, weights per band
     `swing`/`threat` already price tactics.
   - Pruning is left for the latent-style discussion. Nothing has been dropped, and the test
     set is untouched.
+- **v3 vs depth-10 calculation on the same positions** (`scripts/compare_calc_v3.py`,
+  `results/v3/calc_m10.md`; M10's subsample and recipe, 10.5k train / 7k val):
+  - v3 alone is +0.100 over v2. Of that, +0.076 is popularity and only +0.024 comes from
+    the other new features.
+  - Depth-10 calculation is +0.195 on v2 and +0.169 on v3, so the two are mostly additive.
+  - v3 + calc_10: NLL 1.980, top-1 43.0%, against M10's v2 + calc_10 at 2.054 and 40.4%.
+  - Calculation wins in middlegames (2.17 → 1.97) and endgames. Popularity wins in openings.
+  - Outside the opening, the new principle features add little (middlegame 2.197 → 2.176).
