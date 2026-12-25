@@ -672,6 +672,43 @@ mixture over depth 0 and all full-width depths 1–6. Compared with the candidat
 - **H37** (descriptive). In the mixture over full-width depths 0–6, the weight on deeper
   components rises with rating, as H34 found for candidates.
 
+### 3.13 A free latent as a yardstick for variant B (v3, specified 2026-12-25 before fitting)
+
+**Purpose: report only.** Not part of the model or the demo. Latent *styles* were closed for
+the model: a player-level latent cannot help anonymous positions (it averages back to the band
+model), and per-decision latents stay explainable only with named mechanisms, which variant B
+already is (research log, 2026-12-25). What is left to learn is a yardstick: variant B is a
+per-decision latent with named components (no lookahead, lookahead to depth k). How much of the
+variation between decisions that an *unnamed* latent can find does B explain, and what remains?
+A latent on the weights only reweights existing principles; missing features are a separate gap
+(measured against black-box references such as the Stockfish mixture).
+
+**Models** (M10 subsample, the same data, train/validation split, L2 and recipe as `fit_b.py`;
+per band b, classes j = 1..K, depth components k):
+
+    free      P = Σ_j π_b,j softmax((w_b + d_j)·x)              d_1 = 0, d_j shared by bands
+    temp      P = Σ_j π_b,j softmax(κ_j w_b·x)                  κ_1 = 1   (control)
+    B + free  P = Σ_j Σ_k π_b,j ρ_b,k softmax((w_b + d_j)·x + β_b Δ_k)
+    B + temp  P = Σ_j Σ_k π_b,j ρ_b,k softmax(κ_j w_b·x + β_b Δ_k)
+
+- Δ_k as in the best B model: depths 1, 2, 3 with candidates (`rd6c_fv12`), plus k = 0 (no
+  lookahead). Class and depth are independent (π × ρ), one τ_b and β_b as in B.
+- Class deviations d_j are shared across bands (M7: shared styles were as good as per-band ones,
+  and this keeps the parameter count low on 10,500 training positions); only π varies by band.
+- `temp` is M7's lesson as a control: much of a free mixture's gain is "sharp vs loose" choice
+  (a scale on the utilities), not reweighting of principles.
+- K ∈ {2, 4, 8}, two seeds (random small d_j or κ_j at the start; w from v3f, as in B).
+  L-BFGS, 500 iterations (M7 hit 300). Seeds disagreeing by more than 0.005 are reported, not
+  tuned away.
+- Reported: validation NLL, top-1, paired gains with 90% intervals resampling games.
+
+**Hypotheses, written before fitting:**
+- **H38.** The free latent on v3f gains 0.10–0.15 over v3f at K = 8 (M7: 0.10–0.125 on older
+  features).
+- **H39.** B explains most of it: B + free (K = 8) beats B by less than 0.03.
+- **H40.** The remainder is mostly looseness: B + temp (K = 8) gets at least half of B + free's
+  gain over B.
+
 ## 4. Features (initial set)
 
 All features are computed with python-chess, with no search beyond 1-ply checks. The

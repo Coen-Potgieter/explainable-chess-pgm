@@ -1108,3 +1108,41 @@ Lookahead adds 3.5 points of top-1 and 4 of top-3. Most of the NLL gain (0.146) 
 calibrated probabilities, not from more first-choice hits. For reference on the same positions,
 v3 + Stockfish depth-10 calculation features reached 43.0% (`results/v3/calc_m10.md`, slightly
 different recipe).
+
+## 2026-12-25: a free latent as a yardstick for variant B (design §3.13, report only)
+
+`scripts/fit_latent.py`, `results/v3/latent.md`. M10 subsample, validation 7,000 positions; two
+seeds per fit. Latent *styles* were closed for the model beforehand (a player-level latent
+cannot help anonymous positions; per-decision latents are explainable only with named
+mechanisms, which B is). This measures what an unnamed latent finds, as a report item. The plain
+B fit reproduces the best model (2.0007).
+
+| Model (K = 8 unless noted, mean of 2 seeds) | NLL | Gain over v3f | Top-1 |
+|:--|--:|--:|--:|
+| v3f | 2.1467 | | 37.5% |
+| Temperature mixture (control) | 2.122 | +0.025 | 38.2% |
+| Free latent (K classes of weights) | 2.069 | +0.078 | 39.0% |
+| **B (named: depths 0–3)** | **2.0007** | **+0.146** | **41.0%** |
+| B + temperature mixture | 1.977 | +0.169 (+0.023 over B) | 41.1% |
+| B + free latent | 1.950 | +0.197 (+0.051 [0.041, 0.060] over B) | 42.0% |
+
+- **H38 fails:** the free latent gains 0.073 and 0.083 over v3f at K = 8 (seeds 0.011 apart,
+  above the 0.005 flag; both hit the 500-iteration cap), below the predicted 0.10–0.15. K = 2, 4,
+  8 give 0.04, 0.06, 0.08, still rising.
+- **The named mechanism is worth about twice what an unnamed latent finds:** B gains 0.146
+  against 0.078. Lookahead brings in information a reweighting of the same principles cannot
+  reach. The two overlap only a little (0.146 + 0.078 − 0.197 ≈ 0.03).
+- **H39 fails:** after B, a free latent still gains 0.051 (prediction: under 0.03), about 1 point
+  of top-1. That is the honest size of "unexplained variation between decisions left on the
+  table" within our principles.
+- **H40 fails narrowly:** the temperature mixture recovers 0.023 of that 0.051 (46%; the bar was
+  half). Roughly half the remainder is choosing more or less carefully (on B, one component has
+  κ ≈ 0.15, a loose one); the other half is reweighting of principles that changes from decision
+  to decision with no name we can give it. Caveat: several κ hit their upper bound (e²), so the
+  temperature control is slightly constrained.
+- Without lookahead, the temperature mixture's second component is *sharp* (κ ≈ 4), not loose:
+  without B, the sharp decisions are those B explains as calculated ones.
+- For the report: within a linear model on our principles, a named lookahead mechanism explains
+  0.146 nats; an unnamed latent adds 0.05 more, half of it plain carefulness. For scale, v3f mixed
+  with Stockfish's depth-10 evaluation scores 1.9774 on the same positions: B is 0.023 behind it,
+  and B + free latent (1.950) is ahead of it.
