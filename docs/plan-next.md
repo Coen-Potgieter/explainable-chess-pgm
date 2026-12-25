@@ -243,6 +243,10 @@ After B at depths 1 and 2 (`results/v3/search_B.md`, research log 2026-12-25).
   pruned (danger ranking + calibrated reductions, 0.004 off full width), our follow-ups cannot
   (best pruning 0.013). Best selection `d2_rd6c_ff` at 28% of full width's time. Next step to be
   agreed with the user.
+- **Depth ladder result (2026-12-25, design §3.11):** with candidates, depth 2 adds +0.028 over
+  depth 1 and depth 3 adds +0.009; the mixture over depths 0–3 is best (+0.146 over v3f). Depth 4
+  was stopped after a crash: it needs about 7 h locally and would only show the flattening. A full-width
+  or cloud run is an optional later check. Next: latent states.
 - **Demo:** the bot uses a WebAssembly build of `rust/ecp_core` instead of the Pyodide search,
   with a toggle between full-width and candidate search (each with its own fitted mixture).
   Estimated per move in the browser: depth 1 about 4–15 ms, depth 2 about 40 ms with

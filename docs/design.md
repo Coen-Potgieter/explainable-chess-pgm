@@ -619,6 +619,7 @@ still pays and the time allows.
 **Hypotheses, written before running:**
 - **H32.** Depth 3 beats depth 2 (same selection, mixtures) by more than 0.01.
 - **H33.** Depth 4 beats depth 3 by more than 0.005 (depth still pays).
+  *Not tested:* depth 4 was stopped for cost; the ladder ends at depth 3 (research log, 2026-12-25).
 - **H34** (descriptive). In the mixture over all depths, higher bands put more weight on the
   deeper components.
 

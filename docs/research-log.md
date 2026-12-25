@@ -1034,4 +1034,27 @@ identical when rerun alone), `fit_b.py --out _ladder3 ... --combine ...`, `repor
 - **H34 (descriptive) supported:** the weight on no lookahead falls with rating (π_0 0.51 at 1000,
   0.12 at 2200), and the depth-3 weight rises (0.16 at 1000, 0.54 at 2200; 1600 is an outlier at
   0.56). Stronger players look like they calculate deeper.
-- Depth 4 is running (estimated 7–8 h, chunks of 100 in fresh processes).
+- Depth 4 was started (estimated 7–8 h, chunks of 100 in fresh processes); see the next entry.
+
+## 2026-12-25: depth 4 stopped; the ladder ends at depth 3
+
+The depth-4 run (`d4_rd6c_fv12`) died at 5,100/17,500 positions after 1 h 56 min of search, about
+1.4 s per position on 8 threads, so roughly 7 h in all. The cause was the same malloc abort as
+before. Three crash reports today (08:24, 13:04, 18:05) all abort inside `ecp_core` while
+allocating or freeing (`resolve_pv`, `RawVec::grow`): "pointer being freed was not allocated" and
+a nano-zone guard corruption. The crate is safe Rust with owned data across the pyo3 boundary,
+so the cause is still unknown. The isolation code had two gaps, both now fixed in `b_search.py`:
+- a dead child raised `EOFError` instead of counting as a failed attempt, so nothing retried;
+- finished chunks were not saved, so the crash lost all 5,100 positions.
+
+`--isolate` now retries after a child dies, saves each chunk under
+`data/v3/search/chunks/<mode>_<n>_<chunk>/` and resumes from them, and sets `MallocNanoZone=0`
+in the children (all three aborts went through the nano allocator, so this is a mitigation, not a
+diagnosis).
+
+**Decision (with the user): depth 4 is not run, and H33 is not tested.** The ladder already
+answers the question it was for: depth pays, with diminishing returns (+0.028, then +0.009 per
+ply). Mixing depths 0–3 is the best model (+0.146 over v3f). Depth 4 would take another 7 h
+locally, only to show how fast the curve flattens, and it would not change the product: the
+browser demo cannot afford depth 4 anyway. Full width at depth 3 or more, or a cloud run, stays an
+optional later check, not a blocker. The project moves on to latent states.

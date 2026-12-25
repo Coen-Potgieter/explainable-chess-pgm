@@ -28,6 +28,8 @@ Usage: python scripts/b_search.py --modes d1cand d1full d2cand [--workers 7] [--
 from __future__ import annotations
 
 import argparse
+import os
+import pickle
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -113,10 +115,15 @@ def isolated_call(mode, fens, idx, evs, threads, timeout):
     p = ctx.Process(target=_child, args=(send, mode, fens, idx, evs, threads))
     p.start()
     send.close()
-    out = recv.recv() if recv.poll(timeout) else None
+    try:
+        out = recv.recv() if recv.poll(timeout) else None
+    except EOFError:  # the child died (e.g. the rare malloc abort, research log)
+        out = None
     if out is None:
         p.terminate()
     p.join()
+    if out is None:
+        print(f"  child exit code {p.exitcode}", flush=True)
     return out
 
 
@@ -150,7 +157,15 @@ def run_rust(mode: str, pos: pd.DataFrame, cell: np.ndarray, threads: int, parit
         print(f"  {mode} parity: {parity - bad}/{parity} match, max diff {worst:.1e}", flush=True)
     t0 = time.time()
     fens, parts, took = pos.fen.tolist(), [], []
+    ckpt = OUT / "chunks" / f"{mode}_{len(fens)}_{chunk}"  # isolated runs resume from finished chunks
+    if isolate:
+        ckpt.mkdir(parents=True, exist_ok=True)
+        os.environ["MallocNanoZone"] = "0"  # children: skip macOS's nano allocator, where the aborts surfaced
     for lo in range(0, len(fens), chunk):  # chunks: progress lines, and a crash names its chunk
+        cf = ckpt / f"{lo}.pkl"
+        if isolate and cf.exists():
+            parts.append(pickle.loads(cf.read_bytes()))
+            continue
         if not isolate:
             parts.append(call(fens[lo:lo + chunk], idx[lo:lo + chunk]))
         else:
@@ -161,6 +176,7 @@ def run_rust(mode: str, pos: pd.DataFrame, cell: np.ndarray, threads: int, parit
                 if out is not None:
                     took.append(time.time() - tc)
                     parts.append(out)
+                    cf.write_bytes(pickle.dumps(out))
                     break
                 print(f"  {mode}: chunk at {lo:,} failed or exceeded {limit:.0f}s (attempt {attempt + 1}), retrying",
                       flush=True)
