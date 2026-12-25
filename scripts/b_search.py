@@ -32,7 +32,8 @@ from ecp.v3data import add_descriptors, phase_index  # noqa: E402
 
 FIT = Path("data/v3/fits/r2f_v3f_six.npz")
 OUT = Path("data/v3/search")
-MODES = {"d1full": (1, None), "d1cand": (1, 6), "d2cand": (2, 6)}
+CHUNK = 1000
+MODES = {"d1full": (1, None), "d1cand": (1, 6), "d2cand": (2, 6), "d2full": (2, None)}
 _ev, _mode = None, None
 
 
@@ -73,11 +74,17 @@ def run_rust(mode: str, pos: pd.DataFrame, cell: np.ndarray, threads: int) -> No
     idx = (pos.band.astype(int).to_numpy() * W.shape[1] + cell.astype(int)).tolist()
     depth, k = MODES[mode]
     t0 = time.time()
-    n_moves, moves, v0, n, vals = ecp_core.b_values_batch(pos.fen.tolist(), idx, evs, depth, k, threads)
+    fens, parts = pos.fen.tolist(), []
+    for lo in range(0, len(fens), CHUNK):  # chunks: progress lines, and a crash names its chunk
+        parts.append(ecp_core.b_values_batch(fens[lo:lo + CHUNK], idx[lo:lo + CHUNK], evs, depth, k, threads))
+        print(f"  {mode}: {min(lo + CHUNK, len(fens)):,}/{len(fens):,} ({time.time() - t0:.0f}s)", flush=True)
+    n_moves = np.concatenate([np.asarray(p[0], np.int64) for p in parts])
+    moves = [m for p in parts for m in p[1]]
+    v0 = np.concatenate([np.frombuffer(p[2], np.float32) for p in parts])
+    n = np.concatenate([np.frombuffer(p[3], np.uint32) for p in parts]).astype(np.int32)
+    vals = np.concatenate([np.frombuffer(p[4], np.float32) for p in parts])
     pids = np.repeat(pos.pos_id.to_numpy().astype(str), n_moves)
-    vals = np.frombuffer(vals, np.float32)
-    np.savez(OUT / f"B_{mode}_rs.npz", pos_id=pids, move=np.array(moves), v0=np.frombuffer(v0, np.float32),
-             n=np.frombuffer(n, np.uint32).astype(np.int32), vals=vals)
+    np.savez(OUT / f"B_{mode}_rs.npz", pos_id=pids, move=np.array(moves), v0=v0, n=n, vals=vals)
     print(f"{mode} (rust): {len(pos):,} positions, {len(vals):,} leaves, {time.time() - t0:.0f}s", flush=True)
 
 

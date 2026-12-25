@@ -129,9 +129,12 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--modes", nargs="+", default=["d1full", "d1cand", "d2cand"])
     ap.add_argument("--suffix", default="")
+    ap.add_argument("--mixture-only", action="store_true", help="skip the additive fits (dropped 2026-12-25)")
+    ap.add_argument("--out", default="", help="name tag for the output files (default: the suffix)")
     a = ap.parse_args()
     global SUFFIX
     SUFFIX = a.suffix
+    tag = a.out or SUFFIX
     ids = set(pd.read_parquet("data/processed/engine/evals.parquet", columns=["pos_id"]).pos_id)
     data = {}
     for s in ("train", "val"):
@@ -159,9 +162,12 @@ def main() -> None:
     specs = []
     for mode in a.modes:
         specs += [(f"B_{mode} additive", [mode], "additive"), (f"B_{mode} mixture", [mode], "mixture")]
-    if "d1cand" in a.modes and "d2cand" in a.modes:
-        specs += [("B_d1+d2 cand additive", ["d1cand", "d2cand"], "additive"),
-                  ("B_d1+d2 cand mixture", ["d1cand", "d2cand"], "mixture")]
+    for w in ("cand", "full"):
+        if f"d1{w}" in a.modes and f"d2{w}" in a.modes:
+            specs += [(f"B_d1+d2 {w} additive", [f"d1{w}", f"d2{w}"], "additive"),
+                      (f"B_d1+d2 {w} mixture", [f"d1{w}", f"d2{w}"], "mixture")]
+    if a.mixture_only:
+        specs = [s for s in specs if s[2] == "mixture"]
     params = []
     for name, modes, kind in specs:
         btr, bva = BData(tr, Xtr, modes), BData(va, Xva, modes)
@@ -197,9 +203,9 @@ def main() -> None:
             row["gain_vs_v3f"], row["lo"], row["hi"] = boot_gain(res["v3f"].nll.to_numpy(), r.nll.to_numpy(), g, rng)
         rows.append(row)
     df, pf = pd.DataFrame(rows), pd.DataFrame(params)
-    df.to_csv(OUT / f"search_B{SUFFIX}.csv", index=False)
-    pf.to_csv(OUT / f"search_B_params{SUFFIX}.csv", index=False)
-    (OUT / f"search_B{SUFFIX}.json").write_text(json.dumps({"modes": a.modes, "l2": L2, "maxiter": MAXITER,
+    df.to_csv(OUT / f"search_B{tag}.csv", index=False)
+    pf.to_csv(OUT / f"search_B_params{tag}.csv", index=False)
+    (OUT / f"search_B{tag}.json").write_text(json.dumps({"modes": a.modes, "l2": L2, "maxiter": MAXITER,
                                                    "evaluator": "data/v3/fits/r2f_v3f_six.npz"}, indent=1))
     lines = ["# Variant B (principles looked ahead) vs A and Stockfish, on top of v3f\n",
              f"M10 subsample: train {tr.n_pos:,}, validation {va.n_pos:,}. Per-band weights, L2 1e-4. B uses the frozen "
@@ -212,7 +218,7 @@ def main() -> None:
     lines += ["## Fitted parameters by band\n", pf.round(3).to_markdown(index=False), "",
               "## A additive check: aversion per pawn lost at each depth (raw weights)\n",
               pd.DataFrame(a_w).round(3).to_markdown(index=False), ""]
-    (OUT / f"search_B{SUFFIX}.md").write_text("\n".join(lines) + "\n")
+    (OUT / f"search_B{tag}.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines), flush=True)
 
 

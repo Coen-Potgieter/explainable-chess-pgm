@@ -866,3 +866,31 @@ Design: `docs/design.md` §3.7–3.8. Code: `src/ecp/search_b.py`, `scripts/b_se
 - **Reading:** the gap to Stockfish is mainly evaluation: at depth 1, Stockfish's mixture beats
   B's by 0.083. Better leaf evaluation is the bigger lever, which is why the joint fit now comes
   before the depth ladder (`docs/plan-next.md`).
+
+## 2026-12-25: depth 2 at full width (step 2): candidates fall short
+
+`scripts/b_search.py --engine rust --modes d2full`, `scripts/fit_b.py ... --mixture-only --out _d2full`,
+`results/v3/search_B_d2full.md`. Mixtures, gain over v3f on the M10 subsample.
+
+| Mixture | Candidates (k = 6) | Full width | Gap |
+|:--|--:|--:|--:|
+| Depth 1 | +0.088 | +0.097 | 0.009 |
+| Depth 2 | +0.109 | +0.134 [0.123, 0.147] | 0.026 |
+| Depths 1 + 2 | +0.113 | +0.137 [0.123, 0.150] | 0.024 |
+
+- **The pre-set bar fails:** at depth 2 the candidate gap is 0.026 (limit 0.01). Pruning both the
+  opponent's replies and our follow-ups to forcing + 6 quiet moves loses too much. Candidates
+  are not a fair stand-in for full width beyond depth 1, so the depth ladder by candidates
+  (step 4) needs rethinking.
+- Full width at depth 2 adds +0.037 over depth 1 (mixtures), against +0.021 with candidates. Most
+  of the gain is in middlegames (NLL 2.037 → 1.993). With depth 2 in the mixture, adding the
+  depth-1 component gains little (+0.002).
+- B d1 + d2 full width reaches 63% of Stockfish's depth-10 mixture (+0.218).
+- Cost: 651 s in Rust (8 threads) for 17.5k positions, 18.2M leaves (each the best of our
+  follow-ups).
+- **A crash, and why the output is trusted:** the first full-width run aborted (SIGABRT, the macOS
+  allocator detected heap corruption inside the Rust search's allocations; the crate has no
+  `unsafe` code, and the machine was also running a long Python check and a Rust compile). The
+  rerun, in chunks of 1,000 positions, completed. Checks: v0 and leaf counts equal the depth-1
+  file; 2,000 positions rerun bit-identical; 15 random positions equal Python exactly; 40 other
+  positions matched Python before the run (max difference 7e-15).

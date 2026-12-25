@@ -444,6 +444,59 @@ the first move generated, so the same values in a different move order evaluate 
 
 **Build:** `cd rust/ecp_core && maturin develop --release`. Use: `scripts/b_search.py --engine rust`.
 
+### 3.9 Joint fit of B with tied weights (v3, specified 2026-12-25 before fitting)
+
+**Why.** B is two-stage: the leaf evaluator v is frozen from the depth-0 fit, and only the root
+weights w, τ, β and π are fitted. The root and the leaves can then disagree (w may value king
+safety more than v does), and v never learns from the lookahead. The controls (§3.7 result) show
+evaluation is the main gap to Stockfish.
+
+**Model.** One set of weights per band b, used at the root and at every leaf:
+- r_b on the 21 move features ψ (habits), p_b on the 3 tactics proxies (swing, threat,
+  mate_threat), v_b on the 20 position features φ̃. Standardised with the subsample's training
+  means and stds, at the root and at the leaves alike.
+- V_b(t) = v_b · z(φ̃(t)). Mixture component k (depth k, k = 0 is no lookahead):
+
+      u_k(a) = r_b·ψ(a) + p_b·proxies(a) + V_b,k(a)
+      V_b,0(a) = V_b(position after a)
+      V_b,k(a) = softmin_τ_b over the opponent's replies of the depth-k leaf values (as §3.7)
+      P(a) = Σ_k π_b,k softmax(u_k)(a)
+
+  So u_0 is the v3f utility, and u_k is the same utility with the position value taken k plies on.
+  β is fixed at 1: the lookahead value is already in the units of the root utility. The proxies
+  stay at the root only; the leaves are resolved instead.
+- Per band, not per band × phase cell, like the root weights in §3.7. The frozen evaluator had
+  6 phase cells and was fitted on all the data, so it has more data and more structure than
+  the joint fit gets on the 10.5k-position subsample.
+
+**Fitting.**
+- The search stores each leaf's φ̃ (20 numbers) instead of its value, so leaf values are linear
+  in v_b and the gradient is exact. Resolved lines depend only on material, so depth-1 leaves
+  do not depend on v.
+- Depth 2: which of our follow-ups is best depends on v. Alternate: fix the chosen follow-up per
+  reply, fit, rerun the search in Rust with the new v, refit from there. Stop (on training data
+  only) when the training NLL changes by less than 1e-4, or after 5 rounds.
+- Candidate replies stay as chosen by the frozen habits (§3.7), so the searched tree is fixed.
+- Start from the v3f per-band fit (r, p, v) and τ = 1.
+- Rust: a leaf-features variant of `b_values` (the Python reference gets the same, and parity is
+  checked as in §3.8).
+
+**Models compared** (validation NLL, M10 subsample, same mixtures as §3.7):
+1. Current B: two-stage, frozen full-data evaluator (as reported).
+2. Two-stage, tied start: v = the φ̃ part of the subsample's v3f per-band fit, frozen; r, p, τ, π
+   fitted, β = 1. Isolates joint vs two-stage from the evaluator's data and cells.
+3. Joint, tied: everything fitted together.
+4. Check: joint with a free β_b.
+
+Done for the depth-1 full-width mixture and the depth-1 + depth-2 mixture (candidates, or full
+width if step 2 shows candidates fall short).
+
+**Hypotheses, written before fitting:**
+- **H22.** Joint (3) beats tied two-stage (2) by more than 0.01 nats at depth 1.
+- **H23.** Joint (3) at least matches the current B (1), despite less data and no phase cells.
+- **H24** (descriptive). The leaf evaluator moves weight toward material and king safety
+  relative to the depth-0 weights, as M9's H9 did.
+
 ## 4. Features (initial set)
 
 All features are computed with python-chess, with no search beyond 1-ply checks. The
