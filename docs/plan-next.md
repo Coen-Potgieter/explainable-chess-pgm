@@ -175,8 +175,8 @@ See "Execution order" above. Tune on validation; freeze; one test evaluation.
 
 ## Step 4: Demo and report (later)
 
-- Demo on the chosen model, calculation bot (open question: ship GPL WebAssembly Stockfish,
-  or our own evaluator + small search?), refutation lines in the coach.
+- Demo on the chosen model, calculation bot (settled 2026-12-25: our own evaluator and search,
+  variant B, compiled from `rust/ecp_core` to WebAssembly; see below), refutation lines in the coach.
 - Report updated once, after v3 and the demo settle.
 
 ## Option on file: cloud compute (logged 2026-12-24, not taken)
@@ -202,3 +202,31 @@ on all 532k positions: about 2.5 days locally (§3.7 of `docs/design.md`).
   50–200× permanently, including the demo bot. Cloud only speeds up training runs.
 - **Decision:** not now. Revisit if B works and depth 2 on all data is wanted. Signing up is the
   user's call (their account and card).
+
+## Decisions on depth with variant B (agreed 2026-12-25)
+
+After B at depths 1 and 2 (`results/v3/search_B.md`, research log 2026-12-25).
+
+- **B is the calculation model; the mixture form only.** The additive form lost at every depth
+  and is dropped.
+- **Stockfish's depth cap does not transfer to us.** Stockfish flattens at depth 2 because its
+  evaluation is strong; ours is weaker, so depth may keep paying further. Measured, not assumed.
+- **Order:**
+  1. **Controls, no new search.** (a) Stockfish features as a mixture, the like-for-like
+     comparison with B. (b) A B mixture without lookahead: depth 0 mixed with a flattened copy
+     of itself (M9's `mixscale`), which measures how much of the mixture gain is shape rather
+     than lookahead.
+  2. **Depth 2 at full width** on the subsample, to test whether candidate replies stay
+     representative at depth 2 (bar set before running: the candidate gap stays under 0.01).
+     If they do, candidates stand in for deeper searches, and full width is reserved for
+     depths that show gain.
+  3. **Depth ladder with candidates:** depths 3 and 4 in one mixture over all depths,
+     hypotheses written first. Depth 5 needs pruning of our own (hard-max) moves first.
+  4. **Joint fit, tied weights:** one set of position weights scores the position after the
+     move and every leaf, fitted together with habits, τ, π (no two-stage freeze). Design note
+     first. Then recheck the top rung of the ladder.
+  5. **Full data set**, then the demo.
+- **Demo:** the bot uses a WebAssembly build of `rust/ecp_core` instead of the Pyodide search,
+  with a toggle between full-width and candidate search (each with its own fitted mixture).
+  Estimated per move in the browser: depth 1 about 4–15 ms, depth 2 about 40 ms with
+  candidates and 0.5 s at full width, depth 3 with candidates about 0.4 s. Built later.

@@ -409,8 +409,8 @@ search re-run every time the evaluator moves. A compiled core makes these runs t
   habits) (`features.rs`), and `resolve_pv`, `searched_moves`, `leaf_value` and `b_values`
   (`search.rs`).
 - Everything else stays in Python: data, the evaluator fit, the B fit in jax, and the demo.
-  The demo keeps the Python search, because it runs in Pyodide. A WebAssembly build of the
-  crate is possible later if the bot needs it.
+  The demo keeps the Python search for now, because it runs in Pyodide. Decided 2026-12-25:
+  the demo bot will use a WebAssembly build of this crate (see `docs/plan-next.md`).
 
 **Exactness: the port must reproduce Python move for move.** The search breaks ties by taking
 the first move generated, so the same values in a different move order evaluate a different line.
