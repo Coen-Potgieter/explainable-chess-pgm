@@ -327,3 +327,120 @@ pub fn b_leaf_phi(b: &Board, ev: &Evaluator, depth: u32, k: Option<usize>) -> (V
     }
     (roots, leaves)
 }
+
+/// Ranking of quiet moves in a selection (design §3.10).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Rank {
+    Habit,
+    Policy,
+    Value,
+    Danger,
+}
+
+/// Move selection at a node (design §3.10): k None = full width; reduce (replies only) keeps the
+/// unselected replies with their depth-1 value, plus the searched replies' mean (depth 2 −
+/// depth 1) if calibrate.
+#[derive(Clone, Copy, Debug)]
+pub struct Sel {
+    pub k: Option<usize>,
+    pub rank: Rank,
+    pub reduce: bool,
+    pub calibrate: bool,
+}
+
+/// search_b.select_moves: (searched, rest), rest = the unselected quiet moves in legal order.
+/// `root` = (root mover, root balance), used by Danger.
+pub fn select_moves(b: &Board, legal: &[Move], ev: &Evaluator, sel: &Sel, last_cap: Option<u8>,
+                    root: (usize, f64)) -> (Vec<Move>, Vec<Move>) {
+    let k = match sel.k {
+        None => return (legal.to_vec(), Vec::new()),
+        Some(k) => k,
+    };
+    let mut forcing = Vec::new();
+    let mut quiet = Vec::new();
+    for &m in legal {
+        if b.is_capture(m) || m.promo != 0 || b.gives_check(m) {
+            forcing.push(m);
+        } else {
+            quiet.push(m);
+        }
+    }
+    if quiet.len() <= k {
+        forcing.extend(quiet);
+        return (forcing, Vec::new());
+    }
+    let mut util: Vec<f64> = match sel.rank {
+        Rank::Habit | Rank::Policy => quiet.iter().map(|&m| ev.habit(&move_features(b, m, last_cap))).collect(),
+        _ => vec![0.0; quiet.len()],
+    };
+    match sel.rank {
+        Rank::Policy | Rank::Value => {
+            let me = b.turn;
+            let rb = root_balance(b);
+            for (i, &m) in quiet.iter().enumerate() {
+                util[i] += ev.value(&phi_tilde(&b.push(Some(m)), me, rb));
+            }
+        }
+        Rank::Danger => {
+            for (i, &m) in quiet.iter().enumerate() {
+                util[i] = -leaf_value(&b.push(Some(m)), ev, root.0, root.1);
+            }
+        }
+        Rank::Habit => {}
+    }
+    let order = np_argsort(&util);
+    let mut picked = vec![false; quiet.len()];
+    for &i in order.iter().rev().take(k) {
+        forcing.push(quiet[i]);
+        picked[i] = true;
+    }
+    let rest = quiet.iter().zip(picked).filter(|(_, p)| !p).map(|(&m, _)| m).collect();
+    (forcing, rest)
+}
+
+/// search_b.b_values_sel: b_values with separate selections for replies and follow-ups.
+pub fn b_values_sel(b: &Board, ev: &Evaluator, depth: u32, reply: &Sel, follow: &Sel) -> (Vec<Move>, Vec<f64>, Vec<Vec<f64>>) {
+    let us = b.turn;
+    let rb = root_balance(b);
+    let roots = b.legal_moves();
+    let mut v0s = Vec::with_capacity(roots.len());
+    let mut leaves = Vec::with_capacity(roots.len());
+    for &a in &roots {
+        let ca = cap_sq(b, a);
+        let ba = b.push(Some(a));
+        v0s.push(ev.value(&phi_tilde(&ba, us, rb)));
+        let mut vals: Vec<f64> = Vec::new();
+        let la = ba.legal_moves();
+        if !ba.is_game_over_with(la.len()) {
+            let (searched, rest) = select_moves(&ba, &la, ev, reply, ca, (us, rb));
+            let mut diff = 0.0;
+            for &r in &searched {
+                let cr = cap_sq(&ba, r);
+                let br = ba.push(Some(r));
+                let lr = br.legal_moves();
+                if depth == 1 {
+                    vals.push(leaf_value(&br, ev, us, rb));
+                } else if br.is_game_over_with(lr.len()) {
+                    vals.push(ev.value(&phi_tilde(&br, us, rb)));
+                } else {
+                    let mut best = f64::NEG_INFINITY;
+                    for f in select_moves(&br, &lr, ev, follow, cr, (us, rb)).0 {
+                        best = best.max(leaf_value(&br.push(Some(f)), ev, us, rb));
+                    }
+                    vals.push(best);
+                }
+                if reply.calibrate && !rest.is_empty() {
+                    diff += vals[vals.len() - 1] - leaf_value(&br, ev, us, rb);
+                }
+            }
+            if reply.reduce {
+                let shift = if reply.calibrate && !rest.is_empty() { diff / searched.len() as f64 } else { 0.0 };
+                for r in rest {
+                    vals.push(leaf_value(&ba.push(Some(r)), ev, us, rb) + shift);
+                }
+            }
+        }
+        leaves.push(vals);
+    }
+    (roots, v0s, leaves)
+}

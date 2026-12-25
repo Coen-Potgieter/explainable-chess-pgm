@@ -9,7 +9,7 @@ pub mod search;
 
 use board::{Board, Move};
 use rayon::prelude::*;
-use search::Evaluator;
+use search::{Evaluator, Sel};
 
 /// Flattened output of `b_values` over many positions.
 #[derive(Default)]
@@ -22,12 +22,23 @@ pub struct Batch {
 }
 
 pub fn run_batch(fens: &[String], ev_idx: &[usize], evs: &[Evaluator], depth: u32, k: Option<usize>) -> Result<Batch, String> {
+    run_batch_with(fens, ev_idx, evs, |b, ev| search::b_values(b, ev, depth, k))
+}
+
+pub fn run_batch_sel(fens: &[String], ev_idx: &[usize], evs: &[Evaluator], depth: u32, reply: Sel, follow: Sel) -> Result<Batch, String> {
+    run_batch_with(fens, ev_idx, evs, |b, ev| search::b_values_sel(b, ev, depth, &reply, &follow))
+}
+
+fn run_batch_with<F>(fens: &[String], ev_idx: &[usize], evs: &[Evaluator], f: F) -> Result<Batch, String>
+where
+    F: Fn(&Board, &Evaluator) -> (Vec<Move>, Vec<f64>, Vec<Vec<f64>>) + Sync,
+{
     let per: Vec<Result<(Vec<Move>, Vec<f64>, Vec<Vec<f64>>), String>> = fens
         .par_iter()
         .zip(ev_idx.par_iter())
         .map(|(fen, &e)| {
             let b = Board::from_fen(fen)?;
-            Ok(search::b_values(&b, &evs[e], depth, k))
+            Ok(f(&b, &evs[e]))
         })
         .collect();
     let mut out = Batch::default();
@@ -207,6 +218,65 @@ mod py {
             PyBytes::new_bound(py, &f32b(&res.vals))))
     }
 
+    /// sel = (k, rank, reduce, calibrate), rank one of "habit", "policy", "value", "danger".
+    fn sel(s: (Option<usize>, String, bool, bool)) -> PyResult<Sel> {
+        let rank = match s.1.as_str() {
+            "habit" => search::Rank::Habit,
+            "policy" => search::Rank::Policy,
+            "value" => search::Rank::Value,
+            "danger" => search::Rank::Danger,
+            r => return Err(PyValueError::new_err(format!("unknown rank {r}"))),
+        };
+        Ok(Sel { k: s.0, rank, reduce: s.2, calibrate: s.3 })
+    }
+    /// search_b.select_moves: (searched, rest) as UCI. root = (root mover is white, root balance),
+    /// used by the danger ranking.
+    #[pyfunction]
+    #[pyo3(signature = (fen, ev, sel_, last_capture_sq=None, root=None))]
+    fn select_moves(fen: &str, ev: (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>), sel_: (Option<usize>, String, bool, bool),
+                    last_capture_sq: Option<u8>, root: Option<(bool, f64)>) -> PyResult<(Vec<String>, Vec<String>)> {
+        let b = board(fen)?;
+        let ev = evaluator(ev)?;
+        let legal = b.legal_moves();
+        let root = root.map(|(w, rb)| (w as usize, rb)).unwrap_or((1 - b.turn, 0.0));
+        let (s, r) = search::select_moves(&b, &legal, &ev, &sel(sel_)?, last_capture_sq, root);
+        Ok((s.iter().map(|m| m.uci()).collect(), r.iter().map(|m| m.uci()).collect()))
+    }
+    /// search_b.b_values_sel for one position.
+    #[pyfunction]
+    fn b_values_sel(fen: &str, ev: (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>), depth: u32,
+                    reply: (Option<usize>, String, bool, bool), follow: (Option<usize>, String, bool, bool))
+                    -> PyResult<(Vec<String>, Vec<f64>, Vec<Vec<f64>>)> {
+        let b = board(fen)?;
+        let ev = evaluator(ev)?;
+        let (ms, v0, lv) = search::b_values_sel(&b, &ev, depth, &sel(reply)?, &sel(follow)?);
+        Ok((ms.iter().map(|m| m.uci()).collect(), v0, lv))
+    }
+    /// b_values_batch with selections (same outputs).
+    #[pyfunction]
+    #[pyo3(signature = (fens, ev_idx, evs, depth, reply, follow, threads=0))]
+    fn b_values_sel_batch<'py>(py: Python<'py>, fens: Vec<String>, ev_idx: Vec<usize>,
+                               evs: Vec<(Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>)>, depth: u32,
+                               reply: (Option<usize>, String, bool, bool), follow: (Option<usize>, String, bool, bool),
+                               threads: usize) -> PyResult<(Vec<u32>, Vec<String>, Bound<'py, PyBytes>, Bound<'py, PyBytes>, Bound<'py, PyBytes>)> {
+        if fens.len() != ev_idx.len() {
+            return Err(PyValueError::new_err("fens and ev_idx differ in length"));
+        }
+        let evs: Vec<Evaluator> = evs.into_iter().map(evaluator).collect::<PyResult<_>>()?;
+        if ev_idx.iter().any(|&i| i >= evs.len()) {
+            return Err(PyValueError::new_err("ev_idx out of range"));
+        }
+        let (rs, fs) = (sel(reply)?, sel(follow)?);
+        let res = py.allow_threads(|| {
+            let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build().map_err(|e| e.to_string())?;
+            pool.install(|| run_batch_sel(&fens, &ev_idx, &evs, depth, rs, fs))
+        }).map_err(PyValueError::new_err)?;
+        let f32b = |v: &[f32]| v.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>();
+        let u32b = |v: &[u32]| v.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>();
+        Ok((res.n_moves, res.moves, PyBytes::new_bound(py, &f32b(&res.v0)), PyBytes::new_bound(py, &u32b(&res.n)),
+            PyBytes::new_bound(py, &f32b(&res.vals))))
+    }
+
     /// search_b.b_leaf_phi for one position: (moves, leaf φ̃ per move in PHI order).
     #[pyfunction]
     #[pyo3(signature = (fen, ev, depth, k))]
@@ -257,6 +327,9 @@ mod py {
         m.add_function(wrap_pyfunction!(b_values, m)?)?;
         m.add_function(wrap_pyfunction!(b_values_batch, m)?)?;
         m.add_function(wrap_pyfunction!(b_leaf_phi, m)?)?;
+        m.add_function(wrap_pyfunction!(select_moves, m)?)?;
+        m.add_function(wrap_pyfunction!(b_values_sel, m)?)?;
+        m.add_function(wrap_pyfunction!(b_values_sel_batch, m)?)?;
         m.add_function(wrap_pyfunction!(b_leaf_phi_batch, m)?)?;
         Ok(())
     }

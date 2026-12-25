@@ -500,6 +500,82 @@ width if step 2 shows candidates fall short).
 - **H24** (descriptive). The leaf evaluator moves weight toward material and king safety
   relative to the depth-0 weights, as M9's H9 did.
 
+### 3.10 Better candidate selection (v3, specified 2026-12-25 before running)
+
+**Why.** Candidates (forcing moves + the 6 quiet moves with the highest habit utility, at both
+the opponent's replies and our follow-ups) missed depth 2 at full width by 0.026 (bar 0.01),
+so they cannot stand in for full width in a depth ladder. Engines solve pruning for a hard max:
+rank moves, search the late ones shallower (late move reductions) instead of dropping them, and
+let a policy decide where effort goes (Leela). Our tree has a hard max at our follow-ups, but a
+softmin (a soft average) over the opponent's replies, where every reply counts. So the opponent's
+side may need a different fix from ours.
+
+**Selection at a node** (applied separately to the opponent's replies and to our follow-ups):
+- `full`: every legal move.
+- `hK`: forcing moves (captures, promotions, checks) + the K quiet moves with the highest habit
+  utility r·z(ψ) (current candidates, K = 6).
+- `pK`: forcing + the K quiet moves with the highest policy utility r·z(ψ) + V_mover(position
+  after the move), the v3f utility without the three tactics proxies, for the side to move (the
+  opponent ranks by their own value: φ̃ from their side, root balance of the node). Ties as
+  `np.argsort`, quiet moves in legal order.
+- suffix `r` (replies only): reduce instead of drop. Replies outside the selection still enter the
+  softmin, with their depth-1 value V(resolve(position after the reply)) instead of the max over
+  our follow-ups. Engine analogue: late move reductions.
+
+Mode names `d2_r<sel>_f<sel>`, e.g. `d2_rh6_ff` = replies h6, follow-ups full. Python reference in
+`search_b.py` (`b_values_sel`), Rust port with parity checked as in §3.8.
+
+**Runs** (depth 2, M10 subsample, mixture of depth 0 and depth 2, fitted as §3.7):
+
+| Run | Replies | Follow-ups | Question |
+|:--|:--|:--|:--|
+| E1 | full | h6 | Cost of pruning our side only |
+| E2 | h6 | full | Cost of pruning the opponent's side only |
+| E3 | p6 | p6 | Policy ranking instead of habits |
+| E4 | h6r | h6 | Reductions on the opponent's side |
+| E5 | h12 | h12 | Wider k, the simple baseline |
+
+Then one combined run from the best choices per side (named in the research log before it runs).
+Reference: `d2cand` (= h6/h6) and `d2full`. Reported: validation NLL, the gap to `d2full` with
+a paired interval, leaves searched and Rust time. For E1, also the share of replies whose pruned
+max equals the full max, since E1's leaves line up one to one with `d2full`.
+
+**Bar (as step 2):** a selection passes if its gap to `d2full` is under 0.01. Among passing
+selections the cheapest (leaves) is preferred; it then carries the depth ladder (step 4).
+
+**Hypotheses, written before running:**
+- **H25.** Most of the gap comes from the opponent's side: E2's gap is larger than E1's.
+- **H26.** Policy ranking narrows the gap: E3 beats `d2cand`.
+- **H27.** Reductions recover most of the opponent's side: E4's gap is under half of `d2cand`'s.
+
+**Round 2 (specified 2026-12-25 after round 1 and the diagnostic, before running).** Round 1
+failed the bar everywhere (gaps 0.019 to 0.026); `results/v3/search_sel.md`. The diagnostic
+(`scripts/diag_sel.py`, `results/v3/search_sel_diag.md`, 400 positions, every move searched) says
+why: habits rank our best quiet follow-up near the middle (median rank 17 of 29), while the static
+value after the move ranks it first (top 6: 83%); and depth-1 values track depth-2 values within a
+root move (r = 0.93) but sit 0.65 lower, so plain reductions made the unsearched replies look too
+good for the opponent. New selections:
+- `vK` (our follow-ups): forcing + the K quiet moves with the highest V after the move (static,
+  unresolved, mover's side). Engine analogue: ordering by static evaluation.
+- `dK` (replies): forcing + the K quiet replies with the lowest depth-1 value V(resolve(position
+  after the reply)) from the root mover's side, the most dangerous after a one-ply check.
+- suffix `c` (replies): calibrated reductions. Unselected replies enter the softmin with their
+  depth-1 value plus the mean of (depth-2 − depth-1) over the searched replies of the same root
+  move. No fitted parameter; engine analogue: reduce, then correct for the shallower search.
+
+| Run | Replies | Follow-ups | Question |
+|:--|:--|:--|:--|
+| F1 | full | v6 | Our side ranked by value |
+| F2 | d6 | full | The opponent's side ranked by danger |
+| F3 | d6c | full | Danger plus calibrated reductions |
+| F4 | d6c | v6 | Both, the candidate for the ladder |
+| F5 | d6c | v3 | Cheaper follow-ups |
+
+Same bar and reporting as round 1.
+- **H28.** F1's gap is under 0.01 (our side is fixed by value ordering).
+- **H29.** F3's gap is under F2's, and F2's under E2's (0.023).
+- **H30.** F4 passes the bar (gap < 0.01) at under half of d2full's Rust time.
+
 ## 4. Features (initial set)
 
 All features are computed with python-chess, with no search beyond 1-ply checks. The

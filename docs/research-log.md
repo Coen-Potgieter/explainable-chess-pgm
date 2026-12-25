@@ -930,3 +930,48 @@ depths 1 + 2. Joint minus current B: −0.002 [−0.010, 0.004] and −0.004 [�
   evaluator looked ahead wants to be more materialist than the depth-0 one, as expected.
 - Per the agreed stop rule, this result (joint not clearly better than two-stage) and step 2's
   (candidates fail at depth 2) go to the user before step 4.
+
+## 2026-12-25: better candidate selection at depth 2 (design §3.10)
+
+`scripts/b_search.py --engine rust --parity 20 --modes d2_r<sel>_f<sel> ...`, `scripts/fit_b.py --out _sel/_sel2`,
+`scripts/compare_sel.py`, `scripts/diag_sel.py`; `results/v3/search_sel.md`, `results/v3/search_sel_diag.md`.
+Selections for the opponent's replies (r) and our follow-ups (f) set separately, in Python and
+Rust (every mode matched Python exactly on 20 real positions). Mixture of depth 0 and depth 2,
+gap to full width (2.0124) on the validation half, bar 0.01.
+
+| Mode | Replies | Follow-ups | Gap [90%] | Rust s |
+|:--|:--|:--|--:|--:|
+| d2full | all | all | 0 | 651 |
+| **F3** d2_rd6c_ff | danger 6, calibrated reductions | all | **0.004** [0.002, 0.007] | 181 |
+| **F2** d2_rd6_ff | danger 6 | all | **0.006** [0.002, 0.010] | 163 |
+| F1 d2_rf_fv6 | all | value 6 | 0.013 [0.007, 0.018] | 264 |
+| F4 d2_rd6c_fv6 | danger 6, calibrated | value 6 | 0.018 | 92 |
+| E1 d2_rf_fh6 | all | habit 6 | 0.019 | 172 |
+| E2 d2_rh6_ff | habit 6 | all | 0.023 | 146 |
+| E3 d2_rp6_fp6 | policy 6 | policy 6 | 0.025 | 70 |
+| E4 d2_rh6r_fh6 | habit 6, reductions | habit 6 | 0.025 | 55 |
+| F5 d2_rd6c_fv3 | danger 6, calibrated | value 3 | 0.025 | 80 |
+| E5 d2_rh12_fh12 | habit 12 | habit 12 | 0.025 | 115 |
+| d2cand | habit 6 | habit 6 | 0.026 | |
+
+All selections keep every forcing move (captures, promotions, checks).
+
+- **Round 1 (habit-based variants) failed everywhere.** Policy ranking, plain reductions and
+  doubling k each moved the gap by at most 0.001. H25 holds only nominally (opponent side 0.023
+  vs our side 0.019, intervals overlap); H26 and H27 fail.
+- **The diagnostic** (400 positions, every move searched) found why. Habits rank our best quiet
+  follow-up near the middle (median 17 of 29; top 6 in 18% of cases), while the static value
+  after the move ranks it first (top 6: 83%). For the opponent, ranking quiet replies by their
+  depth-1 value captures 71% of the softmin weight (habit: 54%). Depth-1 values track depth-2
+  values (r = 0.93 within a root move) but sit 0.65 lower, so plain reductions made the reduced
+  replies look too good for the opponent and dominate the softmin.
+- **Round 2: the opponent's side is solved.** Ranking replies by danger passes the bar (F2, 0.006),
+  and calibrated reductions (unsearched replies at depth 1 + the searched replies' mean
+  depth-2 − depth-1 shift, no fitted parameter) do better (F3, 0.004). H29 holds.
+- **Our side is not.** Value ordering finds the same best follow-up for 90% of replies (habit: 61%),
+  yet still costs 0.013 (H28 fails), and combined with the opponent-side fix 0.018 (H30 fails).
+  Three follow-ups instead of six: 0.025. So the hard max over our follow-ups is sensitive to the
+  last 10% of misses; the full-width max carries information that pruning loses. Our own moves
+  seem to need full width (or a much wider net) at depth 2.
+- **Best selection: F3, d2_rd6c_ff**, 0.004 off full width at 28% of its time (181 s vs 651 s on
+  17.5k positions, 8 threads). The saving is on the opponent's plies only; our plies stay full.

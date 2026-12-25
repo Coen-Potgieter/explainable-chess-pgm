@@ -12,7 +12,7 @@ w_b starts from the v3f per-band fit; τ_b, β_b and π_b are fitted with it (L-
 Also: the additive check on A (v3f + A's loss features at depths 1, 2 and 3 together).
 
 Usage: python scripts/fit_b.py --modes d1full d1cand d2cand
-Writes results/v3/search_B.md/.csv/.json.
+Writes results/v3/search_B.md/.csv/.json, and validation NLL per position to data/v3/search/nll{tag}.npz.
 """
 
 from __future__ import annotations
@@ -203,6 +203,7 @@ def main() -> None:
             row["gain_vs_v3f"], row["lo"], row["hi"] = boot_gain(res["v3f"].nll.to_numpy(), r.nll.to_numpy(), g, rng)
         rows.append(row)
     df, pf = pd.DataFrame(rows), pd.DataFrame(params)
+    np.savez(SEARCH / f"nll{tag}.npz", game_id=g.astype(str), **{k: v.nll.to_numpy() for k, v in res.items()})  # paired checks
     df.to_csv(OUT / f"search_B{tag}.csv", index=False)
     pf.to_csv(OUT / f"search_B_params{tag}.csv", index=False)
     (OUT / f"search_B{tag}.json").write_text(json.dumps({"modes": a.modes, "l2": L2, "maxiter": MAXITER,

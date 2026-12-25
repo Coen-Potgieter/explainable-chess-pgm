@@ -239,6 +239,10 @@ After B at depths 1 and 2 (`results/v3/search_B.md`, research log 2026-12-25).
   - **Candidates first, then the ladder.** Candidates (forcing + 6 habitual quiet moves) missed
     full width by 0.026 at depth 2. Before any deeper search, make candidate selection better and
     measure it against depth 2 at full width; step 4 is decided from there.
+- **Candidate selection result (2026-12-25, design §3.10):** the opponent's replies can be
+  pruned (danger ranking + calibrated reductions, 0.004 off full width), our follow-ups cannot
+  (best pruning 0.013). Best selection `d2_rd6c_ff` at 28% of full width's time. Next step to be
+  agreed with the user.
 - **Demo:** the bot uses a WebAssembly build of `rust/ecp_core` instead of the Pyodide search,
   with a toggle between full-width and candidate search (each with its own fitted mixture).
   Estimated per move in the browser: depth 1 about 4–15 ms, depth 2 about 40 ms with

@@ -11,6 +11,11 @@ With --engine rust the search runs in the Rust port (ecp_core, docs/design.md §
 `maturin develop --release` in rust/ecp_core) and writes B_{mode}_rs.npz, so the Python output
 stays as the reference to compare against.
 
+Selection modes (docs/design.md §3.10, Rust only): d2_r<sel>_f<sel>, sel = f (full), hK (habit),
+pK (policy), vK (static value), dK (danger: lowest depth-1 value, replies), with a trailing r on
+replies for reductions or c for calibrated reductions, e.g. d2_rd6c_fv6. With --parity N, N
+random positions per mode are rerun in the Python reference and compared.
+
 Usage: python scripts/b_search.py --modes d1cand d1full d2cand [--workers 7] [--engine python|rust]
 """
 
@@ -27,7 +32,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from ecp.search_b import Evaluator, b_values  # noqa: E402
+from ecp.search_b import Evaluator, Sel, b_values, b_values_sel  # noqa: E402
 from ecp.v3data import add_descriptors, phase_index  # noqa: E402
 
 FIT = Path("data/v3/fits/r2f_v3f_six.npz")
@@ -66,17 +71,50 @@ def rust_evaluators(feats, W, mean, std):
     return evs
 
 
-def run_rust(mode: str, pos: pd.DataFrame, cell: np.ndarray, threads: int) -> None:
+def parse_sel_mode(mode: str) -> tuple[int, Sel, Sel] | None:
+    """'d2_rh6r_fp6' -> (2, Sel reply, Sel follow); None for the fixed MODES."""
+    if mode in MODES:
+        return None
+    d, r, f = mode.split("_")
+    assert d[0] == "d" and r[0] == "r" and f[0] == "f", mode
+    return int(d[1:]), Sel.parse(r[1:]), Sel.parse(f[1:])
+
+
+def _rs(s: Sel) -> tuple:
+    return (s.k, s.rank, s.reduce, s.calibrate)
+
+
+def run_rust(mode: str, pos: pd.DataFrame, cell: np.ndarray, threads: int, parity: int = 0) -> None:
     import ecp_core
     z = np.load(FIT)
     feats, W, mean, std = list(z["features"]), z["W_draws"].mean(axis=0), z["mean"], z["std"]
     evs = rust_evaluators(feats, W, mean, std)
     idx = (pos.band.astype(int).to_numpy() * W.shape[1] + cell.astype(int)).tolist()
-    depth, k = MODES[mode]
+    sm = parse_sel_mode(mode)
+    if sm is None:
+        depth, k = MODES[mode]
+        call = lambda f, i: ecp_core.b_values_batch(f, i, evs, depth, k, threads)  # noqa: E731
+    else:
+        depth, reply, follow = sm
+        call = lambda f, i: ecp_core.b_values_sel_batch(f, i, evs, depth, _rs(reply), _rs(follow), threads)  # noqa: E731
+    if parity and sm is not None:
+        rng = np.random.default_rng(0)
+        bad, worst = 0, 0.0
+        for j in rng.choice(len(pos), parity, replace=False):
+            ev = Evaluator.from_fit(feats, W[pos.band.iloc[j], cell[j]], mean, std)
+            ms, v0, lv = b_values_sel(chess.Board(pos.fen.iloc[j]), ev, depth, reply, follow)
+            r = call([pos.fen.iloc[j]], [idx[j]])
+            vr = np.frombuffer(r[4], np.float32)
+            vp = np.array([x for l in lv for x in l], np.float32)
+            nr = np.frombuffer(r[3], np.uint32)
+            ok = r[1] == [m.uci() for m in ms] and list(nr) == [len(l) for l in lv] and len(vr) == len(vp)
+            worst = max(worst, float(np.abs(vr - vp).max())) if ok and len(vp) else worst
+            bad += not ok or (len(vp) and np.abs(vr - vp).max() > 1e-4)
+        print(f"  {mode} parity: {parity - bad}/{parity} match, max diff {worst:.1e}", flush=True)
     t0 = time.time()
     fens, parts = pos.fen.tolist(), []
     for lo in range(0, len(fens), CHUNK):  # chunks: progress lines, and a crash names its chunk
-        parts.append(ecp_core.b_values_batch(fens[lo:lo + CHUNK], idx[lo:lo + CHUNK], evs, depth, k, threads))
+        parts.append(call(fens[lo:lo + CHUNK], idx[lo:lo + CHUNK]))
         print(f"  {mode}: {min(lo + CHUNK, len(fens)):,}/{len(fens):,} ({time.time() - t0:.0f}s)", flush=True)
     n_moves = np.concatenate([np.asarray(p[0], np.int64) for p in parts])
     moves = [m for p in parts for m in p[1]]
@@ -93,6 +131,7 @@ def main() -> None:
     ap.add_argument("--modes", nargs="+", default=["d1cand", "d1full", "d2cand"])
     ap.add_argument("--workers", type=int, default=7)
     ap.add_argument("--engine", choices=["python", "rust"], default="python")
+    ap.add_argument("--parity", type=int, default=0, help="selection modes: check N positions against Python")
     a = ap.parse_args()
     ids = set(pd.read_parquet("data/processed/engine/evals.parquet", columns=["pos_id"]).pos_id)
     pos = pd.read_parquet("data/v3/old/processed/positions")
@@ -103,7 +142,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     if a.engine == "rust":
         for mode in a.modes:
-            run_rust(mode, pos, cell, a.workers)
+            run_rust(mode, pos, cell, a.workers, a.parity)
         print("BSEARCH EXIT 0", flush=True)
         return
     for mode in a.modes:

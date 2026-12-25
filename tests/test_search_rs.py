@@ -101,3 +101,29 @@ def test_leaf_phi(fen):
             y = np.array(y).reshape(-1, 20)[:, order]
             assert x.shape == y.shape and np.allclose(x, y, atol=1e-12)
             assert np.allclose([ev.value(f) for f in x], vals, atol=1e-12)
+
+
+SELS = ["f", "h6", "p6", "v6", "d6", "h6r", "d3c", "h12"]
+
+
+@pytest.mark.parametrize("fen", FENS)
+def test_select_and_b_values_sel(fen):
+    """Candidate selection (design §3.10): Rust == Python, and h6/h6 == b_values with k = 6."""
+    from ecp.search_b import Sel, b_values_sel, select_moves
+    b = chess.Board(fen)
+    ev, evr = _evaluator(3)
+    t = lambda s: (s.k, s.rank, s.reduce, s.calibrate)  # noqa: E731
+    root = (not b.turn, 0.2)
+    for name in SELS:
+        s = Sel.parse(name)
+        py = select_moves(b, ev, s, None, root)
+        rs = ecp_core.select_moves(fen, evr, t(s), None, root)
+        assert rs == ([m.uci() for m in py[0]], [m.uci() for m in py[1]])
+    assert b_values_sel(b, ev, 2, Sel(6), Sel(6)) == b_values(b, ev, 2, 6)
+    for r, f in [("f", "h6"), ("h6", "f"), ("p6", "p6"), ("h6r", "h6"), ("p3r", "p6"), ("d6", "v6"),
+                 ("d3c", "v3"), ("d6c", "f")]:
+        ms, v0, lv = b_values_sel(b, ev, 2, Sel.parse(r), Sel.parse(f))
+        msr, v0r, lvr = ecp_core.b_values_sel(fen, evr, 2, t(Sel.parse(r)), t(Sel.parse(f)))
+        assert [m.uci() for m in ms] == msr
+        assert np.allclose(v0, v0r, atol=1e-12)
+        assert all(len(x) == len(y) and np.allclose(x, y, atol=1e-12) for x, y in zip(lv, lvr))

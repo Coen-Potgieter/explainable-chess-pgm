@@ -180,5 +180,110 @@ def b_leaf_phi(board: chess.Board, ev: Evaluator, depth: int, k: int | None = 6
     return roots, leaves
 
 
+@dataclass(frozen=True)
+class Sel:
+    """Move selection at a node (docs/design.md §3.10): k None = full width; rank "habit",
+    "policy" (habit + V after the move), "value" (V after the move) or "danger" (replies: lowest
+    depth-1 value from the root mover's side); reduce (replies only): unselected replies keep their
+    depth-1 value, plus the searched replies' mean (depth 2 − depth 1) if calibrate."""
+
+    k: int | None = 6
+    rank: str = "habit"
+    reduce: bool = False
+    calibrate: bool = False
+
+    @classmethod
+    def parse(cls, s: str) -> "Sel":
+        """'f' = full; 'h6' / 'p6' / 'v6' / 'd6' = habit / policy / value / danger with k = 6;
+        trailing 'r' = reduce, 'c' = calibrated reduce."""
+        if s == "f":
+            return cls(None)
+        red, cal = s[-1] in "rc", s[-1] == "c"
+        body = s[:-1] if red else s
+        ranks = {"h": "habit", "p": "policy", "v": "value", "d": "danger"}
+        return cls(int(body[1:]), ranks[body[0]], red, cal)
+
+
+def select_moves(board: chess.Board, ev: Evaluator, sel: Sel, last_capture_sq: int | None,
+                 root: tuple[chess.Color, float] | None = None
+                 ) -> tuple[list[chess.Move], list[chess.Move]]:
+    """(searched, rest): forcing + the top-k quiet moves by the chosen utility; rest are the other
+    quiet moves in legal order. Policy/value use V of the position after the move from the
+    mover's side (root balance of this node); danger = −V(resolve(after the move)) from the root
+    mover's side, `root` = (root mover, root balance)."""
+    moves = list(board.legal_moves)
+    if sel.k is None:
+        return moves, []
+    forcing, quiet = [], []
+    for m in moves:
+        (forcing if board.is_capture(m) or m.promotion or board.gives_check(m) else quiet).append(m)
+    if len(quiet) <= sel.k:
+        return forcing + quiet, []
+    if sel.rank in ("habit", "policy"):
+        util = [ev.habit(np.asarray(move_features(board, m, last_capture_sq))) for m in quiet]
+    else:
+        util = [0.0] * len(quiet)
+    if sel.rank in ("policy", "value"):
+        me, rb = board.turn, root_balance(board)
+        for i, m in enumerate(quiet):
+            board.push(m)
+            util[i] = util[i] + ev.value(phi_tilde(board, me, rb, ev.phi_names))
+            board.pop()
+    elif sel.rank == "danger":
+        us, rb = root
+        for i, m in enumerate(quiet):
+            board.push(m)
+            util[i] = -leaf_value(board, ev, us, rb)
+            board.pop()
+    top = np.argsort(util)[::-1][:sel.k]
+    picked = set(int(i) for i in top)
+    return forcing + [quiet[i] for i in top], [m for i, m in enumerate(quiet) if i not in picked]
+
+
+def b_values_sel(board: chess.Board, ev: Evaluator, depth: int, reply: Sel, follow: Sel
+                 ) -> tuple[list[chess.Move], list[float], list[list[float]]]:
+    """b_values with separate selections for the opponent's replies and our follow-ups (§3.10).
+    With reply.reduce, unselected replies add V(resolve(position after the reply)) to the leaves,
+    after the searched ones (calibrated: plus the mean of depth-2 − depth-1 over the searched
+    replies, summed in order). Sel(6) / Sel(6) gives b_values(..., k=6)."""
+    us = board.turn
+    rb = root_balance(board)
+    roots = list(board.legal_moves)
+    v0s, leaves = [], []
+    for a in roots:
+        ca = _cap(board, a)
+        board.push(a)
+        v0s.append(ev.value(phi_tilde(board, us, rb, ev.phi_names)))
+        vals = []
+        if not board.is_game_over():
+            searched, rest = select_moves(board, ev, reply, ca, (us, rb))
+            diff = 0.0
+            for r in searched:
+                cr = _cap(board, r)
+                board.push(r)
+                if depth == 1:
+                    vals.append(leaf_value(board, ev, us, rb))
+                elif board.is_game_over():
+                    vals.append(ev.value(phi_tilde(board, us, rb, ev.phi_names)))
+                else:
+                    best = -np.inf
+                    for f in select_moves(board, ev, follow, cr, (us, rb))[0]:
+                        board.push(f)
+                        best = max(best, leaf_value(board, ev, us, rb))
+                        board.pop()
+                    vals.append(best)
+                if reply.calibrate and rest:
+                    diff += vals[-1] - leaf_value(board, ev, us, rb)
+                board.pop()
+            if reply.reduce:
+                shift = diff / len(searched) if reply.calibrate and rest else 0.0
+                for r in rest:
+                    board.push(r)
+                    vals.append(leaf_value(board, ev, us, rb) + shift)
+                    board.pop()
+        board.pop()
+        leaves.append(vals)
+    return roots, v0s, leaves
+
 __all__ = ["Evaluator", "phi_tilde", "leaf_value", "leaf_phi", "searched_moves", "b_values", "b_leaf_phi",
-           "PROXIES"]
+           "Sel", "select_moves", "b_values_sel", "PROXIES"]
