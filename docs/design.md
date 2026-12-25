@@ -446,6 +446,9 @@ the first move generated, so the same values in a different move order evaluate 
 
 ### 3.9 Joint fit of B with tied weights (v3, specified 2026-12-25 before fitting)
 
+**Outcome (2026-12-25): dropped.** H22 failed (+0.004 and +0.009 over tied two-stage) and the joint
+fit only tied current B; B stays two-stage (research log, step 3; `docs/plan-next.md`).
+
 **Why.** B is two-stage: the leaf evaluator v is frozen from the depth-0 fit, and only the root
 weights w, τ, β and π are fitted. The root and the leaves can then disagree (w may value king
 safety more than v does), and v never learns from the lookahead. The controls (§3.7 result) show

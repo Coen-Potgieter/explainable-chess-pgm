@@ -232,6 +232,13 @@ After B at depths 1 and 2 (`results/v3/search_B.md`, research log 2026-12-25).
   evaluator would have to be rerun after the joint fit. The controls also point at the evaluator
   as the bottleneck: at equal depth and form, B beats material-only A by only 0.03, while
   Stockfish's depth-1 mixture beats B's by 0.08 (`results/v3/search_controls.md`).
+- **After steps 2 and 3 (agreed 2026-12-25):**
+  - **Joint fit dropped.** It beat the tied two-stage fit by only 0.004 (depth 1) and 0.009
+    (depths 1 + 2), under the 0.01 bar, and only tied current B. B keeps the two-stage form with
+    the frozen full-data evaluator, which is simpler and as good (research log, step 3).
+  - **Candidates first, then the ladder.** Candidates (forcing + 6 habitual quiet moves) missed
+    full width by 0.026 at depth 2. Before any deeper search, make candidate selection better and
+    measure it against depth 2 at full width; step 4 is decided from there.
 - **Demo:** the bot uses a WebAssembly build of `rust/ecp_core` instead of the Pyodide search,
   with a toggle between full-width and candidate search (each with its own fitted mixture).
   Estimated per move in the browser: depth 1 about 4–15 ms, depth 2 about 40 ms with
