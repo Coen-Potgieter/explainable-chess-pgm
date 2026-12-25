@@ -352,6 +352,12 @@ pub struct Sel {
 /// `root` = (root mover, root balance), used by Danger.
 pub fn select_moves(b: &Board, legal: &[Move], ev: &Evaluator, sel: &Sel, last_cap: Option<u8>,
                     root: (usize, f64)) -> (Vec<Move>, Vec<Move>) {
+    select_moves_cached(b, legal, ev, sel, last_cap, root, None)
+}
+
+/// select_moves, recording the depth-1 values computed for the danger ranking in `cache`.
+fn select_moves_cached(b: &Board, legal: &[Move], ev: &Evaluator, sel: &Sel, last_cap: Option<u8>,
+                       root: (usize, f64), mut cache: Option<&mut Vec<(Move, f64)>>) -> (Vec<Move>, Vec<Move>) {
     let k = match sel.k {
         None => return (legal.to_vec(), Vec::new()),
         Some(k) => k,
@@ -383,7 +389,11 @@ pub fn select_moves(b: &Board, legal: &[Move], ev: &Evaluator, sel: &Sel, last_c
         }
         Rank::Danger => {
             for (i, &m) in quiet.iter().enumerate() {
-                util[i] = -leaf_value(&b.push(Some(m)), ev, root.0, root.1);
+                let v = leaf_value(&b.push(Some(m)), ev, root.0, root.1);
+                util[i] = -v;
+                if let Some(c) = cache.as_deref_mut() {
+                    c.push((m, v));
+                }
             }
         }
         Rank::Habit => {}
@@ -398,7 +408,66 @@ pub fn select_moves(b: &Board, legal: &[Move], ev: &Evaluator, sel: &Sel, last_c
     (forcing, rest)
 }
 
-/// search_b.b_values_sel: b_values with separate selections for replies and follow-ups.
+fn q_us(b: &Board, ev: &Evaluator, d: u32, us: usize, rb: f64, reply: &Sel, follow: &Sel, last_cap: Option<u8>) -> f64 {
+    if d == 0 {
+        return leaf_value(b, ev, us, rb);
+    }
+    let legal = b.legal_moves();
+    if b.is_game_over_with(legal.len()) {
+        return ev.value(&phi_tilde(b, us, rb));
+    }
+    let mut best = f64::NEG_INFINITY;
+    for f in select_moves(b, &legal, ev, follow, last_cap, (us, rb)).0 {
+        let cf = cap_sq(b, f);
+        best = best.max(q_opp(&b.push(Some(f)), ev, d - 1, us, rb, reply, follow, cf));
+    }
+    best
+}
+
+fn q_opp(b: &Board, ev: &Evaluator, d: u32, us: usize, rb: f64, reply: &Sel, follow: &Sel, last_cap: Option<u8>) -> f64 {
+    if d == 0 {
+        return leaf_value(b, ev, us, rb);
+    }
+    let legal = b.legal_moves();
+    if b.is_game_over_with(legal.len()) {
+        return ev.value(&phi_tilde(b, us, rb));
+    }
+    reply_values(b, &legal, ev, d, us, rb, reply, follow, last_cap).into_iter().fold(f64::INFINITY, f64::min)
+}
+
+/// search_b._reply_values: the opponent's replies at `b`, searched then reduced (design §3.11).
+fn reply_values(b: &Board, legal: &[Move], ev: &Evaluator, d: u32, us: usize, rb: f64, reply: &Sel, follow: &Sel,
+                last_cap: Option<u8>) -> Vec<f64> {
+    let mut cache: Vec<(Move, f64)> = Vec::new();
+    let (searched, rest) = select_moves_cached(b, legal, ev, reply, last_cap, (us, rb), Some(&mut cache));
+    let d1 = |nb: &Board, m: Move| -> f64 {
+        match cache.iter().find(|(c, _)| *c == m) {
+            Some(&(_, v)) => v,
+            None => leaf_value(nb, ev, us, rb),
+        }
+    };
+    let mut vals: Vec<f64> = Vec::with_capacity(searched.len() + rest.len());
+    let mut diff = 0.0;
+    let calib = reply.calibrate && !rest.is_empty();
+    for &r in &searched {
+        let cr = cap_sq(b, r);
+        let br = b.push(Some(r));
+        let v = q_us(&br, ev, d - 1, us, rb, reply, follow, cr);
+        vals.push(v);
+        if calib {
+            diff += v - d1(&br, r);
+        }
+    }
+    if reply.reduce {
+        let shift = if calib { diff / searched.len() as f64 } else { 0.0 };
+        for r in rest {
+            vals.push(d1(&b.push(Some(r)), r) + shift);
+        }
+    }
+    vals
+}
+
+/// search_b.b_values_sel: separate selections for replies and follow-ups, any depth (§3.10, §3.11).
 pub fn b_values_sel(b: &Board, ev: &Evaluator, depth: u32, reply: &Sel, follow: &Sel) -> (Vec<Move>, Vec<f64>, Vec<Vec<f64>>) {
     let us = b.turn;
     let rb = root_balance(b);
@@ -409,38 +478,12 @@ pub fn b_values_sel(b: &Board, ev: &Evaluator, depth: u32, reply: &Sel, follow: 
         let ca = cap_sq(b, a);
         let ba = b.push(Some(a));
         v0s.push(ev.value(&phi_tilde(&ba, us, rb)));
-        let mut vals: Vec<f64> = Vec::new();
         let la = ba.legal_moves();
-        if !ba.is_game_over_with(la.len()) {
-            let (searched, rest) = select_moves(&ba, &la, ev, reply, ca, (us, rb));
-            let mut diff = 0.0;
-            for &r in &searched {
-                let cr = cap_sq(&ba, r);
-                let br = ba.push(Some(r));
-                let lr = br.legal_moves();
-                if depth == 1 {
-                    vals.push(leaf_value(&br, ev, us, rb));
-                } else if br.is_game_over_with(lr.len()) {
-                    vals.push(ev.value(&phi_tilde(&br, us, rb)));
-                } else {
-                    let mut best = f64::NEG_INFINITY;
-                    for f in select_moves(&br, &lr, ev, follow, cr, (us, rb)).0 {
-                        best = best.max(leaf_value(&br.push(Some(f)), ev, us, rb));
-                    }
-                    vals.push(best);
-                }
-                if reply.calibrate && !rest.is_empty() {
-                    diff += vals[vals.len() - 1] - leaf_value(&br, ev, us, rb);
-                }
-            }
-            if reply.reduce {
-                let shift = if reply.calibrate && !rest.is_empty() { diff / searched.len() as f64 } else { 0.0 };
-                for r in rest {
-                    vals.push(leaf_value(&ba.push(Some(r)), ev, us, rb) + shift);
-                }
-            }
+        if ba.is_game_over_with(la.len()) {
+            leaves.push(Vec::new());
+        } else {
+            leaves.push(reply_values(&ba, &la, ev, depth, us, rb, reply, follow, ca));
         }
-        leaves.push(vals);
     }
     (roots, v0s, leaves)
 }

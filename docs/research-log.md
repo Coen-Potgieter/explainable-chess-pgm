@@ -975,3 +975,63 @@ All selections keep every forcing move (captures, promotions, checks).
   seem to need full width (or a much wider net) at depth 2.
 - **Best selection: F3, d2_rd6c_ff**, 0.004 off full width at 28% of its time (181 s vs 651 s on
   17.5k positions, 8 threads). The saving is on the opponent's plies only; our plies stay full.
+
+## 2026-12-25: round 3 of candidate selection, and the rule for the depth ladder
+
+`results/v3/search_sel.md` (all rounds). Our follow-ups by static value with K = 12:
+
+| Mode | Replies | Follow-ups | Gap [90%] | Rust s |
+|:--|:--|:--|--:|--:|
+| F6 d2_rf_fv12 | all | value 12 | 0.005 [0.001, 0.010] | 357 |
+| **F7 d2_rd6c_fv12** | danger 6, calibrated | value 12 | **0.009** [0.005, 0.014] | 133 |
+| F4 d2_rd6c_fv6 (round 2) | danger 6, calibrated | value 6 | 0.018 | 92 |
+
+- **H31 holds, narrowly:** F7 passes the bar (0.009 < 0.01), with value-ranked follow-ups finding
+  the full max for 95% of replies (F6). Our side needs about 12 quiet follow-ups, not 6.
+- **Rule for the ladder: F7** (`rd6c_fv12`), the best fully pruned selection, chosen as agreed
+  (the user delegated the choice). Fully pruned so that depth 4 stays feasible.
+- The user's framing for the ladder (agreed): candidates probe the depth trend; the 0.01 bar was
+  stricter than that question needs. Gains with candidates are a lower bound on full width's;
+  a flat curve would be checked with full width on a slice (design §3.11).
+
+**Ladder setup.** `b_values_sel` is now one recursion for any depth (design §3.11), in Python and
+Rust. Checks: depths 1 and 2 reproduce the earlier outputs bit for bit (90 cases); Rust equals
+Python at depths 3 and 4 on the test positions (small selections) and at depth 3 on 5 real
+positions with F7; with F7, depth 1 equals d1full exactly (every reply gets its exact depth-1
+value). Timing on random slices (8 threads): depth 3 about 67 min, depth 4 about 7 h for the
+17.5k positions.
+
+**A stuck run.** The first depth-3 run finished its first chunk of 1,000 positions in 210 s and
+then spent over 2 hours on the second, still busy in search code (stack samples: move generation,
+quiescence). The same 1,000 positions took 247 s as one batch in a fresh process, and 1,780 s
+one at a time on one thread. With the earlier heap-corruption abort (step 2), this points to a
+rare nondeterministic fault in long batch runs, cause unknown (the crate has no `unsafe` code).
+Mitigation, not a fix: `b_search.py --isolate` runs every chunk in a fresh process with a
+watchdog and retries, and `--verify N` recomputes N random positions alone and requires exact
+equality. The isolated path reproduces the depth-2 F7 file bit for bit.
+
+## 2026-12-25: depth ladder with candidates, depths 1–3 (design §3.11)
+
+`b_search.py --isolate --verify 30 --modes d3_rd6c_fv12` (4,275 s, 8 threads; 30 random positions
+identical when rerun alone), `fit_b.py --out _ladder3 ... --combine ...`, `report_ladder.py`;
+`results/v3/search_ladder3.md`. Selection F7 (`rd6c_fv12`) at every depth; mixtures with depth 0.
+
+| Model | NLL | Gain over v3f | Gain over previous depth |
+|:--|--:|--:|--:|
+| Depth 1 (= full width) | 2.0499 | +0.097 | |
+| Depth 2 | 2.0217 | +0.125 | +0.028 [0.020, 0.036] |
+| Depth 3 | 2.0126 | +0.134 | +0.009 [0.004, 0.015] |
+| Depths 1 + 2 + 3 in one mixture | **2.0007** | **+0.146** [0.133, 0.158] | +0.012 over depth 3 |
+| Full width, depth 2 (reference) | 2.0124 | +0.134 | |
+
+- **H32 fails narrowly:** depth 3 beats depth 2 by 0.009 (bar 0.01), but the gain is clearly above
+  zero. Depth still pays, with diminishing returns (0.028, then 0.009). Read as a lower bound
+  for full width (§3.11).
+- Depth 3 with candidates matches depth 2 at full width (2.0126 vs 2.0124) at about 6.5× its
+  time (4,275 s vs 651 s).
+- **Mixing depths helps:** the mixture over depths 0–3 beats depth 3 alone by 0.012 [0.008, 0.016],
+  the best model so far (+0.146 over v3f; Stockfish's depth-10 mixture: +0.218).
+- **H34 (descriptive) supported:** the weight on no lookahead falls with rating (π_0 0.51 at 1000,
+  0.12 at 2200), and the depth-3 weight rises (0.16 at 1000, 0.54 at 2200; 1600 is an outlier at
+  0.56). Stronger players look like they calculate deeper.
+- Depth 4 is running (estimated 7–8 h, chunks of 100 in fresh processes).

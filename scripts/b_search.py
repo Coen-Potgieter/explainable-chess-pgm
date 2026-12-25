@@ -16,6 +16,12 @@ pK (policy), vK (static value), dK (danger: lowest depth-1 value, replies), with
 replies for reductions or c for calibrated reductions, e.g. d2_rd6c_fv6. With --parity N, N
 random positions per mode are rerun in the Python reference and compared.
 
+Robust runs (--isolate): each chunk runs in a fresh child process with a watchdog (killed and
+retried if it takes over 6× the median chunk so far, at least 5 min), because two long batch runs
+went wrong nondeterministically (a heap-corruption abort, research log 2026-12-25, and a chunk
+that never finished; the same chunks rerun fine). --verify N then recomputes N random positions
+one at a time in a fresh process and requires exact equality.
+
 Usage: python scripts/b_search.py --modes d1cand d1full d2cand [--workers 7] [--engine python|rust]
 """
 
@@ -84,7 +90,38 @@ def _rs(s: Sel) -> tuple:
     return (s.k, s.rank, s.reduce, s.calibrate)
 
 
-def run_rust(mode: str, pos: pd.DataFrame, cell: np.ndarray, threads: int, parity: int = 0) -> None:
+def _rust_call(mode, fens, idx, evs, threads):
+    import ecp_core
+    sm = parse_sel_mode(mode)
+    if sm is None:
+        depth, k = MODES[mode]
+        return ecp_core.b_values_batch(fens, idx, evs, depth, k, threads)
+    depth, reply, follow = sm
+    return ecp_core.b_values_sel_batch(fens, idx, evs, depth, _rs(reply), _rs(follow), threads)
+
+
+def _child(conn, mode, fens, idx, evs, threads):
+    conn.send(_rust_call(mode, fens, idx, evs, threads))
+    conn.close()
+
+
+def isolated_call(mode, fens, idx, evs, threads, timeout):
+    """One chunk in a fresh process; None if it timed out or died."""
+    import multiprocessing as mp
+    ctx = mp.get_context("spawn")
+    recv, send = ctx.Pipe(duplex=False)
+    p = ctx.Process(target=_child, args=(send, mode, fens, idx, evs, threads))
+    p.start()
+    send.close()
+    out = recv.recv() if recv.poll(timeout) else None
+    if out is None:
+        p.terminate()
+    p.join()
+    return out
+
+
+def run_rust(mode: str, pos: pd.DataFrame, cell: np.ndarray, threads: int, parity: int = 0,
+             isolate: bool = False, chunk: int = CHUNK, verify: int = 0) -> None:
     import ecp_core
     z = np.load(FIT)
     feats, W, mean, std = list(z["features"]), z["W_draws"].mean(axis=0), z["mean"], z["std"]
@@ -112,16 +149,44 @@ def run_rust(mode: str, pos: pd.DataFrame, cell: np.ndarray, threads: int, parit
             bad += not ok or (len(vp) and np.abs(vr - vp).max() > 1e-4)
         print(f"  {mode} parity: {parity - bad}/{parity} match, max diff {worst:.1e}", flush=True)
     t0 = time.time()
-    fens, parts = pos.fen.tolist(), []
-    for lo in range(0, len(fens), CHUNK):  # chunks: progress lines, and a crash names its chunk
-        parts.append(call(fens[lo:lo + CHUNK], idx[lo:lo + CHUNK]))
-        print(f"  {mode}: {min(lo + CHUNK, len(fens)):,}/{len(fens):,} ({time.time() - t0:.0f}s)", flush=True)
+    fens, parts, took = pos.fen.tolist(), [], []
+    for lo in range(0, len(fens), chunk):  # chunks: progress lines, and a crash names its chunk
+        if not isolate:
+            parts.append(call(fens[lo:lo + chunk], idx[lo:lo + chunk]))
+        else:
+            for attempt in range(4):
+                tc = time.time()
+                limit = max(300.0, 6 * float(np.median(took))) if took else 3600.0
+                out = isolated_call(mode, fens[lo:lo + chunk], idx[lo:lo + chunk], evs, threads, limit)
+                if out is not None:
+                    took.append(time.time() - tc)
+                    parts.append(out)
+                    break
+                print(f"  {mode}: chunk at {lo:,} failed or exceeded {limit:.0f}s (attempt {attempt + 1}), retrying",
+                      flush=True)
+            else:
+                raise RuntimeError(f"{mode}: chunk at {lo} failed 4 times")
+        print(f"  {mode}: {min(lo + chunk, len(fens)):,}/{len(fens):,} ({time.time() - t0:.0f}s)", flush=True)
     n_moves = np.concatenate([np.asarray(p[0], np.int64) for p in parts])
     moves = [m for p in parts for m in p[1]]
     v0 = np.concatenate([np.frombuffer(p[2], np.float32) for p in parts])
     n = np.concatenate([np.frombuffer(p[3], np.uint32) for p in parts]).astype(np.int32)
     vals = np.concatenate([np.frombuffer(p[4], np.float32) for p in parts])
     pids = np.repeat(pos.pos_id.to_numpy().astype(str), n_moves)
+    if verify:  # recompute positions one at a time in a fresh process; must be identical
+        start = np.r_[0, np.cumsum(n_moves)]
+        lstart = np.r_[0, np.cumsum(n)]
+        bad = 0
+        for j in np.random.default_rng(1).choice(len(fens), verify, replace=False):
+            r = isolated_call(mode, [fens[j]], [idx[j]], evs, 1, 3600.0)
+            a, b = start[j], start[j + 1]
+            same = (r is not None and r[1] == moves[a:b]
+                    and np.array_equal(np.frombuffer(r[2], np.float32), v0[a:b])
+                    and np.array_equal(np.frombuffer(r[4], np.float32), vals[lstart[a]:lstart[b]]))
+            bad += not same
+        print(f"  {mode} verify: {verify - bad}/{verify} positions identical when rerun alone", flush=True)
+        if bad:
+            raise RuntimeError(f"{mode}: verification failed for {bad} positions")
     np.savez(OUT / f"B_{mode}_rs.npz", pos_id=pids, move=np.array(moves), v0=v0, n=n, vals=vals)
     print(f"{mode} (rust): {len(pos):,} positions, {len(vals):,} leaves, {time.time() - t0:.0f}s", flush=True)
 
@@ -132,6 +197,9 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=7)
     ap.add_argument("--engine", choices=["python", "rust"], default="python")
     ap.add_argument("--parity", type=int, default=0, help="selection modes: check N positions against Python")
+    ap.add_argument("--isolate", action="store_true", help="each chunk in a fresh process with a watchdog")
+    ap.add_argument("--chunk", type=int, default=CHUNK)
+    ap.add_argument("--verify", type=int, default=0, help="rerun N positions alone and require equality")
     a = ap.parse_args()
     ids = set(pd.read_parquet("data/processed/engine/evals.parquet", columns=["pos_id"]).pos_id)
     pos = pd.read_parquet("data/v3/old/processed/positions")
@@ -142,7 +210,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     if a.engine == "rust":
         for mode in a.modes:
-            run_rust(mode, pos, cell, a.workers, a.parity)
+            run_rust(mode, pos, cell, a.workers, a.parity, a.isolate, a.chunk, a.verify)
         print("BSEARCH EXIT 0", flush=True)
         return
     for mode in a.modes:

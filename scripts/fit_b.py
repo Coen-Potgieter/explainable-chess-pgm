@@ -11,7 +11,7 @@ depth-0 evaluator (scripts/b_search.py). Models, per band b:
 w_b starts from the v3f per-band fit; τ_b, β_b and π_b are fitted with it (L-BFGS, jax).
 Also: the additive check on A (v3f + A's loss features at depths 1, 2 and 3 together).
 
-Usage: python scripts/fit_b.py --modes d1full d1cand d2cand
+Usage: python scripts/fit_b.py --modes d1full d1cand d2cand [--combine d1full d2cand ...]
 Writes results/v3/search_B.md/.csv/.json, and validation NLL per position to data/v3/search/nll{tag}.npz.
 """
 
@@ -131,6 +131,8 @@ def main() -> None:
     ap.add_argument("--suffix", default="")
     ap.add_argument("--mixture-only", action="store_true", help="skip the additive fits (dropped 2026-12-25)")
     ap.add_argument("--out", default="", help="name tag for the output files (default: the suffix)")
+    ap.add_argument("--combine", nargs="+", action="append", default=[],
+                    help="also fit one mixture over these modes (repeatable), e.g. the depth ladder")
     a = ap.parse_args()
     global SUFFIX
     SUFFIX = a.suffix
@@ -166,6 +168,8 @@ def main() -> None:
         if f"d1{w}" in a.modes and f"d2{w}" in a.modes:
             specs += [(f"B_d1+d2 {w} additive", [f"d1{w}", f"d2{w}"], "additive"),
                       (f"B_d1+d2 {w} mixture", [f"d1{w}", f"d2{w}"], "mixture")]
+    for modes in a.combine:
+        specs.append((f"B_{'+'.join(modes)} mixture", modes, "mixture"))
     if a.mixture_only:
         specs = [s for s in specs if s[2] == "mixture"]
     params = []

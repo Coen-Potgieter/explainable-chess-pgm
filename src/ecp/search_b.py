@@ -240,12 +240,63 @@ def select_moves(board: chess.Board, ev: Evaluator, sel: Sel, last_capture_sq: i
     return forcing + [quiet[i] for i in top], [m for i, m in enumerate(quiet) if i not in picked]
 
 
+def _q_us(board: chess.Board, ev: Evaluator, d: int, us: chess.Color, rb: float, reply: Sel, follow: Sel,
+          last_cap: int | None) -> float:
+    """Q_us (design §3.11): our move at `board`, d plies left."""
+    if d == 0:
+        return leaf_value(board, ev, us, rb)
+    if board.is_game_over():
+        return ev.value(phi_tilde(board, us, rb, ev.phi_names))
+    best = -np.inf
+    for f in select_moves(board, ev, follow, last_cap, (us, rb))[0]:
+        cf = _cap(board, f)
+        board.push(f)
+        best = max(best, _q_opp(board, ev, d - 1, us, rb, reply, follow, cf))
+        board.pop()
+    return best
+
+
+def _q_opp(board: chess.Board, ev: Evaluator, d: int, us: chess.Color, rb: float, reply: Sel, follow: Sel,
+           last_cap: int | None) -> float:
+    """Q_opp (design §3.11): a later opponent node, hard min, d plies left."""
+    if d == 0:
+        return leaf_value(board, ev, us, rb)
+    if board.is_game_over():
+        return ev.value(phi_tilde(board, us, rb, ev.phi_names))
+    return min(_reply_values(board, ev, d, us, rb, reply, follow, last_cap))
+
+
+def _reply_values(board: chess.Board, ev: Evaluator, d: int, us: chess.Color, rb: float, reply: Sel,
+                  follow: Sel, last_cap: int | None) -> list[float]:
+    """Values of the opponent's replies at `board` (d plies left including the reply): the searched
+    ones, then (reply.reduce) the unselected ones at depth 1, calibrated by the searched replies'
+    mean (deep − depth 1), summed in order."""
+    searched, rest = select_moves(board, ev, reply, last_cap, (us, rb))
+    vals, diff = [], 0.0
+    for r in searched:
+        cr = _cap(board, r)
+        board.push(r)
+        vals.append(_q_us(board, ev, d - 1, us, rb, reply, follow, cr))
+        if reply.calibrate and rest:
+            diff += vals[-1] - leaf_value(board, ev, us, rb)
+        board.pop()
+    if reply.reduce:
+        shift = diff / len(searched) if reply.calibrate and rest else 0.0
+        for r in rest:
+            board.push(r)
+            vals.append(leaf_value(board, ev, us, rb) + shift)
+            board.pop()
+    return vals
+
+
 def b_values_sel(board: chess.Board, ev: Evaluator, depth: int, reply: Sel, follow: Sel
                  ) -> tuple[list[chess.Move], list[float], list[list[float]]]:
-    """b_values with separate selections for the opponent's replies and our follow-ups (§3.10).
-    With reply.reduce, unselected replies add V(resolve(position after the reply)) to the leaves,
-    after the searched ones (calibrated: plus the mean of depth-2 − depth-1 over the searched
-    replies, summed in order). Sel(6) / Sel(6) gives b_values(..., k=6)."""
+    """b_values with separate selections for the opponent's replies and our follow-ups (§3.10),
+    at any depth (§3.11): leaves(a) = the values of the opponent's first replies, each looked
+    ahead depth − 1 more plies (our nodes max, later opponent nodes min). With reply.reduce,
+    unselected replies get V(resolve(position after the reply)) (calibrated: plus the searched
+    replies' mean deep − depth-1 shift), after the searched ones. Sel(6) / Sel(6) at depth 1 or 2
+    gives b_values(..., k=6)."""
     us = board.turn
     rb = root_balance(board)
     roots = list(board.legal_moves)
@@ -254,35 +305,8 @@ def b_values_sel(board: chess.Board, ev: Evaluator, depth: int, reply: Sel, foll
         ca = _cap(board, a)
         board.push(a)
         v0s.append(ev.value(phi_tilde(board, us, rb, ev.phi_names)))
-        vals = []
-        if not board.is_game_over():
-            searched, rest = select_moves(board, ev, reply, ca, (us, rb))
-            diff = 0.0
-            for r in searched:
-                cr = _cap(board, r)
-                board.push(r)
-                if depth == 1:
-                    vals.append(leaf_value(board, ev, us, rb))
-                elif board.is_game_over():
-                    vals.append(ev.value(phi_tilde(board, us, rb, ev.phi_names)))
-                else:
-                    best = -np.inf
-                    for f in select_moves(board, ev, follow, cr, (us, rb))[0]:
-                        board.push(f)
-                        best = max(best, leaf_value(board, ev, us, rb))
-                        board.pop()
-                    vals.append(best)
-                if reply.calibrate and rest:
-                    diff += vals[-1] - leaf_value(board, ev, us, rb)
-                board.pop()
-            if reply.reduce:
-                shift = diff / len(searched) if reply.calibrate and rest else 0.0
-                for r in rest:
-                    board.push(r)
-                    vals.append(leaf_value(board, ev, us, rb) + shift)
-                    board.pop()
+        leaves.append([] if board.is_game_over() else _reply_values(board, ev, depth, us, rb, reply, follow, ca))
         board.pop()
-        leaves.append(vals)
     return roots, v0s, leaves
 
 __all__ = ["Evaluator", "phi_tilde", "leaf_value", "leaf_phi", "searched_moves", "b_values", "b_leaf_phi",

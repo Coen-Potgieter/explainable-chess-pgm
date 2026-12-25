@@ -576,6 +576,52 @@ Same bar and reporting as round 1.
 - **H29.** F3's gap is under F2's, and F2's under E2's (0.023).
 - **H30.** F4 passes the bar (gap < 0.01) at under half of d2full's Rust time.
 
+**Round 3 (specified 2026-12-25 after round 2, before running).** Round 2 solved the opponent's
+side (F3 `d2_rd6c_ff`, gap 0.004) but not ours (F1 `d2_rf_fv6`, 0.013). One wider check on our
+side, value ranking with K = 12: F6 `d2_rf_fv12` (our side alone) and F7 `d2_rd6c_fv12` (with the
+opponent-side fix). Same bar. **H31.** F7 passes (gap < 0.01). If it does, F7 carries into the
+depth ladder; if not, F3 (our side full width) does.
+
+### 3.11 Depth ladder with candidate search (v3, specified 2026-12-25 before running)
+
+**Question.** Does looking further ahead keep improving the fit, or does it flatten? Full width
+past depth 2 is too slow on one machine (depth 3 about 5–6 h on the subsample), so the ladder
+runs with the best fully pruned selection from §3.10 (chosen after round 3, named in the research
+log). The user's framing, agreed: candidates are a probe of the depth trend, not a stand-in for
+full-width numbers. Reading is asymmetric: a gain with candidates is a lower bound on full
+width's gain (full width searches a superset); a flat curve is inconclusive, because pruning
+errors may compound per ply (the old candidates' gap tripled from depth 1 to 2), and would be
+checked with full width on a slice before concluding.
+
+**Tree** (depth D = plies after the root move, the root move's leaves as in §3.7):
+
+    leaves(a)   = [ Q_us(s_ar, D − 1) for each selected reply r ]        (softmin_τ when fitting)
+    Q_us(s, 0)  = V(resolve(s))
+    Q_us(s, d)  = V(s) if the game is over, else max over selected moves f of Q_opp(s_f, d − 1)
+    Q_opp(s, 0) = V(resolve(s))
+    Q_opp(s, d) = V(s) if the game is over, else min over the selected replies' values
+
+- The first opponent reply is soft (fitted τ_b), later ones hard (min), as agreed for step 4.
+  (The fixed-τ variant for later replies is not run now; it needs τ inside the search.)
+- Every opponent node uses the reply selection, with its reductions: unselected quiet replies
+  enter with Q_us(s_r, 0) plus the mean of (Q_us(s_r, d − 1) − Q_us(s_r, 0)) over the searched
+  replies. Every node of ours uses the follow-up selection. Depths 1 and 2 reproduce
+  `b_values_sel` exactly (it becomes this recursion).
+- No alpha-beta: the calibrated reductions need exact values of the searched replies.
+- With calibrated danger replies, depth 1 equals full width exactly (every reply gets its exact
+  depth-1 value), so depth 1 is `d1full`.
+
+**Runs.** Depths 1–4 with the chosen selection on the M10 subsample (Rust, parity with Python on
+real positions at every depth; depth 4 timed on a slice first). Fitted as §3.7: each depth alone
+as a mixture with depth 0, and one mixture over depth 0 and all depths. Depth 5 only if depth 4
+still pays and the time allows.
+
+**Hypotheses, written before running:**
+- **H32.** Depth 3 beats depth 2 (same selection, mixtures) by more than 0.01.
+- **H33.** Depth 4 beats depth 3 by more than 0.005 (depth still pays).
+- **H34** (descriptive). In the mixture over all depths, higher bands put more weight on the
+  deeper components.
+
 ## 4. Features (initial set)
 
 All features are computed with python-chess, with no search beyond 1-ply checks. The

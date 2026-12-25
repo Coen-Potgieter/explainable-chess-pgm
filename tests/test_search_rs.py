@@ -127,3 +127,18 @@ def test_select_and_b_values_sel(fen):
         assert [m.uci() for m in ms] == msr
         assert np.allclose(v0, v0r, atol=1e-12)
         assert all(len(x) == len(y) and np.allclose(x, y, atol=1e-12) for x, y in zip(lv, lvr))
+
+
+@pytest.mark.parametrize("fen", FENS)
+def test_b_values_deep(fen):
+    """The depth ladder's recursion (design §3.11) at depths 3 and 4: Rust == Python."""
+    from ecp.search_b import Sel, b_values_sel
+    b = chess.Board(fen)
+    ev, evr = _evaluator(4)
+    t = lambda s: (s.k, s.rank, s.reduce, s.calibrate)  # noqa: E731
+    for depth, r, f in [(3, "d2c", "v2"), (3, "h2", "p2"), (4, "d1c", "v1")]:
+        ms, v0, lv = b_values_sel(b, ev, depth, Sel.parse(r), Sel.parse(f))
+        msr, v0r, lvr = ecp_core.b_values_sel(fen, evr, depth, t(Sel.parse(r)), t(Sel.parse(f)))
+        assert [m.uci() for m in ms] == msr
+        assert np.allclose(v0, v0r, atol=1e-12)
+        assert all(len(x) == len(y) and np.allclose(x, y, atol=1e-12) for x, y in zip(lv, lvr))
