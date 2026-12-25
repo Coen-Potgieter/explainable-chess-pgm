@@ -6,12 +6,13 @@
         ids_dry.parquet for a pipeline test that never touches the test split: 400 train, 300 check,
         and 300 *other validation* positions in the test role.
     python scripts/final_eval.py run [--dry] [--tag _final]
-        Fits v3f, v3f + B and v3f + B + careless on the train role (recipe of fit_latent.py; B search
-        files B_{mode}_rs{tag}.npz from b_search.py --ids), scores the check role, stops if the sanity
-        gate fails (B + careless must beat v3f by > 0.05 nats on the check positions, no NaNs), then
-        scores the test role once. Also B + careless on top of the official v3f weights, held fixed
-        (only B's own parameters fitted), and for context the official v3f fit (hierarchical, six cells,
-        r2f_v3f_six) and Maia-1 (data/maia/preds_v3.parquet from run_maia.py --data v3).
+        The final model: the official v3f weights (hierarchical, six cells, full training split,
+        r2f_v3f_six) held fixed, plus B + careless, with only B's own parameters fitted on the train
+        role. As a check against how B was developed, also v3f, v3f + B and v3f + B + careless with
+        weights refit on the train role (recipe of fit_latent.py), and for context the official v3f
+        alone and Maia-1. B search files: B_{mode}_rs{tag}.npz from b_search.py --ids. Scores the
+        check role, stops if the sanity gate fails (the final model must beat the official v3f by
+        > 0.05 nats on the check positions, no NaNs), then scores the test role once. Maia-1 (data/maia/preds_v3.parquet from run_maia.py --data v3).
         Writes results/v3/final_{check,test}.md/.csv and data/v3/final/metrics_{role}.parquet.
 """
 
@@ -151,14 +152,15 @@ def report(d, res: dict, role: str, params: pd.DataFrame | None) -> pd.DataFrame
                                              for b in range(N_BANDS)}} for n, m in res.items()])
     df.to_csv(OUT / f"final_{role}.csv", index=False)
     md = [f"# Final evaluation, {role} positions (docs/design.md §3.14)\n",
-          f"{d.n_pos:,} positions, new data. Models fitted on 20,000 new training positions (official v3f: full training "
-          "split; Maia: pretrained). NLL / top-k weighted by `w` (v3 protocol) unless marked; gain = NLL improvement over v3f "
-          "(same recipe), 90% intervals resampling games.\n",
+          f"{d.n_pos:,} positions, new data. FINAL = official v3f weights (full training split, hierarchical, six cells) "
+          "held fixed + B + careless, B's parameters fitted on 20,000 new training positions. Rows without 'official' refit "
+          "their weights on those 20,000 (the B development recipe). Maia: pretrained. NLL / top-k weighted by `w` (v3 "
+          "protocol) unless marked; gain = NLL improvement over v3f refit on 20k, 90% intervals resampling games.\n",
           df.round(4).to_markdown(index=False), "", "## NLL by phase (unweighted within phase) and top-1\n",
           by_phase.round(4).to_markdown(index=False), "", "## NLL by band (weighted)\n", by_band.round(4).to_markdown(index=False), "",
           "## Top-1 by band (weighted)\n", top_band.round(4).to_markdown(index=False), ""]
     if params is not None:
-        md += ["## Fitted shares by band (headline model)\n", params.round(3).to_markdown(index=False), ""]
+        md += ["## Fitted shares by band (final model)\n", params.round(3).to_markdown(index=False), ""]
     (OUT / f"final_{role}.md").write_text("\n".join(md) + "\n")
     print("\n".join(md), flush=True)
     pd.DataFrame({"pos_id": d.pos.pos_id, **{f"{n} | nll": m.nll.to_numpy() for n, m in res.items()}}).to_parquet(
@@ -178,13 +180,14 @@ def run(dry: bool, tag: str) -> None:
     official = (z["W_draws"].mean(axis=0), z["mean"], z["std"])
     assert list(z["features"]) == list(V3F_FEATURES)
     fits = {}
-    for name, kind, K, fixed in (("v3f + B", "B", 1, False), ("v3f + B + careless (headline)", "B+temp", 2, False),
-                                 ("official v3f + B + careless (weights fixed)", "B+temp", 2, True)):
+    for name, kind, K, fixed in (("v3f + B", "B", 1, False), ("v3f + B + careless (weights refit on 20k)", "B+temp", 2, False),
+                                 ("official v3f + B", "B", 1, True),
+                                 ("FINAL: official v3f + B + careless", "B+temp", 2, True)):
         spec = fl.Spec(kind, K, len(V3F_FEATURES))
         p, nit = fl.fit(bdata(tr, sc, fixed, official), spec, base.W, 0)
         fits[name] = (spec, p, fixed)
         print(f"{name}: fitted, {nit} iterations", flush=True)
-    spec, p, _ = fits["v3f + B + careless (headline)"]
+    spec, p, _ = fits["FINAL: official v3f + B + careless"]
     pi = np.asarray(jax.nn.softmax(np.c_[np.zeros(N_BANDS), np.asarray(p["logit_pi"])], axis=1))
     rho = np.asarray(jax.nn.softmax(np.c_[np.zeros(N_BANDS), np.asarray(p["logit_rho"])], axis=1))
     params = pd.DataFrame({"band": BAND_EDGES[:N_BANDS], "careless share": pi[:, 1], "no lookahead": rho[:, 0],
@@ -195,9 +198,11 @@ def run(dry: bool, tag: str) -> None:
     ck = load_role(ids, "check", dry)
     res = score_all(ck, sc, base, fits, official)
     df = report(ck, res, "check_dry" if dry else "check", params)
-    gain = float(df.loc[df.model == "v3f + B + careless (headline)", "gain vs v3f"].iloc[0])
+    off = res["official v3f (hierarchical, six cells, full train)"].nll.to_numpy()
+    gain = weighted_mean(off - res["FINAL: official v3f + B + careless"].nll.to_numpy(), ck.pos.w.to_numpy())
     nan = any(m.nll.isna().any() for m in res.values())
-    print(f"SANITY GATE: headline gain over v3f on check = {gain:.4f} (need > {GATE}), NaNs: {nan}", flush=True)
+    print(f"SANITY GATE: final model's gain over the official v3f on check = {gain:.4f} (need > {GATE}), "
+          f"NaNs: {nan}", flush=True)
     if dry:
         print("(dry run: gate not enforced)", flush=True)
     elif nan or not gain > GATE:

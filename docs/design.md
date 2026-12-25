@@ -738,8 +738,16 @@ training split) and Maia-1 (the net matched to each band, real game history, as
   positions. The headline refits its weights on 20,000 positions while the official model used
   420,000, so the headline could trail the official model for lack of data alone; this row
   separates the two.
-- Sanity gate on the check positions: the headline must beat v3f (same recipe) by more than 0.05
-  nats with no NaNs, otherwise the test split is not scored. The dry run (400 training positions,
+- **Changed before any test number, at the user's objection: the final model is that row.** The
+  official v3f weights (all 420,000 training positions, hierarchical, six cells) held fixed, plus
+  B + careless, with only B's own ~40 parameters fitted on the 20,000 positions. Refitting the
+  weights on 20,000 positions was a constraint of the B development subsample, not a modelling
+  choice, and discards most of the data. The 20,000-position refits stay as a check against the
+  development recipe; "official v3f + B" (no careless) is added to separate the two components.
+  Caveat: fixed weights cannot adjust to the lookahead (in development they were refit jointly);
+  the check positions show what that costs.
+- Sanity gate on the check positions: the final model must beat the official v3f by more than
+  0.05 nats with no NaNs, otherwise the test split is not scored. The dry run (400 training positions,
   validation positions in the test role) showed the per-band refit overfits badly at that size
   (v3f 3.03), so the gate is meaningful only at full size.
 
