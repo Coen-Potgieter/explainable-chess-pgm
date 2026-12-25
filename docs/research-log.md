@@ -1091,3 +1091,20 @@ fresh processes, saved and resumable, watchdog 20× the median chunk (at least 3
 5` per depth. The VM powers off when everything is done. Started 2026-12-25 17:01 UTC. How to
 check on it: `docs/cloud-run.md` (`bash cloud/status.sh`). The cloud's isolation fix also went into
 `b_search.py` (the crash-and-resume changes in the entry above).
+
+## 2026-12-25: top-1 accuracy of the best model
+
+`scripts/topk_b.py` refits v3f and the mixtures exactly as `fit_b.py` (NLL reproduces to four
+decimals) and scores every legal move with the full mixture probability;
+`results/v3/search_B_topk.md`. M10 subsample, validation 7,000 positions:
+
+| Model | NLL | Top-1 | Top-3 |
+|:--|--:|--:|--:|
+| v3f | 2.1467 | 37.5% | 65.2% |
+| B, depth 3 with candidates (mixture with depth 0) | 2.0126 | 40.8% | 69.2% |
+| B, depths 0–3 with candidates (best) | **2.0007** | **41.0%** | **69.2%** |
+
+Lookahead adds 3.5 points of top-1 and 4 of top-3. Most of the NLL gain (0.146) comes from better
+calibrated probabilities, not from more first-choice hits. For reference on the same positions,
+v3 + Stockfish depth-10 calculation features reached 43.0% (`results/v3/calc_m10.md`, slightly
+different recipe).
