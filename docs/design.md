@@ -340,6 +340,10 @@ each band's V is one dot product per leaf.
   - The lean version makes the whole search about 10× faster (1.5 s per position).
   - A's own runs keep the original quiescence.
 
+**Order after B at depths 1–2** (decided 2026-12-25, `docs/plan-next.md`): controls, depth 2 at
+full width, the joint fit with tied weights (one set of position weights at the root and at every
+leaf), then the depth ladder on the jointly fitted evaluator.
+
 **Checks:**
 
 1. **Two-stage vs joint, at depth 1** on M9's data (reply features already built). M9's joint
@@ -384,9 +388,11 @@ Hypotheses, written before fitting:
   only needed for depth 3+, the full data at depth 2 in hours, or a snappier bot. It is
   decided after B at depth 1 (see `docs/plan-next.md`). Decided 2026-12-24: see §3.8.
 
-Result (2026-12-25, `results/v3/search_B.md`, `m9_twostage.md`): H17 holds strongly (B depth-1
-mixture +0.097 over v3f, against A's +0.019; d1 + d2 mixture +0.113, 67% of Stockfish's best
-gain); H19 holds (π_0 falls 0.58 → 0.25, π_2 rises 0.32 → 0.54 from 1000 to 2200); H18 not
+Result (2026-12-25, `results/v3/search_B.md`, `m9_twostage.md`, `search_controls.md`): H17 holds,
+but by less than the additive A suggested. Fitted in the same mixture form, B beats A by 0.032 at
+depth 1 and 0.027 at depth 2. B's d1 + d2 mixture (+0.113 over v3f) reaches 52% of Stockfish's
+depth-10 mixture (+0.218). A shape-only mixture without lookahead gains +0.022, so B's lookahead
+is worth about 0.075–0.087; H19 holds (π_0 falls 0.58 → 0.25, π_2 rises 0.32 → 0.54 from 1000 to 2200); H18 not
 supported; H20 holds narrowly for the mixture (0.019); H21 mixed (0.009 for the mixture).
 See the research log.
 

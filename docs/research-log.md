@@ -833,3 +833,36 @@ Design: `docs/design.md` §3.7–3.8. Code: `src/ecp/search_b.py`, `scripts/b_se
 - **Next:** the joint fit is now feasible (resolved lines depend only on material, so leaf
   features can be stored once and the evaluator refitted without searching again), as are
   full-width depth 2 and the full data set.
+
+## 2026-12-25: controls for the B mixture
+
+`scripts/fit_controls.py`, `results/v3/search_controls.md`. Same subsample and recipe as
+`search_B.md`; every model is a mixture, gains over v3f, 90% intervals resampling games.
+
+| Model (mixture) | Depth 1 | Depth 2 | Depth 3 | Depth 4 | Depth 6 | Depth 10 |
+|:--|--:|--:|--:|--:|--:|--:|
+| Shape only (v3f + flattened copies) | +0.022 (2 comp.), +0.026 (3 comp.) | | | | | |
+| A, material search | +0.065 | +0.082 | +0.095 | | | |
+| B, principles (d1 full, d2 cand.) | +0.097 | +0.109 | | | | |
+| B, d1 + d2 candidates | | +0.113 | | | | |
+| Stockfish | +0.180 | +0.199 | | +0.201 | +0.206 | +0.218 |
+
+- **The shape effect is small:** a mixture with no lookahead gains +0.022–0.026. B beats it
+  by 0.075 [0.064, 0.086] at depth 1 and 0.087 at depth 2 (d1 + d2 vs the 3-component control).
+  Most of B's gain is lookahead.
+- **Correction to the entry above: most of B's lead over A was the model form.** A was only
+  fitted additively (+0.019 at depth 1). Fitted as a mixture, A gains +0.065 at depth 1 and
+  +0.095 at depth 3.
+  - At equal depth B still wins: by 0.032 [0.020, 0.043] at depth 1 and 0.027 [0.017, 0.039]
+    at depth 2. H17 holds, but the advantage of principles over material is about 0.03, not 0.08.
+  - B at depth 1 ties A at depth 3 (+0.002 [−0.010, 0.014]); B d1 + d2 beats A d3 by 0.018
+    [0.007, 0.029].
+- **The comparison with Stockfish is fairer now, and lower:** B d1 + d2 reaches 52% of
+  Stockfish's depth-10 mixture (+0.218), not "67% of Stockfish's best". As mixtures, Stockfish
+  beats B by 0.086–0.090 at depth 2.
+- **As a mixture, Stockfish keeps gaining with depth:** d2 → d10 +0.019 [0.005, 0.033]. The
+  depth-2 plateau seen additively was partly the additive form. This supports looking deeper
+  with our own search too.
+- **Reading:** the gap to Stockfish is mainly evaluation: at depth 1, Stockfish's mixture beats
+  B's by 0.083. Better leaf evaluation is the bigger lever, which is why the joint fit now comes
+  before the depth ladder (`docs/plan-next.md`).

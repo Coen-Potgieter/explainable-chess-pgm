@@ -220,12 +220,18 @@ After B at depths 1 and 2 (`results/v3/search_B.md`, research log 2026-12-25).
      representative at depth 2 (bar set before running: the candidate gap stays under 0.01).
      If they do, candidates stand in for deeper searches, and full width is reserved for
      depths that show gain.
-  3. **Depth ladder with candidates:** depths 3 and 4 in one mixture over all depths,
-     hypotheses written first. Depth 5 needs pruning of our own (hard-max) moves first.
-  4. **Joint fit, tied weights:** one set of position weights scores the position after the
+  3. **Joint fit, tied weights:** one set of position weights scores the position after the
      move and every leaf, fitted together with habits, τ, π (no two-stage freeze). Design note
-     first. Then recheck the top rung of the ladder.
+     first.
+  4. **Depth ladder with candidates,** on the jointly fitted evaluator: depths 3 and 4 in one
+     mixture over all depths, hypotheses written first. Depth 5 needs pruning of our own
+     (hard-max) moves first.
   5. **Full data set**, then the demo.
+- **Swapped 2026-12-25 (user's proposal, after the controls):** the joint fit now comes before
+  the depth ladder. The evaluator decides how much each extra ply pays, so a ladder on the frozen
+  evaluator would have to be rerun after the joint fit. The controls also point at the evaluator
+  as the bottleneck: at equal depth and form, B beats material-only A by only 0.03, while
+  Stockfish's depth-1 mixture beats B's by 0.08 (`results/v3/search_controls.md`).
 - **Demo:** the bot uses a WebAssembly build of `rust/ecp_core` instead of the Pyodide search,
   with a toggle between full-width and candidate search (each with its own fitted mixture).
   Estimated per move in the browser: depth 1 about 4–15 ms, depth 2 about 40 ms with
