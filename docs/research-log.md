@@ -1201,3 +1201,18 @@ win-% loss):
   more than three plies of calculation for this; they avoid plausible-looking bad moves that our
   principles and shallow search rate as fine.
 - Clustered errors cannot explain a per-position rate, so they are not pursued for this.
+
+**Clustered errors** (`scripts/cluster_blunders.py`, `results/v3/cluster_blunders.md`; the user's
+suggestion that weaker players' blunders may cluster). Among players with ≥ 2 sampled positions
+in one game (17,500 non-test engine positions), the blunder rate when another of their sampled
+positions in that game was a blunder vs when none was: pooled ratio 1.55 [1.2, 1.9]. By band:
+1000 2.0, 1200 0.8, 1400 1.7, 1600 1.6, 1800 1.05, 2000 0.75, 2200 0.7 (each band has 87–280
+conditioning cases, so the per-band ratios are noisy). Suggestive: clustering at 1000–1600 and
+none from 1800 up. Not temporal, and positions in a game share difficulty, so this is an upper
+bound on tilt.
+- It cannot fix the flat blunder rate. Game history is the same for every legal move in a
+  position, so in the softmax it can only change how careless a decision is (the careless share,
+  6% at 2200), not which moves are bad. B without the careless component already puts 12.4% on
+  blunders at 2200 against the humans' 3.3%; that mass sits in the main component, which game
+  history cannot reach. It could sharpen predictions where the history is known, a separate and
+  smaller question.
