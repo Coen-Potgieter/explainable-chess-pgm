@@ -1177,3 +1177,27 @@ with Lichess's rule: a drop of ≥ 0.3 in winning chances from the best move, St
 - M9's diagnosis stands: most blunders are deep (visible only beyond the first reply), and our
   evaluator with candidates to depth 3 sees few of them. The full-width runs at depths 4–6 will
   show how much deeper principled search closes the gap.
+
+**Diagnosis** (`scripts/diag_blunders.py`, `results/v3/blunders_diag.md`; the user doubted that
+1600s out-calculate a depth-3 search this often and suggested the sampling tail, top-k play and
+win-% loss):
+- **About half the excess is the sampling tail.** Of the sampling bot's 12.9% blunders (all
+  bands), 2.2 points come from about 12 blunder moves per position with probability < 1% each,
+  and 4.4 from about 2 per position at 1–5%. Moves the model rates at ≥ 5% give the other 6.2.
+  About 15 of 31 legal moves are blunders by this rule; humans almost never play the obvious
+  ones, and a softmax gives each a little mass.
+- **Top-k play removes most of the excess on average, but not the flatness.** Blunder rate, all
+  bands: human 6.8%, sampling bot 12.9%, top-3 bot 8.1%, top-move bot 6.1%. By band, the top-move
+  bot is 5.3% at 1000 (human 10.4%) and 6.2% at 2200 (human 3.3%): too careful at the bottom,
+  still about twice too careless at the top.
+- **Win-% lost per move:** humans 5.4 (1000) → 2.5 (2200); sampling bot 6.0–6.8 and top-move bot
+  3.0–3.6 at every band.
+- **Calibration by move quality:** blunder moves get a mean model probability of 0.9% and are
+  played 0.5% of the time; the overweight grows with rating (1000: 1.0% vs 0.7%; 2200: 0.8% vs
+  0.2%). Other moves are slightly underweighted (5.4% vs 5.7%).
+- So two things: a diffuse tail (a property of sampling from a softmax over all legal moves; humans
+  do not consider obviously bad moves) and, the real limitation, a model whose avoidance of bad
+  moves barely changes with rating while humans' improves fourfold. Strong players do not need
+  more than three plies of calculation for this; they avoid plausible-looking bad moves that our
+  principles and shallow search rate as fine.
+- Clustered errors cannot explain a per-position rate, so they are not pursued for this.
