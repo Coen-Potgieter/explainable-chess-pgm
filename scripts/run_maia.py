@@ -11,6 +11,7 @@ No model choice depends on these numbers; this is a comparison, not tuning.
 Usage:
     python scripts/run_maia.py predict [--nets 1100 1300 ...] [--limit N]
     python scripts/run_maia.py summarise
+    python scripts/run_maia.py predict --data v3 [--ids data/v3/final/ids.parquet]   (design §3.14)
 
 `predict` appends to data/maia/test_preds.parquet (resumable per net).
 `summarise` writes results/maia/summary.md and summary.csv.
@@ -113,13 +114,37 @@ def load_test() -> pd.DataFrame:
     return pos.reset_index(drop=True)
 
 
+def load_v3(ids_file: str) -> pd.DataFrame:
+    """New-data positions (docs/design.md §3.14): the test role of `ids_file`, with real game history."""
+    ids = pd.read_parquet(ids_file)
+    want = set(ids.pos_id[ids.role == "test"])
+    pos = pd.read_parquet("data/v3/processed/positions", columns=["pos_id", "game_id", "band", "ply", "phase", "played", "fen"])
+    pos = pos[pos.pos_id.isin(want)]
+    games = pd.read_parquet("data/v3/interim/games.parquet", columns=["game_id", "movetext"])
+    games = games[games.game_id.isin(pos.game_id)].set_index("game_id").movetext
+    hist = {}
+    for gid, text in games.items():
+        g = chess.pgn.read_game(io.StringIO(text))
+        hist[gid] = [m.uci() for m in g.mainline_moves()]
+    pos["history"] = [hist[g][:p] for g, p in zip(pos.game_id, pos.ply)]
+    assert len(pos) == len(want)
+    return pos.reset_index(drop=True)
+
+
 def predict(args) -> None:
-    pos = load_test()
-    if args.limit:
-        pos = pos.groupby("band", group_keys=False).head(args.limit)
+    global PREDS
+    if args.data == "v3":  # matched net per band only, into data/maia/preds_v3.parquet
+        PREDS = MAIA / "preds_v3.parquet"
+        pos = load_v3(args.ids)
+        groups = [(MATCHED[b], pos[pos.band == b]) for b in sorted(pos.band.unique())]
+    else:
+        pos = load_test()
+        if args.limit:
+            pos = pos.groupby("band", group_keys=False).head(args.limit)
+        groups = [(net, pos) for net in args.nets]
     done = pd.read_parquet(PREDS) if PREDS.exists() else pd.DataFrame(columns=["net", "pos_id"])
     MAIA.mkdir(parents=True, exist_ok=True)
-    for net in args.nets:
+    for net, pos in groups:
         todo = pos[~pos.pos_id.isin(done.pos_id[done.net == net])]
         if todo.empty:
             continue
@@ -224,6 +249,8 @@ def main() -> None:
     p = sub.add_parser("predict")
     p.add_argument("--nets", type=int, nargs="+", default=NETS)
     p.add_argument("--limit", type=int, default=0, help="positions per band (for a quick check)")
+    p.add_argument("--data", choices=["v2", "v3"], default="v2", help="v3: new-data positions, matched nets")
+    p.add_argument("--ids", default="data/v3/final/ids.parquet", help="with --data v3: ids file (test role)")
     sub.add_parser("summarise")
     args = ap.parse_args()
     predict(args) if args.cmd == "predict" else summarise(args)

@@ -82,7 +82,8 @@ class Spec:
 
 def row_logp(bd: BData, spec: Spec, p) -> jnp.ndarray:
     """(R,) log P(move) under the model, for every legal move."""
-    base = jnp.sum(p["w"][bd.row_band] * bd.X, axis=1)
+    u0 = getattr(bd, "u0", None)  # fixed base utilities (final_eval: the official v3f weights)
+    base = jnp.sum(p["w"][bd.row_band] * bd.X, axis=1) if u0 is None else u0
     if spec.latent == "free":
         shifts = [jnp.zeros_like(base)] + [bd.X @ p["d"][j] for j in range(spec.K - 1)]
         cls = [base + s for s in shifts]

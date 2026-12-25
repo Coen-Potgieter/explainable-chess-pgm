@@ -240,13 +240,23 @@ def main() -> None:
     ap.add_argument("--verify", type=int, default=0, help="rerun N positions alone and require equality")
     ap.add_argument("--limit", type=int, default=0, help="only the first N positions (test runs)")
     ap.add_argument("--first-limit", type=float, default=3600.0, help="watchdog seconds for the first chunk")
+    ap.add_argument("--ids", default="", help="parquet with pos_id: search these positions of --root instead "
+                    "of the M10 subsample (design §3.14)")
+    ap.add_argument("--root", default="data/v3/processed", help="positions root for --ids")
+    ap.add_argument("--tag", default="", help="output suffix with --ids, e.g. _final -> B_{mode}_rs_final.npz")
     a = ap.parse_args()
-    ids = set(pd.read_parquet("data/processed/engine/evals.parquet", columns=["pos_id"]).pos_id)
-    pos = pd.read_parquet("data/v3/old/processed/positions")
-    pos = pos[pos.pos_id.isin(ids) & pos.split.isin(["train", "val"])].reset_index(drop=True)
+    if a.ids:
+        want = pd.read_parquet(a.ids, columns=["pos_id"]).pos_id
+        pos = pd.read_parquet(Path(a.root) / "positions")
+        pos = pos[pos.pos_id.isin(set(want))].reset_index(drop=True)
+        assert len(pos) == len(want), f"{len(want) - len(pos)} ids not found under {a.root}"
+    else:
+        ids = set(pd.read_parquet("data/processed/engine/evals.parquet", columns=["pos_id"]).pos_id)
+        pos = pd.read_parquet("data/v3/old/processed/positions")
+        pos = pos[pos.pos_id.isin(ids) & pos.split.isin(["train", "val"])].reset_index(drop=True)
     pos = add_descriptors(pos)
     cell = phase_index(pos, "six")
-    tag = ""
+    tag = a.tag if a.ids else ""
     if a.limit:
         pos, cell, tag = pos.iloc[: a.limit].reset_index(drop=True), cell[: a.limit], f"_first{a.limit}"
     tasks = list(zip(pos.pos_id, pos.fen, pos.band.astype(int), cell.astype(int)))

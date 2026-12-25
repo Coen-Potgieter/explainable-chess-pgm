@@ -709,6 +709,47 @@ per band b, classes j = 1..K, depth components k):
 - **H40.** The remainder is mostly looseness: B + temp (K = 8) gets at least half of B + free's
   gain over B.
 
+### 3.14 Freeze and final test evaluation (v3, specified 2026-12-25 before touching the test split)
+
+**Frozen model** (as validated on the M10 subsample; agreed with the user):
+- v3f features (44); weights per band, maximum likelihood, L2 = 1e-4 (the recipe of §3.7).
+- Variant B: mixture over no lookahead and depths 1–3 with candidates (`rd6c_fv12`, §3.10–3.11),
+  leaves scored by the frozen depth-0 v3f evaluator (`data/v3/fits/r2f_v3f_six.npz`).
+- Careless component: two-component temperature mixture (§3.13), κ shared, share per band;
+  seed 0, 500 iterations.
+
+**Data.** B was developed on the old data (re-featurised v2 games); its fitted parameters are tied to
+that data's feature scaling, so the recipe is refitted on the new data:
+- Train: 20,000 positions drawn at random (seed 0) from the new training split (size set by
+  search time; the old fits used 10,500).
+- Sanity check: 7,000 random new validation positions. Confirms the pipeline on the new data
+  before the test split is scored; a check for bugs, not a tuning step.
+- Test: the whole new test split, 56,000 positions (8,000 per band; moves by test players).
+
+**Searches.** `d1_rd6c_fv12`, `d2_rd6c_fv12`, `d3_rd6c_fv12` on all 83,000 positions (Rust, isolated
+checkpointed chunks, `--verify`).
+
+**Models on test**, all fitted on the same 20,000 training positions: v3f; v3f + B; v3f + B +
+careless (the headline). For context: the official v3f model (hierarchical, six phase cells, full
+training split) and Maia-1 (the net matched to each band, real game history, as
+`results/maia/summary.md`), scored on the same positions.
+- *Added before any test number (after the dry run):* B + careless on top of the official v3f
+  weights, held fixed, with only B's own parameters (shares, τ, β, κ) fitted on the 20,000
+  positions. The headline refits its weights on 20,000 positions while the official model used
+  420,000, so the headline could trail the official model for lack of data alone; this row
+  separates the two.
+- Sanity gate on the check positions: the headline must beat v3f (same recipe) by more than 0.05
+  nats with no NaNs, otherwise the test split is not scored. The dry run (400 training positions,
+  validation positions in the test role) showed the per-band refit overfits badly at that size
+  (v3f 3.03), so the gate is meaningful only at full size.
+
+**Reported:** NLL, top-1, top-3 weighted by `w` (v3 protocol) and unweighted; by phase and band;
+paired gains with 90% intervals resampling games; the fitted depth and careless shares by band.
+Not on test: blunder rates (no Stockfish scores on test positions) and the full-width runs.
+
+**One run.** Whatever comes out is reported. Elo games for the final bot follow separately; they
+do not use the test split.
+
 ## 4. Features (initial set)
 
 All features are computed with python-chess, with no search beyond 1-ply checks. The
