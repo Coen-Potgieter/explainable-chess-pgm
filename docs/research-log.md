@@ -1143,9 +1143,10 @@ B fit reproduces the best model (2.0007).
 - Without lookahead, the temperature mixture's second component is *sharp* (κ ≈ 4), not loose:
   without B, the sharp decisions are those B explains as calculated ones.
 - For the report: within a linear model on our principles, a named lookahead mechanism explains
-  0.146 nats; an unnamed latent adds 0.05 more, half of it plain carefulness. For scale, v3f mixed
-  with Stockfish's depth-10 evaluation scores 1.9774 on the same positions: B is 0.023 behind it,
-  and B + free latent (1.950) is ahead of it.
+  0.146 nats; an unnamed latent adds 0.05 more, half of it plain carefulness. For scale, Stockfish's
+  depth-10 verdict fitted the same way (as a mixture, `search_controls.md`) scores 1.9286 (+0.218):
+  B is 0.072 behind it and B + free latent (1.950) still 0.021 behind. *Corrected 2026-12-25:
+  this line first compared with the additive Stockfish fit (1.9774), which is not like for like.*
 
 ## 2026-12-25: candidate final model; the bot still blunders too often
 
