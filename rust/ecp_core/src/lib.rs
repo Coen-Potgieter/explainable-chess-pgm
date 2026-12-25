@@ -44,6 +44,39 @@ pub fn run_batch(fens: &[String], ev_idx: &[usize], evs: &[Evaluator], depth: u3
     Ok(out)
 }
 
+/// Flattened output of `b_leaf_phi` over many positions: leaf φ̃ as rows of N_PHI.
+#[derive(Default)]
+pub struct LeafBatch {
+    pub n_moves: Vec<u32>,
+    pub moves: Vec<String>,
+    pub n: Vec<u32>,
+    pub phi: Vec<f32>,
+}
+
+pub fn run_leaf_batch(fens: &[String], ev_idx: &[usize], evs: &[Evaluator], depth: u32, k: Option<usize>) -> Result<LeafBatch, String> {
+    let per: Vec<Result<(Vec<Move>, Vec<Vec<[f64; features::N_PHI]>>), String>> = fens
+        .par_iter()
+        .zip(ev_idx.par_iter())
+        .map(|(fen, &e)| {
+            let b = Board::from_fen(fen)?;
+            Ok(search::b_leaf_phi(&b, &evs[e], depth, k))
+        })
+        .collect();
+    let mut out = LeafBatch::default();
+    for r in per {
+        let (ms, leaves) = r?;
+        out.n_moves.push(ms.len() as u32);
+        for (m, lv) in ms.iter().zip(leaves) {
+            out.moves.push(m.uci());
+            out.n.push(lv.len() as u32);
+            for f in lv {
+                out.phi.extend(f.iter().map(|&x| x as f32));
+            }
+        }
+    }
+    Ok(out)
+}
+
 #[cfg(feature = "python")]
 mod py {
     use super::*;
@@ -174,6 +207,38 @@ mod py {
             PyBytes::new_bound(py, &f32b(&res.vals))))
     }
 
+    /// search_b.b_leaf_phi for one position: (moves, leaf φ̃ per move in PHI order).
+    #[pyfunction]
+    #[pyo3(signature = (fen, ev, depth, k))]
+    fn b_leaf_phi(fen: &str, ev: (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>), depth: u32, k: Option<usize>)
+                  -> PyResult<(Vec<String>, Vec<Vec<Vec<f64>>>)> {
+        let b = board(fen)?;
+        let ev = evaluator(ev)?;
+        let (ms, lv) = search::b_leaf_phi(&b, &ev, depth, k);
+        Ok((ms.iter().map(|m| m.uci()).collect(), lv.into_iter().map(|v| v.into_iter().map(|f| f.to_vec()).collect()).collect()))
+    }
+    /// Many positions in parallel. Returns (n_moves, moves, n bytes (u32), phi bytes (f32, rows of 20)).
+    #[pyfunction]
+    #[pyo3(signature = (fens, ev_idx, evs, depth, k, threads=0))]
+    fn b_leaf_phi_batch<'py>(py: Python<'py>, fens: Vec<String>, ev_idx: Vec<usize>,
+                             evs: Vec<(Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>)>, depth: u32, k: Option<usize>,
+                             threads: usize) -> PyResult<(Vec<u32>, Vec<String>, Bound<'py, PyBytes>, Bound<'py, PyBytes>)> {
+        if fens.len() != ev_idx.len() {
+            return Err(PyValueError::new_err("fens and ev_idx differ in length"));
+        }
+        let evs: Vec<Evaluator> = evs.into_iter().map(evaluator).collect::<PyResult<_>>()?;
+        if ev_idx.iter().any(|&i| i >= evs.len()) {
+            return Err(PyValueError::new_err("ev_idx out of range"));
+        }
+        let res = py.allow_threads(|| {
+            let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build().map_err(|e| e.to_string())?;
+            pool.install(|| run_leaf_batch(&fens, &ev_idx, &evs, depth, k))
+        }).map_err(PyValueError::new_err)?;
+        let f32b = |v: &[f32]| v.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>();
+        let u32b = |v: &[u32]| v.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>();
+        Ok((res.n_moves, res.moves, PyBytes::new_bound(py, &u32b(&res.n)), PyBytes::new_bound(py, &f32b(&res.phi))))
+    }
+
     #[pymodule]
     fn ecp_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m.add("PHI", features::PHI.to_vec())?;
@@ -191,6 +256,8 @@ mod py {
         m.add_function(wrap_pyfunction!(np_argsort, m)?)?;
         m.add_function(wrap_pyfunction!(b_values, m)?)?;
         m.add_function(wrap_pyfunction!(b_values_batch, m)?)?;
+        m.add_function(wrap_pyfunction!(b_leaf_phi, m)?)?;
+        m.add_function(wrap_pyfunction!(b_leaf_phi_batch, m)?)?;
         Ok(())
     }
 }

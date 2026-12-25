@@ -285,3 +285,45 @@ pub fn b_values(b: &Board, ev: &Evaluator, depth: u32, k: Option<usize>) -> (Vec
     }
     (roots, v0s, leaves)
 }
+
+/// search_b.b_leaf_phi: (root moves, leaf φ̃ per root move) for the joint fit (design §3.9).
+/// Depth 2: the leaf of each reply is the follow-up with the highest value under `ev`
+/// (the first on ties, as `b_values`' max).
+pub fn b_leaf_phi(b: &Board, ev: &Evaluator, depth: u32, k: Option<usize>) -> (Vec<Move>, Vec<Vec<[f64; N_PHI]>>) {
+    let us = b.turn;
+    let rb = root_balance(b);
+    let roots = b.legal_moves();
+    let mut leaves = Vec::with_capacity(roots.len());
+    for &a in &roots {
+        let ca = cap_sq(b, a);
+        let ba = b.push(Some(a));
+        let mut feats = Vec::new();
+        let la = ba.legal_moves();
+        if !ba.is_game_over_with(la.len()) {
+            for r in searched_moves(&ba, &la, ev, k, ca) {
+                let cr = cap_sq(&ba, r);
+                let br = ba.push(Some(r));
+                let lr = br.legal_moves();
+                if depth == 1 {
+                    feats.push(phi_tilde(&resolved(&br), us, rb));
+                } else if br.is_game_over_with(lr.len()) {
+                    feats.push(phi_tilde(&br, us, rb));
+                } else {
+                    let mut best = f64::NEG_INFINITY;
+                    let mut best_f = [0.0; N_PHI];
+                    for f in searched_moves(&br, &lr, ev, k, cr) {
+                        let x = phi_tilde(&resolved(&br.push(Some(f))), us, rb);
+                        let v = ev.value(&x);
+                        if v > best {
+                            best = v;
+                            best_f = x;
+                        }
+                    }
+                    feats.push(best_f);
+                }
+            }
+        }
+        leaves.push(feats);
+    }
+    (roots, leaves)
+}

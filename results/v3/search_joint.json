@@ -1,0 +1,10 @@
+{
+ "sets": [
+  "d1full",
+  "d1d2full"
+ ],
+ "rounds": 5,
+ "l2": 0.0001,
+ "maxiter": 300,
+ "root_phi_consistency": 6.357828787884046e-07
+}

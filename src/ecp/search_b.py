@@ -129,4 +129,56 @@ def b_values(board: chess.Board, ev: Evaluator, depth: int, k: int | None = 6
     return roots, v0s, leaves
 
 
-__all__ = ["Evaluator", "phi_tilde", "leaf_value", "searched_moves", "b_values", "PROXIES"]
+def leaf_phi(board: chess.Board, us: chess.Color, root_bal: float, names: list[str]) -> np.ndarray:
+    """φ̃ at the end of the material quiescence line from this position (leaf_value before v)."""
+    line = quiesce_line(board)
+    for m in line:
+        board.push(m)
+    f = phi_tilde(board, us, root_bal, names)
+    for _ in line:
+        board.pop()
+    return f
+
+
+def b_leaf_phi(board: chess.Board, ev: Evaluator, depth: int, k: int | None = 6
+               ) -> tuple[list[chess.Move], list[np.ndarray]]:
+    """For the joint fit (docs/design.md §3.9): (root moves, leaf φ̃ per move, shape (n, 20)).
+
+    Same tree as b_values. Depth 2: the leaf of each reply is our follow-up with the highest
+    value under `ev` (the first on ties, as b_values' max), so ev.value(leaf) == b_values' leaf.
+    """
+    us = board.turn
+    rb = root_balance(board)
+    roots = list(board.legal_moves)
+    n_phi = len(ev.phi_names)
+    leaves = []
+    for a in roots:
+        ca = _cap(board, a)
+        board.push(a)
+        feats = []
+        if not board.is_game_over():
+            for r in searched_moves(board, ev, k, ca):
+                cr = _cap(board, r)
+                board.push(r)
+                if depth == 1:
+                    feats.append(leaf_phi(board, us, rb, ev.phi_names))
+                elif board.is_game_over():
+                    feats.append(phi_tilde(board, us, rb, ev.phi_names))
+                else:
+                    best, best_f = -np.inf, None
+                    for f in searched_moves(board, ev, k, cr):
+                        board.push(f)
+                        x = leaf_phi(board, us, rb, ev.phi_names)
+                        v = ev.value(x)
+                        if v > best:
+                            best, best_f = v, x
+                        board.pop()
+                    feats.append(best_f)
+                board.pop()
+        board.pop()
+        leaves.append(np.array(feats, dtype=np.float64).reshape(-1, n_phi))
+    return roots, leaves
+
+
+__all__ = ["Evaluator", "phi_tilde", "leaf_value", "leaf_phi", "searched_moves", "b_values", "b_leaf_phi",
+           "PROXIES"]

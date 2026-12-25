@@ -894,3 +894,39 @@ Design: `docs/design.md` §3.7–3.8. Code: `src/ecp/search_b.py`, `scripts/b_se
   rerun, in chunks of 1,000 positions, completed. Checks: v0 and leaf counts equal the depth-1
   file; 2,000 positions rerun bit-identical; 15 random positions equal Python exactly; 40 other
   positions matched Python before the run (max difference 7e-15).
+
+## 2026-12-25: joint fit with tied weights (step 3)
+
+`scripts/fit_joint.py --sets d1full d1d2full --rounds 5 --threads 8`, `results/v3/search_joint.md`
+(design §3.9). New: `b_leaf_phi` in Python and Rust (leaf φ̃ instead of leaf values, so leaf
+values are linear in v); Rust matches Python to 4e-16 on 582 positions. M10 subsample, mixtures,
+validation NLL and gain over v3f (2.1467).
+
+| Model | Depth 1 full | Depths 1 + 2 full |
+|:--|--:|--:|
+| 1 current B (frozen full-data evaluator, phase cells) | 2.0499 (+0.097) | 2.0100 (+0.137) |
+| 2 tied two-stage (v frozen at the subsample's v3f fit) | 2.0559 (+0.091) | 2.0226 (+0.124) |
+| 3 joint (r, p, v, τ, π together, β = 1) | 2.0520 (+0.095) | 2.0137 (+0.133) |
+| 4 joint, free β | 2.0538 (+0.093) | 2.0131 (+0.134) |
+
+Paired, joint minus tied two-stage: +0.004 [−0.003, 0.009] at depth 1, +0.009 [0.002, 0.016] at
+depths 1 + 2. Joint minus current B: −0.002 [−0.010, 0.004] and −0.004 [−0.011, 0.004].
+
+- **H22 fails** as pre-set (joint beats tied two-stage by more than 0.01): +0.004 and +0.009. At
+  depth 2 the gain is real but under the bar. Fitting the evaluator jointly does not buy much.
+- **H23 holds only as a tie:** the joint fit is not significantly worse than current B, but not
+  better. Caveat: the comparison is not like for like. Current B's evaluator was fitted on the
+  full data with phase cells; the joint fit has 10,500 training positions and per-band weights.
+  The fair two-stage baseline (model 2, same data) is the one H22 uses; the joint fit closes
+  about 70% of model 2's gap to current B, so more data may matter more than joint fitting.
+- **Alternating rounds converge:** joint training NLL 1.9606 → 1.9586 over 4 rounds (stop at
+  Δ < 1e-4); free β 1.9561 → 1.9529, with a tiny rise in round 5 (re-search is not guaranteed
+  to be monotone). Most of the gain comes in round 1.
+- Free β adds nothing (−0.002, +0.001). β is fitted at 0.8–2.8, larger in low bands, with
+  correspondingly smaller depth-2 shares: it trades off against τ and π.
+- **H24 (descriptive), partly:** the joint fit raises the material weight a lot (+0.74 and +0.99
+  standardised, mean over bands), and passed pawns (+0.23, +0.36); king safety only a little
+  (shield +0.04/+0.07, pressure +0.05/+0.15). With depth 2, mobility also rises (+0.29). So the
+  evaluator looked ahead wants to be more materialist than the depth-0 one, as expected.
+- Per the agreed stop rule, this result (joint not clearly better than two-stage) and step 2's
+  (candidates fail at depth 2) go to the user before step 4.

@@ -83,3 +83,21 @@ def test_argsort_matches_numpy():
         n = rng.randint(1, 60)
         x = [rng.randint(0, rng.randint(1, 6)) * 0.37 for _ in range(n)]
         assert ecp_core.np_argsort(x) == np.argsort(np.array(x)).tolist()
+
+
+@pytest.mark.parametrize("fen", FENS)
+def test_leaf_phi(fen):
+    """b_leaf_phi (joint fit, design §3.9): Rust == Python, and scoring it gives b_values' leaves."""
+    from ecp.search_b import b_leaf_phi
+    b = chess.Board(fen)
+    ev, evr = _evaluator(2)
+    order = [list(ecp_core.PHI).index(n) for n in ev.phi_names]
+    for depth, k in [(1, None), (1, 6), (2, 6)]:
+        ms, lp = b_leaf_phi(b, ev, depth, k)
+        _, _, lv = b_values(b, ev, depth, k)
+        msr, lr = ecp_core.b_leaf_phi(fen, evr, depth, k)
+        assert [m.uci() for m in ms] == msr
+        for x, y, vals in zip(lp, lr, lv):
+            y = np.array(y).reshape(-1, 20)[:, order]
+            assert x.shape == y.shape and np.allclose(x, y, atol=1e-12)
+            assert np.allclose([ev.value(f) for f in x], vals, atol=1e-12)
