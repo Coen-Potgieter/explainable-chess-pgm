@@ -1146,3 +1146,34 @@ B fit reproduces the best model (2.0007).
   0.146 nats; an unnamed latent adds 0.05 more, half of it plain carefulness. For scale, v3f mixed
   with Stockfish's depth-10 evaluation scores 1.9774 on the same positions: B is 0.023 behind it,
   and B + free latent (1.950) is ahead of it.
+
+## 2026-12-25: candidate final model; the bot still blunders too often
+
+**Decision (with the user): the candidate final model is v3f + variant B (depths 0–3 with
+candidates) + a careless component** (the temperature mixture with K = 2: each move comes from B
+or from B with utilities × 0.18). Validation NLL 1.984 (+0.017 [0.012, 0.023] over B), top-1
+41.0%. Chosen on validation after the §3.13 yardstick, not pre-registered; the test split judges
+it. The careless share is 6–12% per band (1000: 7.0%, 1200: 11.7%, 1400: 11.4%, 1600: 8.0%,
+1800: 6.8%, 2000: 8.9%, 2200: 6.1%), not cleanly falling with rating, so the report claims a
+careless component, not that weaker players are more careless. K = 4 and 8 were not taken (extra
+components sit at the scale bounds and cannot be named).
+
+**Blunder rates** (`scripts/blunders_final.py`, `results/v3/blunders_final.md`; the M9 question
+with Lichess's rule: a drop of ≥ 0.3 in winning chances from the best move, Stockfish depth 10,
+7,000 validation positions). Rate for a bot sampling from each model, against humans:
+
+| Band | Human | v3f | B | B + careless |
+|--:|--:|--:|--:|--:|
+| 1000 | 10.4% | 17.0% | 14.7% | 14.2% |
+| 1600 | 6.9% | 16.0% | 12.5% | 12.3% |
+| 2200 | 3.3% | 17.7% | 12.4% | 12.2% |
+
+- Lookahead removes about a quarter of the excess (v3f 16–18% → B 12–15%), but the bots'
+  blunder rates stay nearly flat across ratings while humans' fall threefold. A 2200 bot still
+  blunders almost four times as often as a 2200 human. Same picture for mistakes (2200: 19.3% vs
+  7.1%).
+- The careless component does not add blunders (12.2% vs 12.4% at 2200): its main component
+  becomes slightly sharper.
+- M9's diagnosis stands: most blunders are deep (visible only beyond the first reply), and our
+  evaluator with candidates to depth 3 sees few of them. The full-width runs at depths 4–6 will
+  show how much deeper principled search closes the gap.
