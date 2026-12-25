@@ -1216,3 +1216,32 @@ bound on tilt.
   blunders at 2200 against the humans' 3.3%; that mass sits in the main component, which game
   history cannot reach. It could sharpen predictions where the history is known, a separate and
   smaller question.
+
+**What kind of blunders the model finds plausible** (`scripts/blunder_types.py`,
+`results/v3/blunder_types.md`; step 2 of the blunder discussion; the Stockfish refutation check,
+step 3, was ruled out by the user: no black box added at the end). "Excess" blunders: blunder
+moves with model probability ≥ 5% where the human played a non-blunder; 40 per band, against 40
+human blunders per band. Stockfish depth 16 on the position after the blunder; material from the
+blunderer's side along the refutation line.
+
+| How the punishment arrives | Excess, 1000–1600 | Excess, 1800–2200 | Human, 1000–1600 | Human, 1800–2200 |
+|:--|--:|--:|--:|--:|
+| Material lost at ply 1 (the reply) | 15% | 9% | 14% | 4% |
+| Material lost at plies 2–3 | 5% | 2% | 11% | 4% |
+| Material lost at ply 4 or later | 28% | 40% | 28% | 34% |
+| Mate | 1% | 5% | 2% | 3% |
+| No lasting material loss | 51% | 44% | 44% | 55% |
+
+- **No single missing principle.** Forks are about 10% (humans' own blunders: 9–15%), the reply is a
+  capture in about half the cases, and no motif dominates. The model's plausible blunders look
+  like human blunders, not like a blind spot of one feature.
+- **Most are beyond our search's reach.** At 1800–2200 only about 11% land within 3 plies (where
+  our search looks); 40% lose material later and 44% lose no material at all along the line
+  (king safety, piece activity, a worse ending: Stockfish's judgement, not a tactic). The
+  ply-1 cases (9–15%) are visible to depth 1 and come mostly from the no-lookahead and careless
+  components.
+- So the flat blunder rate is about deep and positional judgement that strong players have and a
+  materialistic three-ply search over our principles does not. Deeper full-width search (the
+  cloud runs) can at best reach the "material at ply 4+" share; the "no material" half is out of
+  reach of the leaf evaluation by construction. Verdict, pending the depth 4–6 check: a stated
+  limitation of the model.

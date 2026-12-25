@@ -1,0 +1,554 @@
+group,band,pos_id,move,p,phase,best_wc,reply,fork,type,ply,line
+"excess (model p >= 5%, human avoided)",1000,o9PTXZ4f-17,f6d5,0.05025760333297951,opening,-0.15701956099683978,capture,False,no material,,c3d5 d8d5 e2f3 d5b5 c2c4 b5a6 d2d4 b4d6
+"excess (model p >= 5%, human avoided)",1000,YC3iXjpo-14,b5c6,0.2159582836809003,opening,0.042318630481324115,capture,False,material,17.0,b8c6 e3e4 f5e6 d1d2 f6h6 f2f4 g8f6 g1f3
+"excess (model p >= 5%, human avoided)",1000,aEesswUD-32,d4c6,0.19035668511471382,middlegame,-0.0036820633598956265,capture,False,no material,,e5c6 b5c6 a8d8 c6d5 d7e5 d1e1 f7f5 d2c4
+"excess (model p >= 5%, human avoided)",1000,bIMrbRx6-15,e8g8,0.085786468614803,opening,-0.022088886419503906,quiet,True,material,5.0,e4e5 h7h6 c3e2 a8c8 e5d6 c7d6 e1g1 f6d7
+"excess (model p >= 5%, human avoided)",1000,uuNuKM5B-32,b8h8,0.08952030701772186,middlegame,-0.18560943886554215,check,False,material,3.0,a3c5 g1h1 g7h8 f1b1 g6f5 f3h4 c5c2 h4f5
+"excess (model p >= 5%, human avoided)",1000,6hJpUBZy-34,d4b5,0.05912779327808514,middlegame,-0.04783051496694113,quiet,False,material,27.0,e7g5 g2g3 e4e3 d1d8 f8d8 b5d4 e3f2 g1f2
+"excess (model p >= 5%, human avoided)",1000,1XuVrTZj-15,d6d5,0.06428854593468017,opening,0.1802711769182923,capture,False,material,17.0,e4d5 d8f6 f3h3 f6f5 d5e6 f7e6 h3f5 g6f5
+"excess (model p >= 5%, human avoided)",1000,pMW05lZ1-32,a1c1,0.07213322569821908,middlegame,0.034965500092233315,quiet,False,no material,,d3e4 d5c7 e4c6 c1c6 a8c8 c6c3 e8d8 a2a3
+"excess (model p >= 5%, human avoided)",1000,lJxdpL2U-30,e1e7,0.32995693288160205,middlegame,0.19093676716660846,capture,False,material,1.0,e8e7 h5e2 e7d8 f4e3 b4a4 a1d1 a4b4 c4e6
+"excess (model p >= 5%, human avoided)",1000,HEvGEqWe-33,f7f6,0.0762176477910339,middlegame,0.3345620725314029,quiet,False,no material,,g5f3 d6f4 h2h3 f4g5 h4g3 f5f4 g3h2 g4f5
+"excess (model p >= 5%, human avoided)",1000,5doLccK3-15,c5d4,0.19370397660342653,opening,0.10091254936416671,capture,False,no material,,d1d4 h8g8 e4d5 d8d5 d4e3 e7f5 e3e2 f8a3
+"excess (model p >= 5%, human avoided)",1000,edsIwOg6-56,h8g8,0.051659022165277214,middlegame,0.8286425454578228,quiet,False,no material,,b8d7 g8g7 h1c6 g1e2 c6a4 d2b3 a8d8 e2c3
+"excess (model p >= 5%, human avoided)",1000,3QuALbwO-24,e4f5,0.15373233671073006,middlegame,0.05333948806172639,capture,False,no material,,h4g2 g1h1 c7c6 d5c6 b7c6 f1g1 d8a5 g1g2
+"excess (model p >= 5%, human avoided)",1000,C7qeXwqk-10,d2d4,0.052751227551470325,opening,0.36045887373638297,quiet,False,no material,,d7d6 e5f3 f6e4 f1d3 e4f6 e1g1 f8g7 f1e1
+"excess (model p >= 5%, human avoided)",1000,XEAj7gBm-24,d1a4,0.1144656536911561,middlegame,0.2504609571538332,quiet,False,no material,,b6b5 e4e5 c7e5 a4a5 e5b8 e3e4 f8e7 b1c3
+"excess (model p >= 5%, human avoided)",1000,qZNZjRPh-43,d5d4,0.07949979943894565,middlegame,-0.20155746362358828,quiet,False,mate,11.0,e1h1 a5c3 b2b1 c3b3 c2b3 c6e4 f3e4 f7f6
+"excess (model p >= 5%, human avoided)",1000,6hJpUBZy-22,c3c4,0.07324179033079782,middlegame,-0.08265777671584662,check,True,no material,,d8a5 e1f1 a7a6 d1a4 a5d2 c4d5 d2b2 a1d1
+"excess (model p >= 5%, human avoided)",1000,5b2sgxuh-8,c3d5,0.10447575248127924,opening,0.045993527135398615,capture,False,material,1.0,d8d5 d2d4 g8f6 f1e2 d5d8 a2a3 f8d6 c2c4
+"excess (model p >= 5%, human avoided)",1000,7B5wjuO0-19,f6e4,0.05473105583877048,opening,-0.04415622818058196,capture,False,material,11.0,d3e4 d8f6 d1h5 f6g6 h5c5 d4c2 e1d2 c2a1
+"excess (model p >= 5%, human avoided)",1000,WcltfNtI-24,g2f3,0.28835351677796117,middlegame,0.4525286970808935,quiet,False,no material,,d8h4 c2c3 h4h3 f1e1 b8c6 c1f4 a8d8 a1a2
+"excess (model p >= 5%, human avoided)",1000,bmxf3RxC-48,f1e1,0.08251615153994585,middlegame,0.34919434184184994,quiet,False,material,11.0,a4a3 d5d6 a3a2 b6a8 a2b1r d1d5 g8g7 e1b1
+"excess (model p >= 5%, human avoided)",1000,nYUFe49K-13,d4c2,0.06735218405645395,opening,0.7199940939333618,capture,False,material,29.0,d1c2 h7h6 g5h4 e8g8 e1c1 c5e7 e4e5 f6e8
+"excess (model p >= 5%, human avoided)",1000,jaM0Evu4-21,d7d6,0.08776729271247842,middlegame,0.16598459423339462,check,False,material,19.0,d1h5 g7g6 h5h3 d6e5 c3e5 g8f6 e5f6 e8g8
+"excess (model p >= 5%, human avoided)",1000,m0bwbHqn-36,c4d5,0.05643047972511687,middlegame,-0.1713505735471178,capture,True,material,27.0,a4d1 f1d1 b8a6 d2f1 g8e7 f1e3 e8d8 f3e1
+"excess (model p >= 5%, human avoided)",1000,Sf3K04UL-21,e5c6,0.1486635238978486,middlegame,0.7296058968038295,quiet,False,no material,,d4a4 d8a5 a4a5 c6a5 c2c3 a7a6 f1e1 g8e7
+"excess (model p >= 5%, human avoided)",1000,KQFSiAvl-36,f3e5,0.07865991342918355,middlegame,0.04415622818058207,capture,False,material,13.0,d6e5 d4e5 f6e5 c3c4 e7f5 e3c3 d8f6 e1e4
+"excess (model p >= 5%, human avoided)",1000,bDwY2khT-25,e8f7,0.1990585322901729,middlegame,0.6923219979616804,check,False,no material,,f1c4 f7f8 e1g1 c3b2 a1d1 b4d6 c6d5 d8e8
+"excess (model p >= 5%, human avoided)",1000,XemnMyyB-13,b8d7,0.08543955128927933,opening,-0.3700313648753957,capture,False,material,17.0,e5c7 e6c6 c7g3 f8d6 g3d6 c6d6 b1c3 d6b6
+"excess (model p >= 5%, human avoided)",1000,o9PTXZ4f-39,c8c3,0.06623462439474823,middlegame,-0.4612688184278012,quiet,True,material,13.0,a7d4 c3c4 a5a6 f6e8 a6a7 e8c7 d4e3 d7b6
+"excess (model p >= 5%, human avoided)",1000,g1wza4cg-24,d3d1,0.16234219856089455,middlegame,-0.1154681997033351,capture,True,material,13.0,f6e4 d1h5 e8e7 c3e4 b7e4 e1d2 b4c2 a1c1
+"excess (model p >= 5%, human avoided)",1000,ppkM2wGu-13,g5f5,0.08131702368735998,opening,0.17492227430399732,quiet,False,no material,,f2f4 b8c6 g1f3 f5g6 d2b3 a7a6 a2a4 g8e7
+"excess (model p >= 5%, human avoided)",1000,9prthZ5k-98,g4g3,0.08397641081690546,endgame,-0.06984560790833738,quiet,False,no material,,c4b4 g3f3 b4a4 f3e3 a4b3 e3d3 a6a5 d3d2
+"excess (model p >= 5%, human avoided)",1000,mSHoSaXn-97,c3c6,0.0841323028682332,endgame,-0.007364026881329533,quiet,False,no material,,a5b5 c6c8 b6b7 c8b8 f4e4 g7h6 e4d5 h6g5
+"excess (model p >= 5%, human avoided)",1000,a28HseDc-36,d3h7,0.19846305178981166,middlegame,-0.009204940005768658,capture,False,material,1.0,g8h7 f4d5 g4h6 h2h3 d7e6 d1d3 f7f5 a1e1
+"excess (model p >= 5%, human avoided)",1000,1Sgp2TjH-21,d4c2,0.23312353532480776,middlegame,-0.020248671941687335,capture,False,material,1.0,c1c2 d5d4 e3e5 h8g8 d2f4 c7c5 c3b5 f6g4
+"excess (model p >= 5%, human avoided)",1000,OCswTjYy-15,c5f2,0.06855618622439416,opening,0.038642588404868006,capture,False,material,1.0,g1f2 c8e6 c4b3 c6d4 f2g1 a7a5 b3e6 f7e6
+"excess (model p >= 5%, human avoided)",1000,LMy4v4t1-23,d6c6,0.20384746381036925,middlegame,0.33292609759875624,capture,False,no material,,b5c6 b7c6 d4c5 f8b8 h2h4 a7a5 h1h3 g8f8
+"excess (model p >= 5%, human avoided)",1000,m0bwbHqn-39,d7d5,0.13190423508392787,middlegame,0.4525286970808935,capture,False,material,3.0,e4d5 g8e7 a1a4 c8f5 d2f1 e8d7 f1e3 h8c8
+"excess (model p >= 5%, human avoided)",1000,bqn66LLE-32,e4f3,0.3107784298137991,middlegame,0.7146317005733314,capture,False,no material,,b4c3 d2c3 d8d1 a1d1 f8e7 d1b1 e8g8 b1b6
+"excess (model p >= 5%, human avoided)",1000,edsIwOg6-56,h8c8,0.19457390358161514,middlegame,0.8286425454578228,quiet,False,no material,,c7b6 c8d8 b6b5 h3f1 c5c4 g1f3 b5a6 d1c2
+"excess (model p >= 5%, human avoided)",1200,MVHl0Zo6-38,b4b5,0.06333939561421564,middlegame,-0.0753396086089968,capture,False,material,17.0,f5e4 f3e4 g8f7 a1d1 f7e7 d1d3 a3a2 c2a2
+"excess (model p >= 5%, human avoided)",1200,L2bjQ58v-32,a3f8,0.051890398707680814,middlegame,0.8811258094702537,capture,False,no material,,a8f8 c6d5 g8e7 c3c4 f8c8 f2f3 g4d7 f1b1
+"excess (model p >= 5%, human avoided)",1200,4x1Z7q0o-11,e8g8,0.18567832407006518,opening,-0.24700668659942215,capture,False,material,19.0,d5c7 f6e4 g1f3 c5f2 e1e2 f2c5 d2d3 e4f6
+"excess (model p >= 5%, human avoided)",1200,lC7r4IU3-21,e7f8,0.052660739190819886,middlegame,0.8760883067974872,quiet,False,no material,,e3d2 f8h6 d2h6 f6g4 h6f4 g4f2 e2e4 e8e4
+"excess (model p >= 5%, human avoided)",1200,xcxpHGsi-45,d5d4,0.1766386331734808,middlegame,0.7988474033542186,capture,True,material,1.0,h4e7 d8e7 e3d4 e7d7 h1h4 f8e6 d2f3 c6c5
+"excess (model p >= 5%, human avoided)",1200,qzxYR8Fc-16,b5d6,0.1389077631133606,opening,0.29979534157128396,capture,False,material,1.0,d8d6 c2c4 g8f6 b2b4 e7g6 c4c5 b6c5 b4c5
+"excess (model p >= 5%, human avoided)",1200,Y0ZD5T2j-51,e2f1,0.08631238906349623,middlegame,0.8392905249696545,capture,False,material,1.0,g2f1 f6e4 c3d4 c4f1 g1f1 e4d2 d4d2 g7g5
+"excess (model p >= 5%, human avoided)",1200,QhA9F2jQ-24,c3d5,0.10716042804968978,middlegame,0.5036263550699092,capture,False,no material,,e7d5 e4d5 b4a2 e3g5 d8b8 a1a2 h7h6 g5d2
+"excess (model p >= 5%, human avoided)",1200,JX7lQUAK-30,g1e2,0.12524736457750635,middlegame,0.4059924697129018,quiet,False,no material,,d6e4 c5d5 d8e7 a3c4 a8d8 h1e1 e4f2 d1d4
+"excess (model p >= 5%, human avoided)",1200,I9FrsxTS-14,e6c7,0.12213133806478103,opening,0.2761599286849903,capture,False,material,1.0,e7c7 d2d3 f8e7 f2f4 h7h6 e1g1 e8g8 f4f5
+"excess (model p >= 5%, human avoided)",1200,wVrehpfC-17,d5d4,0.10247956076063831,opening,0.08265777671584673,capture,False,no material,,e3d4 d7b6 c1e3 f8e7 e1g1 e8g8 a1d1 d8d7
+"excess (model p >= 5%, human avoided)",1200,4GJwBQ6g-50,g2g4,0.06154405530748498,middlegame,-0.28125401015086293,quiet,False,material,7.0,c6h6 c1a1 h6h3 f1g1 h3g3 g1h1 g3f3 h1h2
+"excess (model p >= 5%, human avoided)",1200,9ewOLuf2-115,d7d2,0.07391547073368294,endgame,-0.03680416882438742,quiet,False,material,7.0,c6c7 d2d5 b5b6 d5d6 b6c5 d6f6 c7c8q f6f4
+"excess (model p >= 5%, human avoided)",1200,j6yGQEue-16,e1f2,0.057808342655208685,opening,-0.43029609487248055,quiet,False,material,11.0,d1h5 h1e1 f8e7 e1e3 h5h6 b1a3 e8f8 e3g3
+"excess (model p >= 5%, human avoided)",1200,TejhZ7Ha-72,h5h8,0.08548026099683628,endgame,0.5728322027036805,check,False,no material,,c5g5 g3h2 g5a5 h3h4 e6f7 h8h7 f7f8 h2g3
+"excess (model p >= 5%, human avoided)",1200,Bj6s42ve-30,e3b6,0.6900742604987975,middlegame,0.06801331571266922,capture,False,no material,,b4d3 c2d3 a8b8 b6a5 d6d5 b2b4 d5e4 d3e4
+"excess (model p >= 5%, human avoided)",1200,mPsmzREp-26,d2c4,0.09414435282281437,middlegame,0.4967241539237217,capture,True,material,3.0,b6f2 g1f1 f2e1 h2h3 e1c3 h3g4 c3b4 a2a3
+"excess (model p >= 5%, human avoided)",1200,IvItefSM-20,c1d2,0.08814648172009473,middlegame,0.10637632473698311,capture,False,no material,,b4d3 f3d4 f5g6 d4c6 d8d7 c4d5 e7e6 d1b3
+"excess (model p >= 5%, human avoided)",1200,ftnjKa38-31,e8c8,0.1023533442117427,middlegame,0.6412827894428725,quiet,False,no material,,d1b3 g8e7 e5f6 g7f6 f1e2 c8b8 c1b1 d8d7
+"excess (model p >= 5%, human avoided)",1200,lWm7x2Ea-27,d7f6,0.09073364853729596,middlegame,-0.07899975702451478,capture,False,no material,,e4b7 c8b8 b1c3 e7d6 e1d1 d6e7 d1d8 e7d8
+"excess (model p >= 5%, human avoided)",1200,ElzqwHRy-37,e5e4,0.07494128142408657,middlegame,0.39361872181494917,quiet,False,no material,,f3g4 d7b5 g5e7 f8f4 b4a5 e4e3 a1b1 b5a5
+"excess (model p >= 5%, human avoided)",1200,fNuRt7FT-37,f6e4,0.11231915027702671,middlegame,0.1100152968249073,capture,False,material,3.0,e5g7 e4g5 g7f8 g8f8 f1e1 f8g8 d4c6 a5c7
+"excess (model p >= 5%, human avoided)",1200,ZUhFk37X-42,f4d6,0.1255632169313664,middlegame,0.07167742894150164,capture,False,material,1.0,d5d6 g4f4 d6f4 e4f4 c6d4 g1f2 d4c6 a1d1
+"excess (model p >= 5%, human avoided)",1200,Eh2IO6RK-28,c4e6,0.13370357957465864,middlegame,-0.045993527135398726,capture,False,material,11.0,d4e6 c3e2 f8e7 f3f4 g7g6 f1g2 d8d2 d1d2
+"excess (model p >= 5%, human avoided)",1200,JnA3vdN4-31,f6g5,0.14331228269091803,middlegame,0.5239497255603012,capture,True,no material,,e3g5 h6g5 a1e1 g8h7 c2c3 f7f5 e1e3 d6d5
+"excess (model p >= 5%, human avoided)",1200,f4Dqaey7-26,e1g1,0.05599423113706391,middlegame,-0.18205179438322583,capture,False,material,11.0,c5d4 f3d4 e7e6 d4f3 g8f6 d2d4 f8d6 b2b3
+"excess (model p >= 5%, human avoided)",1200,DwvLgYiF-30,h4h5,0.06758326897819494,middlegame,0.005523063840027875,capture,False,no material,,f5g4 h5g6 h7g6 f3g4 c6d7 g4g5 d8f8 f2g3
+"excess (model p >= 5%, human avoided)",1200,WUomH8GQ-12,d2d4,0.12856749740480142,opening,-0.3147995876845534,quiet,False,material,5.0,e5e4 d1b3 d5b3 a2b3 e4f3 g2f3 g4h5 h1g1
+"excess (model p >= 5%, human avoided)",1200,ntAtqPp0-36,a1d1,0.0566827407223953,middlegame,0.06801331571266922,capture,False,no material,,b6d4 f3d4 c2b2 d4f3 b2b4 d1d2 b4d2 f3d2
+"excess (model p >= 5%, human avoided)",1200,JA3IaOs3-14,b5c4,0.08836042918206906,opening,0.08448595789213731,capture,False,material,21.0,a5c4 d3c4 d8b6 e1g1 b6b2 f3e1 b2a3 e2g3
+"excess (model p >= 5%, human avoided)",1200,6puhFHnQ-52,h5f6,0.05207092963100904,middlegame,0.6530515060610211,capture,False,material,13.0,h7f6 f3g3 e8h8 g3g7 e7d6 g2g3 a8g8 g7g5
+"excess (model p >= 5%, human avoided)",1200,74DOmMzh-34,a1b1,0.06164223886647851,middlegame,0.9508948726828645,capture,True,no material,,b2f2 h4f2 g4f2 f1f2 f8d8 d3e4 c8f5 e4f5
+"excess (model p >= 5%, human avoided)",1200,lWm7x2Ea-34,d3c4,0.05686946272473195,middlegame,0.016567843828752205,quiet,True,no material,,d7e5 f3e4 e5c4 e4c4 d5c3 d1d8 f8d8 b2c3
+"excess (model p >= 5%, human avoided)",1200,D7IE85yh-54,g5g7,0.06455581524958774,middlegame,0.709183975683193,capture,False,material,1.0,g8g7 e5c3 a6a5 b6d7 f8c8 c3f6 g7g6 f6d4
+"excess (model p >= 5%, human avoided)",1200,oB7PXp9A-23,d7e6,0.11113852822221734,middlegame,-0.03680416882438742,quiet,True,material,3.0,d5c7 e6e5 c7a8 f8a8 d1f3 f6d7 f3b3 a8b8
+"excess (model p >= 5%, human avoided)",1200,QhA9F2jQ-24,d3d4,0.07284582642260204,middlegame,0.5036263550699092,capture,False,no material,,b4a2 a1a2 f5f4 e3c1 e7g6 d4e5 d6e5 d1d5
+"excess (model p >= 5%, human avoided)",1200,lhO7JpvJ-37,g8f7,0.06757501957094511,middlegame,0.5958629466826189,check,False,material,9.0,f3g5 f7g8 g5e6 a4a3 b2a3 c6e5 c4b3 e5f7
+"excess (model p >= 5%, human avoided)",1200,fNuRt7FT-41,d8a5,0.07218526811394031,middlegame,-0.11728430516923927,quiet,True,material,3.0,e5c3 a5b5 e6f8 a8f8 b2b3 b5c6 b3c4 d5c4
+"excess (model p >= 5%, human avoided)",1200,kxkTVnfx-6,f1b5,0.19939984302439404,opening,0.4994926602890617,quiet,False,no material,,e8f7 b5c4 e7e6 g2g4 d6d5 c4b3 a7a5 c2c4
+"excess (model p >= 5%, human avoided)",1200,TAY7X2lQ-11,f8c5,0.06475025341152595,opening,-0.33128811596131624,quiet,False,material,15.0,a1b1 b2a3 c3b5 a3a2 b5c7 e8d8 c7a8 b7b6
+"excess (model p >= 5%, human avoided)",1400,tb0up40T-59,h7h5,0.07837820910670923,middlegame,0.5345521935239155,capture,False,no material,,g4h5 g6h5 d4d7 g7f8 c4e6 a7a5 f4f5 c3f3
+"excess (model p >= 5%, human avoided)",1400,k5oAEH0Z-24,c3b5,0.12985175715462263,middlegame,0.06067968036364313,capture,False,no material,,e5f3 g2f3 d6e5 a1a2 f7f5 a3a4 c7b5 a4b5
+"excess (model p >= 5%, human avoided)",1400,En1XlnmO-48,g2d2,0.06750730617532735,middlegame,-0.5212733110577767,capture,False,no material,,a5d2 d1d2 h7f6 c2c3 d6d5 b1c2 a7a5 h1d1
+"excess (model p >= 5%, human avoided)",1400,vPRtJv9o-21,e8c8,0.15398989043744074,middlegame,0.6519943561217547,quiet,False,no material,,b5e2 b6c7 a3b5 c7e5 d1b3 e5b8 c1g5 d8e8
+"excess (model p >= 5%, human avoided)",1400,xN2GRrtc-22,c3b5,0.06476490541161926,middlegame,0.8117843691869919,quiet,False,no material,,f6d5 e1g1 b7b6 f3d4 c8b7 f1e1 e8d8 a2a4
+"excess (model p >= 5%, human avoided)",1400,T56uTZ0m-31,f7f6,0.1124128621937188,middlegame,-0.49533609492007136,capture,False,no material,,e5f6 a5a1 e1g1 a1d1 f1d1 g7f6 d5b6 a8a5
+"excess (model p >= 5%, human avoided)",1400,diN2t32e-56,e2d3,0.29019617638972045,middlegame,-0.4841406170566356,capture,True,material,7.0,g6d3 f1f8 g8f8 c2d3 c3e2 g1f2 e2c1 f2g3
+"excess (model p >= 5%, human avoided)",1400,QoiD2WqT-34,f4f5,0.07733191676900023,middlegame,0.3230683688213467,capture,False,no material,,c7d5 e3c1 g6e5 g1h1 f8e8 c2c3 d5f6 c1f4
+"excess (model p >= 5%, human avoided)",1400,OvcFaQ8R-28,g5f6,0.09457956898686895,middlegame,0.2573503267781756,capture,False,material,11.0,e7f6 e1c1 c6e7 e3e4 d5e4 g2e4 h8h4 h1h4
+"excess (model p >= 5%, human avoided)",1400,9oipOlKF-45,f7f5,0.13972524757158475,middlegame,0.7100978852408686,quiet,False,no material,,g4e3 g6e7 a1d1 f4g5 h3g3 g5f6 f2f4 e5e4
+"excess (model p >= 5%, human avoided)",1400,OuvYW6lQ-22,g2c6,0.1644047970971071,middlegame,0.045993527135398615,capture,False,material,1.0,b7c6 f2f3 g4h3 f1f2 a7a5 d1c1 f8e8 a2a4
+"excess (model p >= 5%, human avoided)",1400,uFf0JOuH-22,g2g4,0.08541851128148024,middlegame,-0.07350876658108008,capture,False,no material,,f5g4 h1g1 g4f5 d1e2 a8b8 e2e3 e8g8 h2h4
+"excess (model p >= 5%, human avoided)",1400,hzOUZQsi-5,f6e4,0.16440291564428305,opening,-0.05701035462362636,quiet,False,material,11.0,d2d3 e4f2 e1f2 d7d6 g1f3 b8c6 d1e1 d6d5
+"excess (model p >= 5%, human avoided)",1400,JDE9AyjV-25,c3d2,0.1868771795358972,middlegame,0.5653636854654733,capture,False,material,1.0,d1d2 e7e6 h3h4 b8d7 h4h5 d8f6 d3d4 e6e5
+"excess (model p >= 5%, human avoided)",1400,BXiZr547-56,g2g4,0.058491107845411935,middlegame,0.27785969692759216,quiet,False,no material,,c8b7 g4g5 d5f5 f3e5 d7c8 e5c4 c8d8 e1d1
+"excess (model p >= 5%, human avoided)",1400,OtHs83Mj-108,e4d4,0.4593109841746141,endgame,-0.03128746484284184,check,False,material,19.0,h1g1 d4d5 g1b6 d5e5 b6b5 e5d4 b5b1 a3a4
+"excess (model p >= 5%, human avoided)",1400,6UCBssrs-53,d8f6,0.10513118681607225,middlegame,0.6445230520273528,quiet,False,material,19.0,d1g4 g8f8 a1e1 g6e4 e5d7 f8e8 d7f6 g7f6
+"excess (model p >= 5%, human avoided)",1400,sdQKR7D1-14,c2c3,0.1057602182594276,opening,0.7330314647887604,capture,False,material,5.0,d8d4 c3d4 f3g2 h1g1 g2e4 b1c3 e4f5 g1g3
+"excess (model p >= 5%, human avoided)",1400,gBBxVb01-12,c1e3,0.05394008724419084,opening,0.7552034934597307,quiet,False,no material,,d7d6 b1c3 e8g8 c4b3 f6g4 e3f4 e7f6 f4g3
+"excess (model p >= 5%, human avoided)",1400,pzwKW8jg-25,f6c3,0.132343134507391,middlegame,-0.17492227430399732,capture,False,material,1.0,b2c3 e8g8 e2e3 g7g6 f1e2 c8f5 e4f4 e7f6
+"excess (model p >= 5%, human avoided)",1400,0WsC9eP1-18,c3d5,0.07214034598070534,opening,-0.07167742894150186,capture,False,material,11.0,e6d5 a2a4 e8g8 a4b5 b8d7 e1e2 c8b7 c2c3
+"excess (model p >= 5%, human avoided)",1400,sdQKR7D1-34,d6f7,0.0757271793201627,middlegame,0.3540346065234836,capture,False,material,1.0,g8f7 b2b3 e5f3 g1g2 d8d1 f1d1 f7e6 b3b4
+"excess (model p >= 5%, human avoided)",1400,gxIr5USC-60,g4f2,0.09931821331521405,middlegame,-0.04415622818058196,quiet,False,no material,,h3h6 f3e2 f8c8 e2a6 c8e8 a6e2 h6g5 f2d3
+"excess (model p >= 5%, human avoided)",1400,gBBxVb01-12,b1c3,0.10882540983312611,opening,0.7552034934597307,quiet,False,no material,,d7d6 c1f4 e8g8 h2h3 c8e6 c4b3 f6d7 e1c1
+"excess (model p >= 5%, human avoided)",1400,xN2GRrtc-22,e1g1,0.150965018404626,middlegame,0.8117843691869919,quiet,False,no material,,f6d5 c3d5 e7d5 f1d1 d5e7 c1e3 b7b6 a1c1
+"excess (model p >= 5%, human avoided)",1400,WvLQipJ6-26,g5f6,0.0981547555541503,middlegame,0.36205964219593834,capture,False,material,3.0,d8f6 f3f6 g7f6 d4e5 b4d3 c2d3 e8e5 h4h5
+"excess (model p >= 5%, human avoided)",1400,gxIr5USC-75,e6e5,0.06735448039131835,middlegame,0.09179287520599799,capture,False,no material,,d4e5 e4g6 f3f5 g6f6 e5f6 f8a8 f5f2 a8a6
+"excess (model p >= 5%, human avoided)",1400,DDTf5INw-27,d6b5,0.056999204900571004,middlegame,-0.022088886419503906,quiet,False,no material,,c3c4 b5d6 c4c5 d6f5 c2e4 a6a5 e2g3 c7c6
+"excess (model p >= 5%, human avoided)",1400,UQFlGUxh-21,c8e6,0.06585517036399424,middlegame,-0.3732049443617951,capture,False,material,7.0,c4e6 g4h2 g1h2 f7e6 h2g1 b4c3 b2c3 d8e8
+"excess (model p >= 5%, human avoided)",1400,p4KrvSyb-11,d7d5,0.05267075927228274,opening,0.051503507787250546,capture,False,no material,,b5c6 b7c6 a4c5 d5e4 c5e4 g8f6 e4f6 d8f6
+"excess (model p >= 5%, human avoided)",1400,B0NwyHbB-16,f1d3,0.07504875932514368,opening,0.531917078637957,quiet,False,no material,,f8d6 f4d6 e4d6 f3e5 g4f5 e5c6 d8d7 d3b5
+"excess (model p >= 5%, human avoided)",1400,OtHs83Mj-108,e4e3,0.06304975271588617,endgame,-0.03128746484284184,quiet,False,mate,23.0,h1b1 e3d4 a5a4 b7b8b b1b8 d4d3 b8g3 d3d4
+"excess (model p >= 5%, human avoided)",1400,nu685PwE-19,e8g8,0.053935432009622045,opening,0.09908992074917755,capture,False,material,1.0,h3g4 f6g4 h1h4 g4f6 e1c1 f8e8 a2a3 h7h6
+"excess (model p >= 5%, human avoided)",1400,8YUh85vO-19,b4d6,0.30765206275764795,opening,-0.038642588404867895,quiet,False,no material,,e3e4 d6e7 b2b4 a5c6 d3c2 c8b7 d1d3 g7g6
+"excess (model p >= 5%, human avoided)",1400,xl6lyaWi-15,a6b4,0.1886224332156061,opening,-0.33782797279084054,capture,False,material,9.0,a3b4 b8b4 a4d1 g8f6 g1f3 f6e4 f1e2 e4f2
+"excess (model p >= 5%, human avoided)",1400,tb0up40T-27,c8g4,0.06020304372639916,middlegame,-0.018408320257617294,capture,False,material,1.0,c3f6 d8d1 a1d1 g4d1 f6c3 d1h5 f4e4 h5g6
+"excess (model p >= 5%, human avoided)",1400,qmg0P0bX-67,b8f8,0.09366019000991616,middlegame,-0.33782797279084054,quiet,False,material,19.0,a2b1 f8c8 d4f6 b5d7 f3g3 b4f8 f6d4 c8c6
+"excess (model p >= 5%, human avoided)",1400,IFoUFDzb-78,a2a3,0.10159971450488349,endgame,0.15701956099683967,quiet,False,no material,,f5e4 a3a4 g7g5 d4d5 e4e5 h5h6 g5g4 d5d6
+"excess (model p >= 5%, human avoided)",1400,mLfkJ3bf-65,d8d1,0.07597509705041443,middlegame,0.7858318358638439,capture,False,material,1.0,a1d1 f6h6 d1d8 f8e7 d8g8 e7d6 f3f4 g5e6
+"excess (model p >= 5%, human avoided)",1400,fFsEHQ8x-93,a1g1,0.08529785036376318,endgame,-0.3443353709949605,quiet,False,no material,,e2f2 g1a1 h8d8 d5c4 f7d6 c4c5 e3e4 c5d4
+"excess (model p >= 5%, human avoided)",1600,FRfcvBGw-37,g6f4,0.3489839007781795,middlegame,0.7414349522829602,quiet,False,no material,,a1b1 b7c8 b1b8 e8f7 b8a8 f4e2 g1h1 h8f8
+"excess (model p >= 5%, human avoided)",1600,VX0e3uUw-46,a8c8,0.06018665423314588,middlegame,0.6076065305827996,capture,False,material,11.0,d8c8 g3f2 g5g4 e1f1 h6h5 a4c2 e8f8 c2g6
+"excess (model p >= 5%, human avoided)",1600,pKhdL8WG-32,b2f6,0.1275952352510918,middlegame,-0.24873461278343334,capture,False,material,1.0,d7f6 f3d4 g4e2 d1e2 a8c8 e2e3 e8g8 f1c1
+"excess (model p >= 5%, human avoided)",1600,HOGJJlrc-47,e2f2,0.0945250148724981,middlegame,0.9508948726828645,capture,False,material,1.0,g3f2 e8e7 d7e7 f6e7 f2f3 d6d5 b7e7 d5c4
+"excess (model p >= 5%, human avoided)",1600,rKr5afsI-80,d3d4,0.06262380161478519,endgame,-0.1263528352867188,quiet,False,no material,,c6c5 d4d7 e8e4 f4f3 e4d4 d7c7 c5b6 c7f7
+"excess (model p >= 5%, human avoided)",1600,Xerk6tkY-72,e8g6,0.15763652522483468,endgame,0.39361872181494917,capture,False,material,1.0,h7g6 f5g6 e2d4 h4h5 a5a4 h5h6 e7f8 e4d3
+"excess (model p >= 5%, human avoided)",1600,80SYZJkh-38,c2c3,0.058758379938951305,middlegame,-0.24007935539388459,quiet,False,no material,,f6g4 g5f3 f7f5 e4c2 a7a5 a2a3 c5a3 g2g3
+"excess (model p >= 5%, human avoided)",1600,Xi353EWx-102,g7h8,0.07253010603446669,endgame,0.8215919056228089,quiet,False,promotion,,b6b5 f4f5 b5b4 f5f6 b4b3 f6f7 b3b2 f7f8q
+"excess (model p >= 5%, human avoided)",1600,YdHiLSYO-21,c7c5,0.07030160622159261,middlegame,-0.051503507787250435,quiet,False,material,17.0,e4e5 d6e5 f3e5 f8e7 d5d6 d7e6 d6e7 d8e7
+"excess (model p >= 5%, human avoided)",1600,Pbo45c3W-7,d7d5,0.14481307083867015,opening,-0.06434736682123399,capture,False,no material,,c3d5 c7c6 d5e3 d8f6 h2h4 b7b5 c4e2 f8c5
+"excess (model p >= 5%, human avoided)",1600,2b1lE7hE-9,d6d5,0.07147396565306639,opening,-0.042318630481324115,capture,False,no material,,c4d5 e7d6 d5c6 b7c6 d3d4 f7f6 c1e3 d8d7
+"excess (model p >= 5%, human avoided)",1600,CVueCf5e-51,d7d5,0.06755599499295248,middlegame,0.7479946283877126,capture,False,no material,,e4d5 e6d5 a1d1 b8b5 f1f6 g8f8 d1d4 f8e7
+"excess (model p >= 5%, human avoided)",1600,Cmsnd4gA-55,d4f2,0.2513790765927474,middlegame,0.8802997563597066,capture,False,material,1.0,g1f2 a8b8 f1d1 g8f8 d1d7 b7b6 e4b7 a6a5
+"excess (model p >= 5%, human avoided)",1600,Cmsnd4gA-29,g4f3,0.06794962306724765,middlegame,0.551427682525989,capture,False,material,21.0,d2f3 c6e7 f3e5 d7e6 e1g1 h7h6 g5g3 e7f5
+"excess (model p >= 5%, human avoided)",1600,kdONZvmj-26,d4e5,0.12021393265788788,middlegame,-0.21739933009056167,quiet,False,no material,,f8b4 c3b4 g5e5 e1d2 e5g5 d2e1 b7b5 c4b3
+"excess (model p >= 5%, human avoided)",1600,Ipqh0PEx-17,e6e5,0.1206369986567861,opening,0.0,capture,False,no material,,b3c5 b6c5 c1g5 d7d6 g5f6 g7f6 c3d5 c8e6
+"excess (model p >= 5%, human avoided)",1600,j0JDDjNJ-17,e7f5,0.0677794724986101,opening,-0.3410857582115624,capture,False,material,1.0,d3f5 b8d7 f5d3 f8d6 e3c1 e8g8 a2a3 d6c7
+"excess (model p >= 5%, human avoided)",1600,sJT9HQR2-95,e3e6,0.14322859477394445,endgame,0.47848248767195467,quiet,False,no material,,b2c2 d4d5 c2c4 e6a6 d2e1 a6e6
+"excess (model p >= 5%, human avoided)",1600,yrbnKkIn-72,b1g1,0.16790077402497908,middlegame,0.5266158331831967,capture,False,no material,,g2g1 a1g1 h8d8 e2d3 d5d4 e3d4 d8d6 e5c4
+"excess (model p >= 5%, human avoided)",1600,SxKXNFjU-72,h3f3,0.05319830761355788,endgame,0.1444252306240803,quiet,False,no material,,b3b2 f3f1 g5g4 d6a3 g4g3 a3b2 g3g2 f1g1
+"excess (model p >= 5%, human avoided)",1600,sJT9HQR2-95,e3e8,0.1484946930370521,endgame,0.47848248767195467,quiet,False,no material,,b2c2 d4d5 c2c4 e8a8 d2e2 a8e8 e2f1 e8b8
+"excess (model p >= 5%, human avoided)",1600,CpKTjRKJ-15,g6e7,0.09208408446124147,opening,-0.124540768085179,quiet,False,material,7.0,d5d6 b7b5 b1c3 c8a6 e2e5 f7f6 d6e7 g8e7
+"excess (model p >= 5%, human avoided)",1600,FWERRBdU-64,g5g8,0.13301299169854103,middlegame,0.08814060223991715,capture,False,material,1.0,h7g8 e2c2 c5d4 c3d4 d7a4 c2c8 g8h7 g1g2
+"excess (model p >= 5%, human avoided)",1600,YOTqgDnJ-25,g7f6,0.3969038185229205,middlegame,0.730465749664359,quiet,False,no material,,d3e2 b6a6 c1b1 b7b5 e3e4 e6e5 h4h5 e5d4
+"excess (model p >= 5%, human avoided)",1600,sJT9HQR2-95,e3e7,0.14583692029169676,endgame,0.47848248767195467,quiet,False,no material,,b2c2 d4d5 c2c4 e7a7 d2e1 a7b7 e1e2 b7b8
+"excess (model p >= 5%, human avoided)",1600,oHxHG18G-19,h5f4,0.07481098072514056,opening,0.5172393927613932,capture,False,no material,,g3f4 g5f4 e5d3 e7f6 d3f4 f6e5 f4h5 b8d7
+"excess (model p >= 5%, human avoided)",1600,Yke4cv9v-34,g2g4,0.10109894982813296,middlegame,0.016567843828752205,capture,False,no material,,f5d3 b3b4 d3e4 f3d2 e4c2 d1e2 c2d3 e2d1
+"excess (model p >= 5%, human avoided)",1600,iHgCjBYl-16,e3e4,0.05627014700102454,opening,0.08996704119093657,capture,False,material,7.0,d5e4 g1e2 e6e5 e1c1 c8f5 e2c3 e4d4 d2g5
+"excess (model p >= 5%, human avoided)",1600,nZX4P5nq-30,f5d6,0.3116219254338994,middlegame,0.7865349573164313,capture,False,material,9.0,f8d6 e5d6 h8e8 e2f3 c2a1 h1a1 g7g5 f4g5
+"excess (model p >= 5%, human avoided)",1600,KICXNnyK-15,f6g4,0.1378395247743353,opening,0.21388847977623615,quiet,False,no material,,e5e6 f7e6 h4h5 e6e5 f3g5 d7f6 h5g6 h7h5
+"excess (model p >= 5%, human avoided)",1600,yrbnKkIn-70,a1a4,0.05736479291218182,middlegame,0.48131656614050944,quiet,False,no material,,h8h6 a4h4 h6d6 h4h7 g2g8 f3d4 f5f4 e3f4
+"excess (model p >= 5%, human avoided)",1600,kdmMxA7c-33,f6f5,0.24890555700013822,middlegame,0.23486771995153433,quiet,True,material,13.0,e4g3 f5f7 b3b5 e8d8 b5h5 f7h5 g3h5 e7f5
+"excess (model p >= 5%, human avoided)",1600,khUiyQ0q-16,b1c3,0.07030376845081243,opening,0.016567843828752205,capture,True,material,3.0,b6b2 a1c1 b2c3 e3d2 c3d4 g1f3 d4e4 c2c4
+"excess (model p >= 5%, human avoided)",1600,xsC9WbVF-18,f1b5,0.06931135469600533,opening,0.5898935033338968,capture,False,no material,,d6f4 d1f3 g7g5 b5c6 b7c6 e1c1 h6h5 h2h3
+"excess (model p >= 5%, human avoided)",1600,udUalJa9-42,g3e4,0.13464808074267973,middlegame,-0.08814060223991704,capture,False,no material,,d5e4 e1e4 e6d5 a1f1 d5e4 d3e4 c6c3 f1f2
+"excess (model p >= 5%, human avoided)",1600,7tRVSEbU-42,b2b4,0.06728925001250566,middlegame,0.23486771995153433,capture,False,no material,,a5b4 c3b4 g4f6 a2a4 c8b8 a4b5 c4c3 d2b3
+"excess (model p >= 5%, human avoided)",1600,b1pAwWgH-50,b3b7,0.05515178233263897,middlegame,0.2642136332285365,check,False,material,23.0,a8a1 g1h2 e5e4 g2g3 e4d3 b7b3 a1a3 b3b5
+"excess (model p >= 5%, human avoided)",1600,EeTLZczM-40,b2c3,0.05342603058483277,middlegame,0.4407387478010367,capture,False,no material,,c6b4 c2b4 a5b4 c3b4 c7c5 b4a3 b8a8 c4b5
+"excess (model p >= 5%, human avoided)",1600,Zm3FP3MM-28,d1e1,0.07088749178104126,middlegame,-0.03312659462428813,quiet,False,no material,,d5d4 c3b5 c7b8 c1b1 e6e5 g1h3 a7a6 b5a3
+"excess (model p >= 5%, human avoided)",1600,eiHZCmeA-84,d4d5,0.21326191872025665,endgame,0.4656056972170326,quiet,False,material,7.0,a3a2 e1c3 d6e5 c3e5 f6e5 g2g4 a2a1q g4h5
+"excess (model p >= 5%, human avoided)",1800,tqPS7srA-27,c5d4,0.053939817178168814,middlegame,0.9210917668198664,quiet,False,no material,,g1h1 d4b2 a1b1 b2c3 e1g1 b7b5 c4b3 h4f6
+"excess (model p >= 5%, human avoided)",1800,FpluEQsY-30,c3b5,0.10757509714004856,middlegame,0.3410857582115625,capture,False,no material,,d8d1 e2d1 h7h6 g5f3 f6e4 c5a3 g7f8 a3f8
+"excess (model p >= 5%, human avoided)",1800,j8GuuVKi-45,c5c2,0.18963564526406704,middlegame,0.7660641803541002,quiet,False,no material,,f1e1 d2c4 b6c4 d5c4 e5c3 d8d7 b4a5 c2g6
+"excess (model p >= 5%, human avoided)",1800,f8rZTYhg-22,f3g5,0.05053907506871748,middlegame,0.21037209515647115,capture,False,material,19.0,h6g5 e3g5 g7f6 g5e3 a7a5 g2g3 f6g7 h2h4
+"excess (model p >= 5%, human avoided)",1800,0qb8E2FR-62,a1f1,0.0547647715295208,middlegame,0.2015574636235884,check,False,material,31.0,h8h1 g1h1 f5f1 h1h2 f1e2 h2g1 e2d1 g1f2
+"excess (model p >= 5%, human avoided)",1800,CzcoX1bH-62,g1g5,0.06010478800007322,middlegame,0.9508948726828645,capture,False,material,1.0,g6g5 e6e5 f6f5 e5g7 g5h5 g7b7 a8e8 b2b4
+"excess (model p >= 5%, human avoided)",1800,BrzeBQGY-27,f7f5,0.06439528377268174,middlegame,-0.15701956099683978,quiet,False,material,15.0,a1c1 c3b4 c1c6 b7c6 e4c6 e8f7 c6a8 c8a6
+"excess (model p >= 5%, human avoided)",1800,ccKrOvhy-62,c1c7,0.18891395851889972,middlegame,-0.1606087674386314,capture,False,mate,3.0,f5f2 g1h1 f2g2
+"excess (model p >= 5%, human avoided)",1800,20rDgDAA-29,f6d7,0.06395065144489609,middlegame,0.2863322900348646,quiet,False,no material,,f4f5 d7e5 e1f1 e7f6 f5e6 g8h8 e3g5 f6g5
+"excess (model p >= 5%, human avoided)",1800,GbhPhCwl-12,c3b5,0.11739813500790149,opening,0.16598459423339462,capture,False,material,25.0,a6b5 a4b5 c6d4 f3d4 e5d4 d2d3 c7c6 b5c4
+"excess (model p >= 5%, human avoided)",1800,HRFBDm5Q-75,f3h1,0.08208458764256416,middlegame,0.31314003256871925,quiet,False,material,5.0,c5e5 g8f8 e5e6 b7b6 e6b6 f8e7 g1h1 a8c8
+"excess (model p >= 5%, human avoided)",1800,SJ8yAYS5-33,f7f6,0.1386408884741162,middlegame,0.8028092842457397,quiet,False,no material,,g5h3 b4c3 b2c3 g4d1 h1d1 b8b5 d1g1 f8b8
+"excess (model p >= 5%, human avoided)",1800,OaYRGEo2-56,d1a1,0.053909179895664544,middlegame,-0.05701035462362636,check,False,material,9.0,d6h2 g1f1 h2h1 f1e2 d4d3 e2e3 c7b6 e3f4
+"excess (model p >= 5%, human avoided)",1800,9C8OANs5-80,c4d5,0.05650401375080895,middlegame,0.6716480874145971,capture,False,no material,,b4f4 f3f4 e8e7 f4e3 g6g5 e3d4 c8e6 d4c5
+"excess (model p >= 5%, human avoided)",1800,LYykgi9T-41,g6h8,0.10009397785416062,middlegame,-0.21388847977623593,quiet,False,no material,,e1e3 c6b5 e3g3 g7g5 a4b5 f7f5 e5f6 f8f6
+"excess (model p >= 5%, human avoided)",1800,bn0BogL3-66,g5e6,0.1900934099146914,middlegame,0.41212435215592347,capture,False,material,5.0,e7e6 f2f6 h8g8 f7g8q e6g8 g3f2 g8h7 e5e6
+"excess (model p >= 5%, human avoided)",1800,mct0hBBg-27,f8e7,0.5013736835044554,middlegame,0.6706363111427136,capture,False,material,29.0,e5f5 e8g8 g1h3 d8b8 h1d1 e7c5 a3c5 b8b5
+"excess (model p >= 5%, human avoided)",1800,ehjiKx1R-15,f6d4,0.14528825500543435,opening,-0.07716994282050627,capture,False,material,1.0,f3d4 f8e8 d1h5 g7g6 h5e5 b8d7 e5e3 e6e5
+"excess (model p >= 5%, human avoided)",1800,QS4mKIES-46,g1f1,0.3632203446493039,middlegame,-0.535865869305901,check,False,material,9.0,e6h3 f1e1 h3f3 d6d5 g8h8 e1d2 e8e4 d5e4
+"excess (model p >= 5%, human avoided)",1800,tH2y4RLU-20,g2g3,0.16014902427272926,middlegame,-0.17848937713669,capture,False,material,3.0,e6b3 a2b3 e8e5 e1g1 e5e4 d1d5 f6c6 a1d1
+"excess (model p >= 5%, human avoided)",1800,HRFBDm5Q-75,a8c8,0.07663349272290959,middlegame,0.31314003256871925,quiet,False,no material,,c5e5 c8c3 e5e6 g8g7 e6e5 g7g8 e5e8 g8g7
+"excess (model p >= 5%, human avoided)",1800,XCxsJQxa-52,a3a4,0.05200609093082299,middlegame,0.022088886419503906,quiet,False,no material,,d5e3 h1h4 f7d5 f3f2 e3d1 f2g3 d1b2 h4h7
+"excess (model p >= 5%, human avoided)",1800,QIp8xoNP-23,b8d7,0.1710790531895165,middlegame,-0.1444252306240802,quiet,False,no material,,d5d6 d8e8 d6e7 e8e7 d1b1 d7c5 b1b4 f6d7
+"excess (model p >= 5%, human avoided)",1800,uuNrpPje-9,c8e6,0.10276117117109695,opening,-0.016567843828752205,capture,False,no material,,c4e6 f7e6 d4c5 b8c6 c5d6 e7d6 e1g1 a7a6
+"excess (model p >= 5%, human avoided)",1800,zQERYLwt-51,g5f6,0.06345408790768743,middlegame,-0.029448123176256558,capture,True,material,15.0,e3c5 d8d2 d1d2 f8d8 c5b4 d8d4 d2d4 e5d4
+"excess (model p >= 5%, human avoided)",1800,oajtCjWV-20,c4e6,0.08576239870767258,middlegame,0.6168142991917982,capture,False,material,1.0,e7e6 f3g5 e6e8 a4a5 d8c8 c1e3 f6g4 e3f4
+"excess (model p >= 5%, human avoided)",1800,j8GuuVKi-21,h7h6,0.052559302312135625,middlegame,-0.07167742894150186,capture,False,no material,,g5f6 e7f6 d4e6 f6c3 b2c3 d7e6 d1d5 e8g8
+"excess (model p >= 5%, human avoided)",1800,lN1eBbMl-93,g7c3,0.05743942118081358,endgame,0.5279450179981262,quiet,False,material,9.0,c5c6 a1b1 b5c4 c3e1 a8b8 b1c1 c4b3 e1d2
+"excess (model p >= 5%, human avoided)",1800,nGQZmZJo-39,c8d8,0.17029437581927057,middlegame,-0.4182191279772627,quiet,False,no material,,e4e5 d8c8 e5f6 h8f8 f3h5 g7f6 h5h7 f8d8
+"excess (model p >= 5%, human avoided)",1800,40lE64rI-86,c3c4,0.30085006394425085,endgame,-0.08631357043950083,quiet,False,material,5.0,f4f3 c4c3 f3f2 h3h4 f2f1q h4h5 f1f7 c3d2
+"excess (model p >= 5%, human avoided)",1800,PpckoT2p-56,a1f1,0.09866104680425855,middlegame,-0.3475767540741411,capture,False,no material,,f8f1 g1f1 e7f6 e5e2 f6g7 f1g1 d8f6 g1h2
+"excess (model p >= 5%, human avoided)",1800,SDtKqiFx-34,e3a7,0.10930237951187372,middlegame,0.16060876743863162,quiet,False,material,5.0,d7e8 e4e5 b8b6 a6e2 a8a7 e5d6 c7d6 e2e3
+"excess (model p >= 5%, human avoided)",1800,FLONfBTj-65,g7g6,0.07176758230167388,middlegame,0.15881468893076067,capture,False,no material,,e2d4 f6d4 h1h2 g6f5 f3f5 e8e7 c2f2 d4g7
+"excess (model p >= 5%, human avoided)",1800,rcEEqzvC-57,e8e5,0.10396244828979656,middlegame,0.70826767654173,quiet,False,no material,,g2h3 e5e7 h3d7 e7d7 b1e1 f6d8 g5h3 d7d6
+"excess (model p >= 5%, human avoided)",1800,42JcWiS3-25,f5e4,0.7041596253999044,middlegame,0.5022510018766968,quiet,False,no material,,e1g1 e8g8 d2d3 e4f5 b1d2 f8c8 c7a7 b8b6
+"excess (model p >= 5%, human avoided)",1800,yfeGgxxw-13,f6d6,0.5067302391194188,opening,-0.4799007788824047,quiet,False,material,15.0,d4f5 d6e5 e3c5 g8f6 d5c7 e8d8 c5d6 e5e4
+"excess (model p >= 5%, human avoided)",1800,ys1xUHr3-47,f7f6,0.17750266430753317,middlegame,0.25906862013353127,quiet,False,material,15.0,e5c3 f5h3 g2h3 g6g3 b5d7 f6f5 d7e6 g8h7
+"excess (model p >= 5%, human avoided)",1800,U0B8xcm7-46,c1e1,0.061520553255592546,middlegame,-0.06251373464974186,quiet,False,material,5.0,h5f3 d3e4 c6e4 c3f3 e4f3 e1e3 f3c6 b5d6
+"excess (model p >= 5%, human avoided)",1800,DeqBcFVk-61,g6e4,0.056074682969455725,middlegame,0.6179536022781356,capture,False,material,21.0,d2e4 h6f8 e4g5 d4d7 e5e6 f7e6 g5e6 a7a5
+"excess (model p >= 5%, human avoided)",1800,5tt9kD5X-41,e5g4,0.3664037616892307,middlegame,0.6168142991917982,quiet,True,no material,,f6g5 e7c8 f4d6 c8d6 g7e7 e8c6 b1d2 a7a6
+"excess (model p >= 5%, human avoided)",2000,hEtww1kN-39,e8e5,0.1319198658748795,middlegame,0.7347304405089929,capture,False,material,21.0,d4e5 d8e7 g2d5 f6d5 d1d4 d5f4 c1d1 d7f5
+"excess (model p >= 5%, human avoided)",2000,6JhwglqS-36,g5f3,0.07070850104644211,middlegame,0.43478586714164136,quiet,False,no material,,d7f8 b2b4 f8h7 b4b5 e8g8 b5c6 b7c6 c1a3
+"excess (model p >= 5%, human avoided)",2000,5Sz0ELqK-65,d2c2,0.13574662668990847,middlegame,0.6562077302261149,capture,False,no material,,f3d5 c6d5 d1d5 a7a5 b4b5 f8c8 e5d7 h8g8
+"excess (model p >= 5%, human avoided)",2000,spxdbFUl-38,g5e6,0.11058721553334264,middlegame,-0.4212525006821114,capture,True,mate,1.0,b4b2
+"excess (model p >= 5%, human avoided)",2000,aAgGzntN-34,g1h1,0.05420703137727883,middlegame,0.6980297846771675,quiet,False,no material,,e6e5 c3d5 e7d8 f3d4 c5d4 f4e5 d6e5 b2a3
+"excess (model p >= 5%, human avoided)",2000,nTTp4oVf-32,d2d4,0.11918961257869629,middlegame,0.35242327497010795,capture,True,no material,,f6e4 d4c4 b7b5 c4b4 c8f5 c2e4 c7a7 g1h2
+"excess (model p >= 5%, human avoided)",2000,Wy7SuADp-29,h6h5,0.09843391541888681,middlegame,-0.08631357043950083,quiet,True,no material,,d2h6 f7f5 e5e6 d8f6 a1d1 b7b5 c3e2 c8b7
+"excess (model p >= 5%, human avoided)",2000,QUp978AX-37,f5c2,0.26457967319231396,middlegame,-0.46992032804376727,capture,True,mate,1.0,d4g7
+"excess (model p >= 5%, human avoided)",2000,grGnDJUm-60,d6f7,0.05468854598917251,middlegame,-0.11183368368965729,capture,True,no material,,e5f5 f2f5 d4f5 f1f5 d7d6 f5f4 d6c5 h1g1
+"excess (model p >= 5%, human avoided)",2000,uuK8LwlN-19,f6e4,0.05542233129059863,opening,-0.007364026881329533,capture,False,no material,,f3e4 f7f5 e4f5 g6f5 e3g5 d8e8 h1g1 e8g6
+"excess (model p >= 5%, human avoided)",2000,Af7yehop-24,d4c6,0.22123436963255808,middlegame,0.14622738780376432,capture,False,material,1.0,g7b2 c6d4 b2a1 d1a1 h8g8 f3g5 d6d5 c4e2
+"excess (model p >= 5%, human avoided)",2000,qGTpusYh-18,f1b5,0.05847893480706434,opening,0.08814060223991715,capture,False,material,7.0,a6b5 c3b5 c7c6 b5c3 b7a6 g5f6 e7f6 c3e2
+"excess (model p >= 5%, human avoided)",2000,60zz9kvW-29,c6e5,0.06123131469164111,middlegame,0.9199678307045405,quiet,False,no material,,e4c3 f6d5 e1g1 d5c3 b2c3 c8c3 c2c3 e5f3
+"excess (model p >= 5%, human avoided)",2000,xrFtBTMO-44,d3d4,0.4727720213521183,middlegame,0.5994133477322012,quiet,False,material,17.0,g7h8 g2g3 g8d8 d5e4 f6d4 g1g2 d4c3 b2c3
+"excess (model p >= 5%, human avoided)",2000,HDvqRF2o-50,d4c6,0.050280446875126075,middlegame,0.28125401015086293,capture,False,material,1.0,b7c6 d3d4 e6d7 c5a5 a4a5 b4a5 f6f8 a5a6
+"excess (model p >= 5%, human avoided)",2000,A5mcrvBz-40,c1d2,0.09805885457302656,middlegame,0.027608582058630926,capture,True,material,5.0,h3g2 f2g2 e4g4 f1f2 g4g2 f2g2 g6e4 f3e5
+"excess (model p >= 5%, human avoided)",2000,GJDMO9jl-23,c8d7,0.14719240487638965,middlegame,-0.005523063840027986,quiet,False,material,17.0,f4f5 g6h8 f5f6 g7f6 f1f6 d7e6 c1g5 h8g6
+"excess (model p >= 5%, human avoided)",2000,BVsPqFEb-18,a3b4,0.09148739120789003,opening,-0.020248671941687335,capture,False,material,1.0,a5a1 c3b1 g7f6 g1e2 c6c5 e1g1 a1a6 b4c5
+"excess (model p >= 5%, human avoided)",2000,ElrtBett-19,h7h6,0.11910765767061572,opening,0.09179287520599799,quiet,False,material,5.0,h1g1 g7g6 f4h6 b5b4 h6f8 e7f8 g4g5 f6h5
+"excess (model p >= 5%, human avoided)",2000,JcfFalNb-80,a4a5,0.08848833374711886,endgame,-0.5898935033338968,quiet,False,material,7.0,f3f2 e5f5 f7f5 g4f5 g6f6 d5d6 f2f1q d6c7
+"excess (model p >= 5%, human avoided)",2000,g7SwjWN9-36,c3e4,0.07047252657428851,middlegame,0.5145372698595796,quiet,False,no material,,e7c6 d4d5 f5e6 d5d3 e8f8 e4g5 e6f5 d2e4
+"excess (model p >= 5%, human avoided)",2000,aCpt9x9p-35,d5f4,0.05182834260724758,middlegame,-0.38267322453551655,capture,False,material,7.0,d2f4 f7f5 d1d6 c7e7 e4c6 b7c6 d6c6 e7f7
+"excess (model p >= 5%, human avoided)",2000,GRBmsOBw-20,c1e3,0.09313796048005517,middlegame,0.32800616233572355,quiet,False,no material,,a7a5 h2h3 g4h5 a2a4 d8d7 e3c1 d7f5 b3c2
+"excess (model p >= 5%, human avoided)",2000,q522s8xR-71,b3d2,0.24057821227882295,middlegame,0.3684413245771039,capture,False,mate,1.0,b6b7
+"excess (model p >= 5%, human avoided)",2000,YuXl8EYY-21,f5e4,0.06752699322555036,middlegame,-0.011045790736668448,capture,False,material,11.0,b4c5 e4e3 f2e3 c8g4 d1e1 e7f5 c2f5 f8f5
+"excess (model p >= 5%, human avoided)",2000,QLwOo577-32,f6e7,0.053456966815306366,middlegame,0.33128811596131613,quiet,False,material,9.0,d6h2 g1g3 h2h1 e2f1 h1e4 d1e2 e4e2 e1e2
+"excess (model p >= 5%, human avoided)",2000,sBk6Aztm-67,f2e1,0.15236713088685874,middlegame,0.5091022652078274,quiet,False,material,13.0,f3g4 e1f2 g4d7 f2f7 d7d8 f7f4 h2g1 h7h5
+"excess (model p >= 5%, human avoided)",2000,e19YaQ9a-14,b2f6,0.11566162548278698,opening,0.022088886419503906,capture,False,material,19.0,d8f6 d3d4 g7g5 g2g3 g5f4 g3f4 c6b4 h1h2
+"excess (model p >= 5%, human avoided)",2000,QUp978AX-37,f7f6,0.10833114868608848,middlegame,-0.46992032804376727,capture,False,material,1.0,c2f5 g8h8 d4h4 h7h6 h4g4 f8f7 g4g6 d8g8
+"excess (model p >= 5%, human avoided)",2000,sBk6Aztm-67,f2h4,0.20791066996588478,middlegame,0.5091022652078274,quiet,False,no material,,h2g1 h4g5 g1f2 g6f4 d3c4 g5h4 f3g3 h4g3
+"excess (model p >= 5%, human avoided)",2000,EXVhNwkj-16,d2d4,0.6265554681627667,opening,0.7728233260281565,capture,False,no material,,c4e5 d4e5 f6e5 h1e1 g8f6 b1c3 e5c5 f2g3
+"excess (model p >= 5%, human avoided)",2000,JyWPj2wK-19,c6e5,0.16638322596034788,opening,0.38267322453551644,check,True,no material,,b5d6 e8f8 e1g1 d8f6 g2g3 e5f3 b3f3 h7h5
+"excess (model p >= 5%, human avoided)",2000,HQgYRlLg-36,f3e4,0.0839050843688415,middlegame,-0.18916222389749016,capture,False,no material,,c4e4 c3e4 f5e3 f2e3 b7b5 h1e1 f8d6 e4d6
+"excess (model p >= 5%, human avoided)",2000,fvfFv9ZH-59,f5d3,0.1925242463098719,middlegame,-0.37794896666438593,quiet,True,material,9.0,f1f3 h3e6 f3d3 h8g8 d3e3 e6g6 f4g3 g6g3
+"excess (model p >= 5%, human avoided)",2000,g7VcqUHW-22,b5b7,0.054285536627834426,middlegame,-0.37794896666438593,capture,True,material,13.0,e7e4 e1f1 d4d3 b1d2 e4e2 f1g1 a5b6 a1f1
+"excess (model p >= 5%, human avoided)",2000,dRdoonw8-22,e4e5,0.08154551546641467,middlegame,-0.06251373464974186,capture,False,no material,,d7e5 d3f1 h7h6 g5h4 e8g8 a3a4 b5b4 c3a2
+"excess (model p >= 5%, human avoided)",2000,Wy7SuADp-29,g8g7,0.16264281106573147,middlegame,-0.08631357043950083,capture,False,no material,,e5d6 c7d6 c3e4 g6e5 d2c3 f7f6 e4g3 e5f3
+"excess (model p >= 5%, human avoided)",2000,6YZqS5bi-25,c5d4,0.0859850111532232,middlegame,0.04966717930478581,capture,False,material,7.0,f3e4 d5c4 d3d4 f8d8 d4c3 a5c3 b2c3 b7b5
+"excess (model p >= 5%, human avoided)",2000,VMxWOqcA-66,g2g1,0.11779514171453127,middlegame,-0.03312659462428813,quiet,False,material,19.0,f8a8 d6d8 a8d8 h5h6 d8a8 h6g5 g8f8 g5h6
+"excess (model p >= 5%, human avoided)",2000,ttzdZWCs-37,g7f8,0.3665382731898311,middlegame,0.22090456418291726,capture,False,material,9.0,d3g6 d7e6 a1f1 f8e7 e3g5 e7d6 g3f5 d6c5
+"excess (model p >= 5%, human avoided)",2200,u8xhysXw-56,f5c5,0.07395342240813761,middlegame,0.630315302863484,quiet,False,no material,,c7b8 c5e3 h4h5 e2f1 b8a8 e3e4 f6f5 e4d5
+"excess (model p >= 5%, human avoided)",2200,BjGEbgab-87,f7f8,0.12084311118064725,endgame,0.6980297846771675,quiet,False,no material,,h4h5 f5f4 b7b8 f8e7 g3f4 g6h5 b8b5 a4a2
+"excess (model p >= 5%, human avoided)",2200,m9GWqDp0-45,g7g6,0.05567948348839365,middlegame,-0.21739933009056167,quiet,False,no material,,g3e4 g8f8 e4f6 d7b5 g2f1 b5b2 c2b2 c4b2
+"excess (model p >= 5%, human avoided)",2200,mcLFbBWY-44,g6g3,0.14863501181679187,middlegame,0.8435906240046023,capture,False,material,1.0,h4g3 f5h5 c7d5 d1f1 d5f6 h5h3 g3e5 f7e5
+"excess (model p >= 5%, human avoided)",2200,QYLQMlcr-43,d5f4,0.209677764789572,middlegame,-0.09908992074917755,quiet,False,no material,,c5a6 d8d1 e1d1 c7b7 g3f4 e5f4 b2b4 f8e8
+"excess (model p >= 5%, human avoided)",2200,GKgD79ce-58,h3g2,0.10220245016281405,middlegame,-0.21739933009056167,capture,False,material,3.0,e4g4 g2h3 g4c4 a4a5 b6b5 f1g1 g8e8 b1d1
+"excess (model p >= 5%, human avoided)",2200,TFz5icmD-51,g4f2,0.052323221609344675,middlegame,0.7735637397422779,capture,False,material,1.0,g1f2 g8c8 f2g2 b8a7 a4a5 b6a5 d4d5 d7b7
+"excess (model p >= 5%, human avoided)",2200,cJbRGoAW-42,c3a5,0.056891310044654204,middlegame,-0.5934829880391912,check,False,mate,17.0,d4e3 b1d2 d8d2 c1b1 d2c2 g3f2 g4f5 a5d8
+"excess (model p >= 5%, human avoided)",2200,neSHPCtO-97,c8d6,0.23061459110974983,endgame,0.8928918959847916,quiet,False,material,5.0,b5b6 d4e5 b6b7 d6b7 c7c8q b7d6 c8h8 e5d5
+"excess (model p >= 5%, human avoided)",2200,iAdxMxw6-21,e4c3,0.1441853863514113,middlegame,0.7599102498640644,capture,False,material,13.0,c2c3 f2b6 c3g7 h8f8 c1h6 b8d7 f1h3 b6b4
+"excess (model p >= 5%, human avoided)",2200,ZBvSsMsB-44,c3a4,0.0638574838289145,middlegame,0.4799007788824048,capture,False,no material,,f6f3 g2f3 c4d2 a4b6 c8d8 f1d1 d2f3 g1g2
+"excess (model p >= 5%, human avoided)",2200,s0klhZix-39,d8c8,0.0648251539290151,middlegame,0.1677743630038182,quiet,False,no material,,a1c1 c8f5 e4f5 b7f3 g2f3 f4e2 g1g2 e2c1
+"excess (model p >= 5%, human avoided)",2200,s0klhZix-39,d8c7,0.12666785860846932,middlegame,0.1677743630038182,quiet,False,material,17.0,a1c1 b7c6 g1h1 c7b7 a4b6 a8b8 g2g3 f4h3
+"excess (model p >= 5%, human avoided)",2200,Y84yuiuu-60,e1e4,0.17356790535247665,middlegame,-0.6336325197714392,capture,True,mate,1.0,f2g2
+"excess (model p >= 5%, human avoided)",2200,dVzowCnO-22,c1b2,0.06885511721755543,middlegame,0.20332305345500945,quiet,False,no material,,a7a6 b5e5 c6e5 f3e5 c8f5 c4b3 a4e4 e2e3
+"excess (model p >= 5%, human avoided)",2200,KucGh71X-69,a3a8,0.06648168511032675,endgame,-0.3620596421959382,quiet,False,no material,,f2e3 a8a2 g2g4 h7h5 e3e4 h5g4 h3g4 g7g5
+"excess (model p >= 5%, human avoided)",2200,m9GWqDp0-51,c5d4,0.09740321645910406,middlegame,-0.1767064059509873,quiet,False,no material,,b2b3 c4a5 b3b4 a5c4 g2f1 c4e3 f1d3 e3d1
+"excess (model p >= 5%, human avoided)",2200,UAzJ31UL-106,g3f2,0.06691613329454485,middlegame,-0.03128746484284184,check,False,no material,,a3a2 f2e3 f6e6 e3d4 a2d2 d4c5 e6d6 f3f4
+"excess (model p >= 5%, human avoided)",2200,s0klhZix-15,e6e5,0.08141906585201839,opening,0.009204940005768991,quiet,False,no material,,f3g5 g8h6 e2f3 d6d5 c4d5 d8f6 f3g3 f8d6
+"excess (model p >= 5%, human avoided)",2200,7qRNApxx-65,b7b6,0.12668147952762412,middlegame,0.41212435215592347,capture,False,no material,,a5a6 d6b4 a6a8 g8g7 a8a1 f7f6 a1a7 d7e8
+"excess (model p >= 5%, human avoided)",2200,ikuRgJvc-47,g5e3,0.06348848461096326,middlegame,-0.4967241539237218,capture,False,material,1.0,f2e3 f3f1 d1f1 h7h5 f1c4 g8h7 c4f7 e8f8
+"excess (model p >= 5%, human avoided)",2200,PHz9IBMC-18,d3e4,0.15272484586916962,opening,-0.0972666270147664,capture,False,material,11.0,d6g3 h2g3 e7b4 e2c3 b4c4 h1h4 c4f7 c1g5
+"excess (model p >= 5%, human avoided)",2200,WT44JH3B-46,f5d6,0.14766490472279412,middlegame,-0.2761599286849903,capture,False,no material,,c5d6 e5d6 h8e8 g3f2 a4c6 g2g4 f7f6 f4e3
+"excess (model p >= 5%, human avoided)",2200,PHVo7ZvQ-51,f8g7,0.08326991629536779,middlegame,-0.007364026881329533,capture,False,no material,,e5c6 b7c6 d1d7 a8d8 d7d8 b6d8 f2f3 d8f6
+"excess (model p >= 5%, human avoided)",2200,eGHbCU1O-49,b5a5,0.19116601919485277,middlegame,-0.17492227430399732,quiet,False,material,15.0,b2b3 c4d2 e2d2 c8c3 g3e5 g8g7 e1b1 h6h5
+"excess (model p >= 5%, human avoided)",2200,zPmTZyFU-91,b6a6,0.0626936115535927,middlegame,0.3951733906222814,quiet,False,no material,,g4g5 f6h7 g1f2 h7f8 f3d5 f8e6 d8d7 g7f8
+"excess (model p >= 5%, human avoided)",2200,RGsHoL7V-22,c1g5,0.07489534057434084,middlegame,0.13359255887749932,quiet,False,material,11.0,f7f6 g5e3 c4b3 d1d6 b8c6 a2b3 f8d8 d6g3
+"excess (model p >= 5%, human avoided)",2200,wPjr99kk-15,e5e4,0.05575193255950176,opening,0.027608582058630926,capture,False,material,9.0,g5e4 f6e4 f3e4 f8e7 e1g1 a8b8 b5c6 a5c6
+"excess (model p >= 5%, human avoided)",2200,4ghQomvW-53,c4c3,0.11011338106194142,middlegame,-0.03680416882438742,capture,False,material,13.0,d2c3 e7f7 g1b1 g8e8 d5d6 e8e6 a2a4 a8d8
+"excess (model p >= 5%, human avoided)",2200,glvzH1Pl-27,d6h2,0.065606324002858,middlegame,-0.018408320257617294,capture,False,material,19.0,f3h2 c5d4 h2g4 d5f4 g5f4 c7f4 g2g3 f4f3
+"excess (model p >= 5%, human avoided)",2200,u6fYLKH9-12,c1f4,0.10142250651938375,opening,0.01472725511993267,capture,False,no material,,c5d4 c3d5 f6h5 g2g4 h5f4 d5f4 b8d7 d1d2
+"excess (model p >= 5%, human avoided)",2200,pxESgfVy-67,f6a1,0.2553488313767684,middlegame,0.025768853929465596,quiet,False,material,11.0,g1f2 e3e2 h5e2 a1f6 e2g4 g7h6 f4d4 a6c8
+"excess (model p >= 5%, human avoided)",2200,0jMEuOVY-25,f7f6,0.07562962009447251,middlegame,-0.44370076114453727,capture,False,no material,,e5f6 g7f6 g1h1 h8g8 d1e1 d8e7 f3d5 g8g6
+"excess (model p >= 5%, human avoided)",2200,MItkPOIu-11,d8b6,0.10504121610188745,opening,0.04783051496694113,quiet,False,no material,,c3b5 c6d4 f3d4 c5d4 c2c3 g8e7 b5d4 e8g8
+"excess (model p >= 5%, human avoided)",2200,N3G3Bzgk-29,f6e4,0.07063623309544133,middlegame,-0.17848937713669,capture,False,material,1.0,f3e4 d7e6 d4e6 f7e6 d2e2 d8h4 f1f4 h4h5
+"excess (model p >= 5%, human avoided)",2200,1Iy4VEXt-61,c5g1,0.12118041329235328,middlegame,0.5728322027036805,quiet,False,material,5.0,e5f5 h8h7 e4e6 f7f5 g4f5 d8d7 c3c4 b7b6
+"excess (model p >= 5%, human avoided)",2200,53shx0kr-29,d5d4,0.11750345222028867,middlegame,-0.06434736682123399,quiet,False,no material,,c3b5 g5g4 f3g5 e7g5 h5g5 d8g5 f4g5 b8c6
+"excess (model p >= 5%, human avoided)",2200,xZRJDf7h-17,f6d5,0.07331046643047477,opening,-0.0972666270147664,capture,False,material,5.0,c3d5 c8g4 h2h3 g4f3 d1f3 f8e8 c1f4 b8c6
+"excess (model p >= 5%, human avoided)",2200,QQW0itq2-13,g6h7,0.0666388536421268,opening,-0.05884521625417505,capture,False,material,9.0,d3h7 h8h7 d1d3 g8f6 g4g5 h7h8 d3g6 e8d7
+"excess (model p >= 5%, human avoided)",2200,0vTqRsuV-81,g7h8,0.08140883646659365,middlegame,0.04966717930478581,quiet,False,material,11.0,f2f4 f8g7 f4e5 h8e8 h5g7 h7g7 d5c5 e8d8
+human blunders (played),1000,DfcW04th-23,d8c8,0.001776536088208832,middlegame,0.042318630481324115,capture,True,material,3.0,d5f6 d7f6 g5f6 c7c6 f6g7 g8g7 b5e2 c8c7
+human blunders (played),1000,WC4WZCdh-27,e8g8,0.24758697317457223,middlegame,0.6696220333690042,quiet,False,no material,,f4d3 g8g7 a2a4 f7f5 e4f3 a8a7 c2c3 g7f6
+human blunders (played),1000,Uznv75Nx-52,e3f2,0.010127520291383658,middlegame,-0.12272786973603522,quiet,False,no material,,d6d5 f5f6 g7f6 f2e3 d5e4 f1f6 d8d6 f6d6
+human blunders (played),1000,FOa9PhrK-18,b2c3,0.3857253062819109,opening,0.06618056459826094,capture,False,material,1.0,a5b5 f4g5 g7g6 a2a4 b5c5 c1a3 c5c3 f1b1
+human blunders (played),1000,IfU2dFX5-26,c2c3,0.016293847798841698,middlegame,-0.17313699316852627,check,False,no material,,f8e8 f1e2 d8a5 b2b3 b7b5 a4c5 d4c3 d2d4
+human blunders (played),1000,XKLchhgm-35,d7e5,0.03306961650775394,middlegame,0.6884679720607463,quiet,False,no material,,b2b3 a4a3 d2b1 a3a2 b1c3 g8f6 e3f4 e5c6
+human blunders (played),1000,PSxKTyZ9-18,e3g4,0.037913119096859044,opening,0.4212525006821113,quiet,False,no material,,c7c6 d5e3 d7d5 d3d4 e6d4 c4d3 c8g4 e3g4
+human blunders (played),1000,DFztNEjF-16,g1f3,0.1055511138650613,opening,-0.005523063840027986,quiet,False,no material,,d6d5 e4d3 e5e4 d3c4 b5c4 f3d2 h7h5 d2f1
+human blunders (played),1000,aesHvLbG-22,d1e1,0.10321680350772133,middlegame,0.531917078637957,quiet,False,no material,,h4h5 c1d2 b8d7 h1g1 h5h2 e2d1 d7b6 c4b3
+human blunders (played),1000,Mf5AtM5v-34,e4d4,0.32004461765140924,middlegame,-0.5603325208774593,quiet,False,material,3.0,b4c5 g1h1 c5d4 a1a2 a8e8 h2h3 h7h5 g4h2
+human blunders (played),1000,4dCRnZRq-6,f3g5,0.0033608033636077224,opening,0.06251373464974197,quiet,False,no material,,f8e7 g5f3 g8f6 b1d2 e8g8 f1c4 f6e4 d2e4
+human blunders (played),1000,ZwSDVdD4-17,e4g4,0.005603799460293431,opening,-0.13178393307969216,quiet,False,material,23.0,f1e1 g4d7 f3d4 e8f7 h2h3 f8d6 e2g4 d7c7
+human blunders (played),1000,4dCRnZRq-49,e6a2,0.06695756282660023,middlegame,0.8756596306233266,capture,False,material,11.0,b7c7 f5d7 h2h3 f8f7 e1d1 a2e6 d1d2 e5e4
+human blunders (played),1000,m6Wuwrlz-22,f1d3,0.0780368549711856,middlegame,0.8155175767005143,quiet,False,material,5.0,b7b5 h2h4 g5h4 g3h4 a5a4 b2b3 a4a3 d3b5
+human blunders (played),1000,m0bwbHqn-49,b7c8,0.011479650894947561,middlegame,0.04048074642453492,check,True,material,3.0,h4g6 e7d6 g6h8 g8e7 b5c4 d6c5 h8f7 d8f7
+human blunders (played),1000,Fm2PALLX-10,c3e4,0.015418218517693049,opening,0.3998238118591688,capture,False,material,1.0,f6e4 g5d2 e4d2 d1d2 b8a6 d2e3 f8e7 d5c6
+human blunders (played),1000,GdedRQZJ-10,d2d3,0.0061283072328997745,opening,0.029448123176256447,capture,False,material,17.0,a6b5 c3b5 e8g8 e1g1 d7d5 e4d5 f6d5 d3d4
+human blunders (played),1000,Nzi6AL90-9,c8f5,0.01697564824428262,opening,0.025768853929465596,capture,False,material,3.0,g2b7 b8d7 b7a8 d8a8 g1f3 f5h3 c2c3 f8d6
+human blunders (played),1000,yhj5D0wx-27,a7a5,0.042013610330099566,middlegame,0.6562077302261149,quiet,False,no material,,c1e3 d4h4 e2g4 h4g4 h3g4 f5e3 f2e3 c8g4
+human blunders (played),1000,ySlznkB8-16,c4f7,0.09013070548364073,opening,0.07167742894150164,capture,False,material,3.0,d8f7 e5f7 e8f7 f2f3 h8e8 b1d2 a7a5 d2c4
+human blunders (played),1000,jaM0Evu4-73,h8e8,0.0684608790593689,endgame,0.8047640508990315,check,False,material,3.0,g2e2 e4f3 e2e8 f3g4 e8g8 g4f5 g8h8 a5a4
+human blunders (played),1000,i9UAlR0B-7,d7d5,0.09950270418397596,opening,-0.045993527135398726,capture,False,no material,,c4d5 c6a5 a2a4 h6g8 d5a2 g8f6 d1e2 e7e5
+human blunders (played),1000,EUQck1B8-8,c3b5,0.04048275739139169,opening,-0.07716994282050627,check,True,material,3.0,d8a5 c2c3 a5b5 b2b4 b5c4 f4d2 c4g4 g1f3
+human blunders (played),1000,8RhH1L9s-22,c4d5,0.3153815356234714,middlegame,0.06434736682123421,capture,False,no material,,f6d5 e4d5 c6e7 c3d2 e7d5 c2c4 d5e7 f3h4
+human blunders (played),1000,AKscRJbE-24,c3a4,0.04729049471878019,middlegame,0.6498724314542224,capture,False,no material,,e5f3 g2f3 d7e6 b3b4 f6d7 b2d4 h8g8 h3h4
+human blunders (played),1000,Wh5fEuOi-33,g3f1,0.1055317886482104,middlegame,0.611078905486822,capture,False,material,5.0,h2f2 f1g3 f3e5 d8d3 d1d3 g3h5 e5d7 f8e8
+human blunders (played),1000,AtDlyCX0-20,b2b4,0.03452301209942618,middlegame,-0.22964254599053902,quiet,False,material,3.0,c6d4 f3d4 g4d1 b4c5 d6c5 d4b3 d1g4 g1g2
+human blunders (played),1000,0xolX5Lv-32,b7a8,0.6944590261940911,middlegame,-0.31976668654666385,quiet,False,material,9.0,d8c7 d2d4 c5d4 b3c4 h8f8 a2a3 b8d7 a8f8
+human blunders (played),1000,gUiurSWN-16,f4g5,0.01800721024318404,opening,0.04415622818058207,capture,False,no material,,d7e5 d4e5 f6d7 d1e2 d8b6 e1c1 d7e5 c2c3
+human blunders (played),1000,6DF4LrKb-15,f6d5,0.0015828861808071212,opening,0.2676353272022416,capture,False,material,1.0,g5d8 d5c3 b2c3 e8d8 h3g5 f8e7 g5f7 d8e8
+human blunders (played),1000,PsR7h9PQ-9,h7h6,0.04248668409462361,opening,0.21037209515647115,capture,True,material,5.0,g5f7 e8f7 d3g6 f7g6 d1d8 b8c6 d8d1 c8f5
+human blunders (played),1000,17wQyZdy-13,f8e8,0.04556044765371247,opening,0.13178393307969238,capture,False,no material,,e2d4 c6d4 d3f2 d7d5 d2d3 d4f5 f1e2 f5d4
+human blunders (played),1000,f1x5UdUf-5,d5d4,0.01797253700696533,opening,0.018408320257617294,capture,False,no material,,f3e5 c7c5 g2g3 f8d6 e5c4 d6c7 f1g2 h7h5
+human blunders (played),1000,sZt5ToZd-14,f3d4,0.027345146553741904,opening,-0.27105028399686026,capture,False,material,1.0,g4d1 d4f5 d1e2 f5g7 e8d7 c3e2 b4d2 d3d4
+human blunders (played),1000,bmxf3RxC-25,c6e5,0.002392599992365245,middlegame,0.06801331571266922,capture,False,material,15.0,c4e5 d8d5 f1e1 a8d8 d3d4 c7c5 d4c5 f6g7
+human blunders (played),1000,U0hyxKMI-7,c8d7,0.02484987246955507,opening,-0.08814060223991704,quiet,False,material,19.0,d4d5 c6b4 f1c4 c7c6 e1g1 d8c7 b1a3 e7e6
+human blunders (played),1000,Wh5fEuOi-13,e8g8,0.2697256838887018,opening,0.04048074642453492,quiet,False,no material,,e1c1 d6c7 d3d8 f8d8 d1d8 c7d8 f3e5 d8c7
+human blunders (played),1000,ZRHs5gh2-24,c1d2,0.04941897702385927,middlegame,0.865871747828094,quiet,False,no material,,c6c5 d2e3 a5c6 b1d2 c6e5 d3d4 c5d4 e3d4
+human blunders (played),1000,IfU2dFX5-36,c3b4,0.000990804203317005,middlegame,-0.44812565380082303,capture,False,material,1.0,a5b4 b2b3 d8e7 c5e4 b8d7 e1c1 f6e4 f3e4
+human blunders (played),1000,a51oVR6r-5,b7b6,0.002024144557291704,opening,-0.0972666270147664,capture,True,material,1.0,b5c6 c8d7 c6a8 d8a8 d2d3 g7g6 a2a3
+human blunders (played),1200,rXpSawQY-27,g6h4,0.012020593259563445,middlegame,-0.24700668659942215,quiet,False,no material,,b1d2 e8f8 a2a4 d8e8 d4f2 h4g6 d2b3 c7c5
+human blunders (played),1200,uuqrukGU-38,f3g5,0.006393459630005444,middlegame,0.7591312544737976,capture,False,material,23.0,a5e5 c4e2 e5f6 h3h4 h6g4 e1c1 a8c8 f2f3
+human blunders (played),1200,AgonE9WV-35,g4f3,0.0012000284854575582,middlegame,-0.24181351290257014,capture,False,material,1.0,d4f3 e8g8 a2a3 b4a5 e4d6 f8d8
+human blunders (played),1200,gPu651vB-30,f3h5,0.0059173610817387454,middlegame,0.07350876658108008,quiet,False,no material,,d7f6 h5h4 d6f4 h4f4 b6b2 a1b1 b2c3 f4e3
+human blunders (played),1200,7FW6vtq1-23,f6e4,0.6284491326037126,middlegame,0.837650351766402,quiet,False,no material,,f1e1 f8e7 e1e4 c8f5 e4f4 h8f8 c2c3 c6c5
+human blunders (played),1200,6OZ0yK9w-16,d2f4,0.08229908600397344,opening,-0.31147856287319997,quiet,False,material,15.0,d7d5 c4d3 c6d4 g1f3 d4b3 a1b1 e4c5 d3e2
+human blunders (played),1200,AgonE9WV-23,c5b4,0.019278435509105896,middlegame,0.39361872181494917,quiet,False,no material,,e1f1 b4c5 d3c2 a6a5 f2f4 g7g6 d1d2 b8a6
+human blunders (played),1200,R7XXsYXb-44,b2b4,0.0006578671357638326,middlegame,0.9508948726828645,capture,False,material,1.0,g7a1 g1f2 a1d4 f2g1 d4e3 f4e3 b6c6 d6f5
+human blunders (played),1200,mvVw8khY-36,b1a1,0.006923072380570657,middlegame,0.7858318358638439,quiet,False,no material,,f6e8 f3d2 b3e6 b2b4 c5b4 a2b2 a5a8 b2b4
+human blunders (played),1200,zAFrrSPC-25,f6g4,0.0022330204280143246,middlegame,-0.19802236203525903,capture,False,material,1.0,d1g4 d7d6 g4d1 c7b7 b2b3 c6c5 c3e2 c5d4
+human blunders (played),1200,93FGIK4q-21,e7d8,0.008887120718106616,middlegame,-0.1713505735471178,capture,False,no material,,d5d4 d7d5 d2d3 c8e6 f2f4 f7f5 e5f6 d8f6
+human blunders (played),1200,2yR01hwX-50,g2g4,0.07612695230937357,middlegame,0.09179287520599799,quiet,False,no material,,c8c3 d1d3 d8c8 e2d1 f7e6 a2a4 a6a5 h3h4
+human blunders (played),1200,NwpdaYWk-59,c6e5,0.0788409097598237,middlegame,0.19802236203525903,quiet,False,no material,,g4g5 a5a4 b2b3 a4d7 a1g1 h2h3 h4f4 c8b8
+human blunders (played),1200,3xRc2rqB-71,f7c7,0.0678358616227836,middlegame,0.9508948726828645,capture,False,material,21.0,b2b3 d5c5 b3b8 f8e7 c1c2 c4c3 f4g3 c7d7
+human blunders (played),1200,TfBVIvxd-25,e8d7,0.4306855631411274,middlegame,0.15881468893076067,quiet,False,material,7.0,f2f3 g4h5 f7h5 f6h5 b3f7 d7c6 f7h5 g7g6
+human blunders (played),1200,BHzHdyei-25,b7e4,0.23976973175171432,middlegame,-0.4197369863516568,quiet,True,no material,,d1d4 g8f6 c5d6 h7h6 f3e5 e4b7 c3c4 b5c4
+human blunders (played),1200,FA1UkYU9-28,b2f6,0.1836580384676231,middlegame,0.042318630481324115,capture,False,material,3.0,e7f6 e1e8 d8e8 b1c3 f6c3 a1d1 c3b2 a3a4
+human blunders (played),1200,4gJaZYfK-12,b1c3,0.351067163359075,opening,0.7705894094719323,capture,False,material,19.0,a5c5 e4d5 e6d5 d1d5 c5e7 d5e4 c8e6 e1c1
+human blunders (played),1200,ji3YIMJL-8,g5e4,0.7546099530437059,opening,0.20685025870685192,quiet,True,material,5.0,d7d5 c4b5 d5e4 b5c6 b7c6 e1g1 f8d6 d1e2
+human blunders (played),1200,KcATHntq-27,e7a3,0.2065771758523405,middlegame,-0.2642136332285364,check,False,material,5.0,f1e1 e8f8 a1d1 f6d5 b2a3 f8g8 f4e5 h7h5
+human blunders (played),1200,yWH1XwRH-88,c5d4,0.3140184243783534,endgame,0.0,quiet,False,no material,,c7c6 g4g5 c6b5 d4d3 b5c5 d3e4 c5c4 e4f3
+human blunders (played),1200,TwFJKcv9-28,f3h4,0.0008884285858591805,middlegame,0.08448595789213731,capture,False,material,11.0,d8h4 g2g3 h4e7 e4c5 e7c5 d1d2 a8f8 b2b4
+human blunders (played),1200,YfPRO7xG-8,d1e2,0.16602439216852963,opening,0.022088886419503906,quiet,False,no material,,d8e7 f3g1 g8f6 b1c3 c6d4 e2d1 d7d5 c4d5
+human blunders (played),1200,PGW3ysGx-19,c6e5,0.043239122973835364,opening,-0.49255237759083526,capture,True,material,9.0,d1d5 d8d5 c4d5 g8h8 f3e5 f6e5 c1e3 c5e3
+human blunders (played),1200,6GM5IF3P-51,g7h6,0.02796364689782131,middlegame,-0.4994926602890618,capture,False,material,3.0,f6f7 a3f3 g2f3 c1c3 f3g2 c3c7 f7c7 c8a7
+human blunders (played),1200,0VYTIPw1-40,h2h3,0.05642843474280309,middlegame,0.2015574636235884,capture,False,material,1.0,g4f3 f2d2 f3d1 f1d1 c6c5 d2a5 d6b6 b2b4
+human blunders (played),1200,Afb5PlH7-29,c7c3,0.00034232591892694006,middlegame,-0.21564460185454604,capture,False,material,1.0,e1c3 b8d7 e5d7 e8d7 f1e1 a8c8 c3b3 d7c7
+human blunders (played),1200,BSHxpvMH-26,d5d6,0.006284204747829686,middlegame,-0.0496671793047857,capture,False,no material,,f5d6 c7a7 h7h6 g5h3 d6c4 d3c4 g6g5 b1a3
+human blunders (played),1200,XpGw9hTI-65,b8b7,0.7689205179129455,middlegame,0.1027345008751015,quiet,False,material,5.0,b3a4 c8a8 a4b5 b7c7 a1a8 e7d6 a8e8 e5h2
+human blunders (played),1200,SkcHJxSq-9,c8a6,0.15913443984893624,opening,-0.04783051496694113,capture,False,material,19.0,b3c4 c6d4 f3d4 d8d4 c1b2 e7e5 d1c2 f8c5
+human blunders (played),1200,7FW6vtq1-9,g8f6,0.27862940388636565,opening,0.8563577213871303,quiet,False,no material,,b1c3 d5g5 h4g5 f6h5 c3d5 b8c6 h1h5 c8g4
+human blunders (played),1200,Wq4zZnC3-46,f7g7,0.2801997437340629,middlegame,0.4059924697129018,quiet,False,no material,,h8e8 e1g1 d2b3 a2b3 e8e2 g7h7 e2c2 g1g6
+human blunders (played),1200,dQ1TQFYl-41,g4e3,0.7130469871352201,middlegame,0.6961369254079877,capture,False,no material,,f1f7 e3d1 f7f8 d8e7 f8b8 d1b2 b8c8 e7d7
+human blunders (played),1200,R7XXsYXb-45,d5d4,0.002042680398835306,middlegame,0.8239707243286587,check,False,mate,7.0,d6c4 b6a6 b4b5 a6b5 e3b3 b5c6 c4a5
+human blunders (played),1200,pKoTQS3p-35,a7a5,0.011418767715619694,middlegame,0.7008508839914629,quiet,False,no material,,h3f3 b4b6 a2a4 a8d8 c1b2 c5e7 d1d8 f8d8
+human blunders (played),1200,7aWf7Kkx-4,e2e3,0.06068887958595809,opening,0.12635283528671892,quiet,False,no material,,e7e5 f4e5 f7f6 f1e2 f6e5 e2h5 e8e7 d4e5
+human blunders (played),1200,NXOiTu3Z-10,a2a3,0.005856397403009883,opening,0.2625002826169398,capture,True,material,9.0,g4f2 c4f7 e8f7 f3e5 f7g8 d1h5 d8e7 e5c6
+human blunders (played),1200,Jl4F0ZUa-39,g8f8,0.005015535268058916,middlegame,0.9295534706731845,check,True,material,3.0,h4d8 d7e8 d8d6 f8g8 d6e7 b2b8 e7c7 b8b2
+human blunders (played),1200,CuJIul7A-43,f6g4,0.07862183330654836,middlegame,0.7920870710745882,capture,False,no material,,e2g4 d4g4 d1c2 b8c6 c2c5 f8g8 c5d6 g4f5
+human blunders (played),1200,PGeHUVzF-30,d3b3,0.0057158124368479135,middlegame,-0.33782797279084054,capture,False,material,27.0,g7a1 b3b7 c6a5 b7c7 d8c7 f4c7 a5c4 e1a1
+human blunders (played),1400,UIrthxgB-34,g5f3,0.0016586843726941428,middlegame,0.23486771995153433,capture,False,material,1.0,f4e6 a1d1 f6d7 c2b1 b7b6 a2a4 d8e8 c3c4
+human blunders (played),1400,ZCXsjIaB-26,d1h5,0.025490405715339552,middlegame,-0.22090456418291726,capture,False,material,1.0,h6g5 c1g5 c5e7 g5f4 d8e8 h5h3 d7b5 c2c4
+human blunders (played),1400,kctB5PhA-16,e1g1,0.006521841557314969,opening,0.9122799460821054,capture,True,material,5.0,d4d1 f1d1 c3c2 d1d3 c2b1b a1b1 g8e7 c1b2
+human blunders (played),1400,MIDahdHP-55,f5e4,0.483457504836062,middlegame,-0.03680416882438742,quiet,False,no material,,b4b5 g7f7 d3e4 a7b8 b5b6 f7f3 d1f3 f8f3
+human blunders (played),1400,8cCuIMRj-51,c6b4,0.10518857678195542,middlegame,0.6530515060610211,capture,False,material,5.0,d5h5 f7f5 e4c4 b4c2 c4c2 c5c4 e6e7 f8e8
+human blunders (played),1400,WE0H6O2A-31,e7g5,0.00026064138160569896,middlegame,0.9378065765543342,capture,False,material,1.0,d5g5 h7h6 g5a5 a6b7 f3e3 b7c6 a5a7 c6g2
+human blunders (played),1400,OvcFaQ8R-35,f6h7,0.005382713602115517,middlegame,0.5886917943031451,quiet,False,no material,,f4f5 g6f5 h3f5 e6f5 d2g2 h7g5 h4g5 h8h1
+human blunders (played),1400,xUxhkobP-41,h8g8,0.006174425722207598,middlegame,0.038642588404868006,quiet,False,material,3.0,a1e1 e8d7 e1e4 d7c8 f1e1 f5f6 e4e3 d8d2
+human blunders (played),1400,9oP9FO4G-31,d5b6,0.16438008514634433,middlegame,0.10091254936416671,quiet,True,material,3.0,c4c5 c6d4 c5d6 d4e2 c2c3 b6d5 b1c2 c7c5
+human blunders (played),1400,uHn1AsKk-33,g6e7,0.012082691648340456,middlegame,-0.029448123176256558,capture,True,no material,,b7c7 f8b8 f1d1 b8b2 c7g3 c6a5 d2a5 a8a5
+human blunders (played),1400,DaN4xJf6-46,f1d1,0.012041647623172473,middlegame,0.8807134526073319,quiet,True,no material,,d7f5 g3f3 f5f3 g2f3 d2f4 b1a1 a5a4 g4e3
+human blunders (played),1400,Bx8RgfTK-46,c3c4,0.023816033700480417,middlegame,0.6551581910884625,capture,False,no material,,b7d5 d1d5 f5e7 d5f3 b5c4 g4e3 g6h6 a2c4
+human blunders (played),1400,OvcFaQ8R-34,f3f4,0.022976348484615668,middlegame,0.036804168824387196,quiet,True,material,27.0,f6e4 c3e4 g6e4 f4f5 f7f6 f5e6 d7e7 g5f4
+human blunders (played),1400,zUcn8pYB-20,e2e4,0.004048941641518224,middlegame,-0.051503507787250435,capture,False,no material,,d5f4 d4c6 f4g2 e1f1 b7c6 d1e2 g2h4 g3h4
+human blunders (played),1400,pFqOrl8N-49,c6e4,0.0017911280053047771,middlegame,0.8983547057193231,capture,False,material,1.0,e7e4 g6c6 c2c4 h7h6 c4c5 c6c7 e4d4 c7f7
+human blunders (played),1400,nLteKafk-6,c1e3,0.10963569536046167,opening,0.5008731028526443,quiet,False,no material,,e7e6 g1f3 d7d6 f3e5 d6e5 g2g3 g8f6 f1g2
+human blunders (played),1400,0VaGtafF-47,d4b5,0.047626242030209535,middlegame,0.8209926863416359,capture,False,material,15.0,d3b5 d5d4 b5c6 b7b8 e1g1 d4d3 f1d1 d8d5
+human blunders (played),1400,DMxlPvsu-9,c6e7,0.0072404357852965135,opening,0.009204940005768991,quiet,False,no material,,d2d4 h7h6 g5f7 e8f7 d5d6 c8e6 c4e6 f7e6
+human blunders (played),1400,LNgTMqlE-43,b7c6,0.7385881101907205,middlegame,-0.011045790736668448,capture,False,material,3.0,d4c6 c8b7 c6a7 e4e6 a7b5 e6c6 c3d3 d7e5
+human blunders (played),1400,kioWTdwQ-35,b8a6,0.02405475198454214,middlegame,-0.04048074642453492,capture,False,no material,,d2c4 d6c5 c4a3 g6e5 f3d4 c5e7 e3e4 d5e4
+human blunders (played),1400,CeO03DNy-45,f5d6,0.013500701166648883,middlegame,0.7575667184065671,capture,True,material,25.0,e1e6 e7d7 f4f5 a8e8 f1e1 d6e4 h2h4 c4c3
+human blunders (played),1400,2AUvRjx4-53,b7a8,0.05139939281125266,middlegame,0.6509346652403711,capture,False,material,11.0,e2e6 g8h8 f2f3 c8e8 d7e7 f4d4 g1h1 a8d5
+human blunders (played),1400,6UCBssrs-6,c4f7,0.015138485918582942,opening,0.20685025870685192,capture,False,material,1.0,e8f7 f3e5 f7g8 f2f3 d7d6 e5d3 d6d5 b1c3
+human blunders (played),1400,RnXt4CeN-30,c3d5,0.1470065097744166,middlegame,-0.08631357043950083,capture,False,material,1.0,e6d5 f2f4 f6f4 g2g3 f4d4 d3b5 c8e6 h1e1
+human blunders (played),1400,yOhjpG1H-8,c4b3,0.03551266699203084,opening,0.194482101581952,capture,False,no material,,d5e4 f3g5 e8g8 g5e4 f6e4 d3e4 d8d1 e1d1
+human blunders (played),1400,oqkFHEaT-40,d4f5,0.03283894634220692,middlegame,-0.14982878057533988,quiet,False,no material,,a2e6 f5d6 c7d6 g3g4 b8c6 g4g5 f6f5 c3c4
+human blunders (played),1400,yFzbOeES-14,e4f5,0.0026287257752660867,opening,0.8130362335185968,capture,False,no material,,d5c4 f2f4 e8f7 f4e5 c6e5 c1f4 f8d6 c3e4
+human blunders (played),1400,amVLxITD-38,g3g4,0.11794917375527228,middlegame,-0.37161924024477955,quiet,True,material,3.0,h7f6 h5g6 f6g4 g6g4 f8f6 g1f3 g8h8 f3g5
+human blunders (played),1400,WvLQipJ6-16,d1e2,0.014152202981845398,opening,-0.4841406170566356,capture,True,material,23.0,b4d3 c2d3 f6h5 h1g1 d8d7 f4h2 f7f5 e1c1
+human blunders (played),1400,3U87Lnaq-15,f6g4,0.15369944448086706,opening,0.10819617321029762,capture,False,material,17.0,e5d6 e7d6 c2e4 g4f2 e1f2 a8b8 d2c4 d6e7
+human blunders (played),1400,MMzeOUF7-26,d2e4,0.012211072008701744,middlegame,0.5934829880391912,quiet,False,no material,,f6e7 c3d2 b5b4 e4f6 e7f6 g2c6 a8b8 a1c1
+human blunders (played),1400,dWO4yuzD-57,f7g6,0.8397068753767538,middlegame,-0.6087665859680308,quiet,False,mate,27.0,d2g2 a3b2 b1b2 e8e6 h1h7 g7h7 d3h3 h7g7
+human blunders (played),1400,pdohKrUg-11,f8d6,0.10032993901583269,opening,0.7645386487522983,capture,False,no material,,d3e4 d5e4 d2d4 e8g8 e1g1 b8d7 f2f4 e4f3
+human blunders (played),1400,ks8kOVbN-19,e8g8,0.39043710005681853,opening,0.01288656659904186,quiet,False,no material,,c3e4 a5d5 f3e5 d5e5 e4f6 g7f6 f2f3 g4f5
+human blunders (played),1400,TAmyYxn8-34,d3f5,0.16583877116919327,middlegame,0.7397724755278179,capture,False,material,1.0,f6f5 d4c5 d6c5 d1b3 b7b5 e1c1 c5c4 b3c2
+human blunders (played),1400,k5oAEH0Z-34,a1e1,0.07871371825092185,middlegame,-0.07899975702451478,quiet,False,no material,,b7a6 e4f5 a6f1 e1e8 c7e8 g1f1 c5c4 b3b4
+human blunders (played),1400,jN78Uidm-19,f6g4,0.035991707822484974,opening,-0.34271158976678273,quiet,False,no material,,f1e2 g4f6 e4e5 f6h7 e2f3 c7c6 e1c1 d8e7
+human blunders (played),1400,EF2DdxYm-43,c6c5,0.017315416176772493,middlegame,-0.034965500092233204,quiet,True,material,3.0,c3d5 f6g5 d5e7 g8h7 g4f5 h7h8 f5e6 f7e6
+human blunders (played),1400,jkvzeU8s-62,d6b5,0.02718223327251868,middlegame,-0.17848937713669,capture,False,material,17.0,c3b3 g4h5 g6h5 e4f3 b3b2 d1d7 h5g6 d7b7
+human blunders (played),1400,tb0up40T-74,f6g5,0.07005242419058831,middlegame,-0.011045790736668448,quiet,True,no material,,f8e7 d8e8 e7d7 e8a8 f1f7 a8a7 d7e6 a7f7
+human blunders (played),1600,1EyiBqoi-34,f3e3,0.0480605626893333,middlegame,0.7653024892527633,quiet,False,no material,,e7f5 e3h3 f5d4 c1d2 f6f5 d2b4 d7e5 b1d2
+human blunders (played),1600,FIe2HQNe-15,f6e4,0.7131243004859464,opening,0.5578013019209125,capture,False,no material,,d3e4 d8d1 e1d1 e8c8 c1d2 f5e4 b1c3 e4g6
+human blunders (played),1600,Zm3FP3MM-59,e5d3,0.005540063684804649,middlegame,-0.4656056972170326,capture,False,material,7.0,b2d4 b6a5 h6h5 d3e5 d4e5 f6e5 h5e5 b7b5
+human blunders (played),1600,bAFrkthW-37,c6e4,0.008590767460279595,middlegame,0.7296058968038295,capture,False,material,27.0,b1b2 f8c8 c7c8 a8c8 g1c1 c8c7 c2c4 f7f6
+human blunders (played),1600,a4fPbfbe-24,g7g8,0.8393686026240599,middlegame,0.4332916606808259,capture,False,material,1.0,h8g8 c1h6 f8e7 c3d5 e7f7 d5b6 g8g1 e1e2
+human blunders (played),1600,zvmV45oY-41,g7h6,0.07878414405245239,middlegame,0.1372071305621756,capture,True,material,13.0,f4h6 h8g8 f1f6 f8e8 c1e3 d8d7 h6g5 e5g6
+human blunders (played),1600,l72zqYmx-12,d1f3,0.024205966653000618,opening,-0.07899975702451478,quiet,False,no material,,h7h6 g5h3 f8g7 c4b3 e6e5 b1a3 d7d6 c2c3
+human blunders (played),1600,oB2wGt12-42,h5f3,0.18771071871925846,middlegame,0.1100152968249073,quiet,False,material,13.0,c4c3 b2c3 e6d6 f3f6 d6d2 h3h4 c8e6 h4h5
+human blunders (played),1600,fesg7m7j-34,e1g1,0.12883098331115045,middlegame,0.04415622818058207,capture,False,no material,,f5e4 f3g3 f8f5 g1h1 e4d3 c2d3 e7f6 f2f3
+human blunders (played),1600,zsURcFCC-67,h6g5,0.022024550099484123,middlegame,0.2504609571538332,capture,False,material,5.0,g3f5 f4f5 d3f5 g6f5 h5e8 d7f6 h1g1 f6e4
+human blunders (played),1600,j0JDDjNJ-97,g8g4,0.0003249654506389434,middlegame,-0.0972666270147664,capture,False,material,1.0,h3g4 h5h7 f4f5 h7g7 g4h3 g7g1 f5f6 g1h1
+human blunders (played),1600,l72zqYmx-35,f8e8,0.000406412385833794,middlegame,0.8773660667780065,capture,True,material,1.0,e4e8 d6f8 e8f8 g7f8 d1d4 h5g7 d4d8 g7e6
+human blunders (played),1600,4GYrrLpy-19,g7g6,0.03248103978655835,opening,-0.2981188457548244,capture,False,material,11.0,f4e6 f7e6 f1c4 f8g7 a1d1 h8f8 f3h3 a5h5
+human blunders (played),1600,gv6G58EL-34,d1h5,0.08270738166627917,middlegame,0.49533609492007136,quiet,False,material,9.0,e6f4 h5f3 g7g6 e7c8 g6f5 g2g3 f5e4 f3e4
+human blunders (played),1600,7l7vcioA-31,d4e6,0.009127864320990123,middlegame,0.5077371173944412,quiet,False,no material,,d1b3 g7g6 h5d5 h6h5 f2f4 c7c6 d5c4 h5h4
+human blunders (played),1600,Z83ujMfB-11,d8c7,0.006107824739895118,opening,0.4883578415566272,quiet,False,no material,,c3b5 c7c6 e2e3 f8c5 b4c5 c6c5 d1d6 c5d6
+human blunders (played),1600,jUTxFRlQ-55,g5d2,0.2142575298023735,middlegame,-0.038642588404867895,quiet,False,material,19.0,e1e2 d2e2 f3e2 c7e5 g4e5 f8b8 g2g1 a6a5
+human blunders (played),1600,3tLIxneC-23,b8c6,0.027138833972513758,middlegame,0.9025340183986559,quiet,False,no material,,b1c3 c8g4 f3g5 g4e2 e1e2 h7h6 g5h3 g6g5
+human blunders (played),1600,KD2RkDO2-17,f5e4,0.5206542567763321,opening,-0.46271691095305634,check,False,material,5.0,d1h5 e8f8 h4g6 f8g7 g6h8 d8h8 d5c7 h8f8
+human blunders (played),1600,yU0LX05D-78,e6e7,0.07478364263101911,endgame,0.6796525372148079,capture,False,no material,,h2h6 e7b7 g8f8 e5e6 h6h2 b7a7 h2h1 a7d7
+human blunders (played),1600,BxA1rqgA-86,d2e2,0.2600662986845761,middlegame,-0.08448595789213709,quiet,False,no material,,g5g4 h3g4 f5g4 f3g4 f4e4 d3e3 e4g2 e2d1
+human blunders (played),1600,mR49uE4D-18,a1c1,0.000299091112709033,opening,0.6951868490180511,capture,True,material,1.0,e4g3 h2g3 g7g6 f4d2 f8g7 f1e2 g4e2 h1h4
+human blunders (played),1600,QTpdldcA-17,f8b4,0.19598309239775558,opening,-0.31645722029777434,quiet,False,material,19.0,b1c3 b4c5 c1e3 b6b2 c3e2 b2b4 e1f1 f7f6
+human blunders (played),1600,w7kynnyA-47,a8c8,0.0030031127479310513,middlegame,-0.33128811596131624,quiet,False,material,13.0,g5f6 e8d7 a1b1 f8d6 b1b7 c8c7 f6f7 d7c8
+human blunders (played),1600,kFhI8IF6-15,e5e4,0.01963435813529502,opening,-0.04048074642453492,capture,False,no material,,d3e4 g8h8 b3d5 d6g3 h2g3 f6d5 e4d5 c6b4
+human blunders (played),1600,Su3rHUOR-9,c8f5,0.14259990725080912,opening,-0.1713505735471178,quiet,False,no material,,f3h4 f5g4 f2f3 g4d7 f3e4 f8b4 g2g3 e8g8
+human blunders (played),1600,XRFDxBPq-21,c8g4,0.0022448591241749213,middlegame,-0.24181351290257014,capture,False,material,3.0,e5f6 g4f3 f6e7 f8e7 g2f3 e8g8 f1e1 e7h4
+human blunders (played),1600,8El5R003-49,a5f5,0.03088234758908877,middlegame,0.9081763969014855,quiet,False,no material,,e2c2 f5g6 h5h2 g6c2 b4c2 g7e5 f1d3 h7d3
+human blunders (played),1600,487zDiSc-11,d6b4,0.19841614225260829,opening,-0.06801331571266922,quiet,False,material,15.0,c1d2 b4b2 b5c7 e8d8 c7a8 e7e6 a1b1 b2a2
+human blunders (played),1600,FWERRBdU-58,f2f3,0.00994218374503879,middlegame,-0.2539088624311808,quiet,False,no material,,d2f4 e2c2 c5d4 h4e1 d7b5 e1d1 d4d3 c2f2
+human blunders (played),1600,uowr4AE3-60,e4c2,0.0005784104048885926,middlegame,0.8990628499317199,capture,False,material,15.0,c6b5 f2f3 c8c2 c1c2 f7d7 b1c1 h8h7 h5g3
+human blunders (played),1600,xwwiyYW1-25,c6b4,0.014613673416040087,middlegame,0.32471627163433237,quiet,False,no material,,e4f3 h5c5 d2d4 c5b6 f1d1 f8d6 g1g2 b4c6
+human blunders (played),1600,QsaXgMQI-127,f5g5,0.02726069206673071,middlegame,0.10819617321029762,check,False,material,3.0,c8g8 g5h4 g8g1 h5f4 g1f2 h4g4 f2a2 g4g3
+human blunders (played),1600,8El5R003-41,a8b8,0.024776320099433653,middlegame,-0.19271006329273488,quiet,False,material,19.0,e2e3 e5g7 e3g5 a5a4 d1d4 a4d7 h6h1 b7b5
+human blunders (played),1600,svvnW26S-1,g7g5,0.0014845737252729265,opening,-0.06251373464974186,quiet,False,no material,,d2d4 d7d5 e4d5 d8d5 b1c3 d5a5 c1d2 f8g7
+human blunders (played),1600,YNgbyUZv-51,g7h6,0.5448038334149161,middlegame,-0.0496671793047857,check,True,mate,1.0,g3g7
+human blunders (played),1600,muDgbzfh-16,f3d2,0.042650816445665304,opening,0.32141850455877385,capture,False,no material,,e4d2 d1d2 f5d3 d2d3 f8d6 c3e2 d8a5 d3d2
+human blunders (played),1600,d3CSw1Ho-30,b3d2,0.028653949029727246,middlegame,-0.148028574926531,quiet,False,no material,,a5a4 d2b1 e7g6 b1a3 a8b8 a1b1 f8e7 b2b4
+human blunders (played),1600,b3m9U3DB-68,d4c5,0.0395508684260441,middlegame,-0.24007935539388459,quiet,False,no material,,e4e3 c5d4 e3e2 c7c1 a5b4 a3b4 a8a3 c1e1
+human blunders (played),1600,j0JDDjNJ-32,f3f4,0.5122019648177122,middlegame,0.6932793881775876,capture,False,material,1.0,c8d7 f4e5 e7g5 e5c7 d7c6 f2f4 g5e7 c7e5
+human blunders (played),1800,AE9dxJGd-50,a1d1,0.052110187216387646,middlegame,0.5715939711048539,quiet,False,material,19.0,d8f6 d4c5 f6b2 e1e2 b2g7 g3h5 g7f8 c5d4
+human blunders (played),1800,sD8gsnjJ-54,h3h4,0.031826245822947075,middlegame,-0.025768853929465485,quiet,False,no material,,h7h5 g4h5 f6f5 f1b1 d5d4 b1e1 d4d3 c2d3
+human blunders (played),1800,SJ8yAYS5-19,f6g4,0.03822736921058845,opening,-0.04783051496694113,capture,False,no material,,h3g4 h5g4 h1g1 h7h5 e1c1 d8c8 g1g3 f7f6
+human blunders (played),1800,x6C0OfSq-42,d2f3,0.009169201979220377,middlegame,-0.3345620725314029,check,True,material,5.0,h4f2 e2d1 f2g1 f3g1 g4e5 g1h3 a8b8 d1d2
+human blunders (played),1800,TqQe78zj-65,f6g6,0.06507151823356656,middlegame,0.8315050931266099,quiet,False,no material,,a2e2 g6f6 f2f1 b5a5 a6d3 a5b5 d3c3 c7b8
+human blunders (played),1800,EaGyGOr2-33,g8h7,0.022192898656811313,middlegame,-0.08996704119093646,quiet,False,no material,,e2f4 e6e5 f4d5 e3g5 f3f4 e5f4 d5f4 h6h5
+human blunders (played),1800,vd31lpZD-55,e4g5,0.07826932195802791,middlegame,0.38110067810937154,capture,False,material,5.0,e3e7 e8e7 b4e7 f8e7 e1e7 g5e4 g2g4 h6g8
+human blunders (played),1800,aaxqqigS-12,g5f7,0.25696563263109334,opening,-0.4105948475581619,capture,False,material,1.0,e8f7 c2c3 e7e6 g2g4 f5g6 f2f3 e4f3 e2c4
+human blunders (played),1800,V7JNMDWW-17,f6e4,0.0030783605980142285,opening,0.0753396086089968,capture,False,material,13.0,e1e4 d6d5 d4c6 b7c6 e4d4 e7c5 c4f1 c5d4
+human blunders (played),1800,4jMjhtiY-33,g8e7,0.0006697560021117051,middlegame,0.7296058968038295,check,False,no material,,f1b5 e8d8 a2b3 a7a6 d1e2 f2d4 a1c1 a6b5
+human blunders (played),1800,wp3IyTkR-38,e2f1,0.06824520956141646,middlegame,0.7338821003959815,quiet,False,no material,,c8e6 d5d3 e6g8 c1b1 b2a3 c2b3 b7b6 b3g8
+human blunders (played),1800,ZPiLvkBW-24,d5c6,0.9229148381234867,middlegame,0.2863322900348646,quiet,False,material,21.0,e6d7 c6a6 d6c5 f2f4 d8c8 a6d3 d7c6 d3g3
+human blunders (played),1800,S14RVXoW-33,c7c6,0.09458811564352834,middlegame,-0.15701956099683978,quiet,False,no material,,f3d4 e7f6 g2c6 a8b8 b5a7 f7e5 e1g1 c8b7
+human blunders (played),1800,crvqjqZ6-17,e5e4,0.008989324201322944,opening,0.3842435567536304,capture,False,material,9.0,d3e4 f8d8 d2c2 d5e4 d1e2 e4e3 e2c4 g8h8
+human blunders (played),1800,530HwIfa-27,d7f6,0.11377494337196195,middlegame,0.5118248888615997,quiet,False,no material,,e4e3 c6c5 d3e2 c5d4 e3d3 d8c7 c1b2 f8d8
+human blunders (played),1800,gdjgIMQI-56,d1c1,0.175250482219018,middlegame,0.5814267697248994,quiet,False,no material,,b5b4 e2d2 b4a3 b2d4 c5c4 f2f4 g4f3 h1g1
+human blunders (played),1800,0qb8E2FR-19,f6h7,0.0037692698643323106,opening,0.5036263550699092,quiet,False,no material,,c2c4 h7f6 c4d5 e6d5 a2a3 g5g4 f3h4 d5g2
+human blunders (played),1800,QMcoQsEp-39,d7b6,0.07995373644535264,middlegame,-0.05333948806172617,quiet,False,no material,,g2h3 c7f4 e3f4 e4e3 d1e1 b6d5 h4g2 d5b4
+human blunders (played),1800,BjMwMSVW-22,b5c6,0.030643758041966482,middlegame,0.19271006329273477,capture,False,material,7.0,d7c6 f4f5 e8g8 f5e6 f7e6 e5c6 c7c6 d1e2
+human blunders (played),1800,ZPiLvkBW-37,e7c7,0.054620747353173744,middlegame,0.034965500092233315,check,False,material,9.0,h1e1 e8d8 d5d6 c7d7 e1e7 f8e7 d6e7 d8e8
+human blunders (played),1800,mvYDvspq-39,d5d4,0.06117777554385459,middlegame,-0.06801331571266922,capture,False,material,11.0,h4f5 c8e8 e3d4 e5d4 e2c4 g8h8 f5d6 b6d6
+human blunders (played),1800,9LWZsTwz-49,c6b7,0.004739820108037194,middlegame,0.7988474033542186,check,False,material,11.0,c5e7 d7c8 f1c1 g7f6 e7e8 f6d8 a3d6 a8a2
+human blunders (played),1800,zTvr7QWB-50,f4g6,0.14669675732911344,middlegame,0.8387454877936387,capture,True,material,15.0,e5g3 d2g2 g3g2 g1g2 g8g6 e4e5 a6a7 f1f6
+human blunders (played),1800,SRZuaKM9-32,b3e3,0.004736650216829999,middlegame,-0.19271006329273488,capture,False,material,23.0,d6c4 e3e4 c7a5 e1f1 c4b2 d1d7 b2a4 d7b7
+human blunders (played),1800,aaxqqigS-8,f1e2,0.06101726424460147,opening,-0.08814060223991704,quiet,False,no material,,h7h6 g5h3 c8h3 g2h3 b8d7 b1c3 d8c7 c1e3
+human blunders (played),1800,nAD1mrgY-33,h8g8,0.01133856971089257,middlegame,-0.025768853929465485,capture,False,material,11.0,f2a7 g8e8 a2a4 d7c7 f5h6 d6d5 h6g4 d5e4
+human blunders (played),1800,HjHAATtU-29,c5d3,0.4809850980159962,middlegame,0.0789997570245149,capture,False,material,1.0,c4d6 f6g6 d6e4 d3e5 f2f3 f8f5 b5e2 d5f4
+human blunders (played),1800,iNjo0u5O-31,e5f6,0.05831390806540823,middlegame,-0.009204940005768658,quiet,False,material,7.0,e4e5 f6g7 f3g5 h8f8 g5h7 c8f5 h7f8 a8f8
+human blunders (played),1800,vEbS9rjd-43,b5a7,0.009700043726861621,middlegame,0.7455516037984935,quiet,False,no material,,b3b4 a6a5 b4a5 f8c5 a1c1 c7d6 b2e5 f6e5
+human blunders (played),1800,j1rToKvn-35,f6d7,0.03173150715419123,middlegame,0.12635283528671892,capture,False,material,21.0,e5d6 c6d6 f4f5 d6b6 g1h1 b6b2 f5e6 f7e6
+human blunders (played),1800,cpersswh-39,b5b4,0.16638536809216267,middlegame,0.05701035462362625,quiet,False,no material,,c3e4 c7d5 e3d2 c8c7 e4d6 a8d8 h2h4 c6a7
+human blunders (played),1800,SRZuaKM9-56,f3e3,0.03312421376725316,middlegame,-0.06801331571266922,quiet,False,no material,,f8e8 e3d2 a5d2 c2d2 a8d8 d2a2 a7a6 a2b2
+human blunders (played),1800,TOfze3KW-20,b5e2,0.1604215735386756,middlegame,0.33619603337502646,quiet,False,no material,,h7h6 f4f5 g6e5 f3h5 h6g5 h5h8 d8b6 e1c1
+human blunders (played),1800,3KZx8b55-59,g6h5,0.031854652670228,endgame,-0.4227656661447039,quiet,False,no material,,g2g3 h8f8 h1h4 h5g6 h4h6 g6g7 c2c3 f8d8
+human blunders (played),1800,qyZkSmvg-44,g1h1,0.020709752889570943,middlegame,-0.055175107785008226,capture,False,no material,,b7f3 g2f3 f4d3 c1d1 d6b6 e1e3 d8d4 h4g3
+human blunders (played),1800,vE1zeTbU-19,h4h3,0.39826098780053804,opening,-0.45690978578563246,quiet,False,material,3.0,e2f1 h3f1 h1f1 d7e5 d4e5 d6e5 c1d2 e8g8
+human blunders (played),1800,9M9eSU7w-20,d3h7,0.019712887339316153,middlegame,0.08631357043950083,capture,False,material,15.0,g8h7 f3g5 h7g8 d1h5 f6g5 h3h4 g5g4 h5g4
+human blunders (played),1800,1zlmAfUR-18,c4d3,0.01452654420933673,opening,0.4583652522450459,quiet,False,no material,,e7e6 a3c2 e6b3 a2b3 c8b7 c2d4 f8c5 d4f3
+human blunders (played),1800,es0nze19-36,c1e3,0.08390244381230123,middlegame,0.21213097411283077,quiet,False,no material,,d7f6 g2g4 h7h5 f1g1 h5g4 h3g4 e6d7 d1f1
+human blunders (played),1800,bG9nqRFY-57,d4f5,0.00481409411360763,middlegame,-0.06618056459826083,check,False,material,11.0,d1a4 b6b5 a4a7 d7e8 a7b8 e7d8 g1g8 e8f7
+human blunders (played),2000,5GhBsveR-26,d1c2,0.00041055767612477073,middlegame,0.08814060223991715,capture,False,material,5.0,g7d4 c3e4 d4b2 c2b2 c5e4 a1e1 e4c5 b3b4
+human blunders (played),2000,Hu3QJO8O-30,e1g1,0.5174764593634659,middlegame,0.06801331571266922,quiet,False,no material,,d6c5 g3f2 g4g3 f2g3 c5e3 g1h1 h8g8 g3h2
+human blunders (played),2000,MD0WdOuO-58,e6e4,0.025835897912982346,middlegame,0.5410946659325924,quiet,False,no material,,c8b8 d3c2 d7c7 e4e1 b8b2 c2d1 f4f3 d1f3
+human blunders (played),2000,lHUus5tq-20,f3h2,0.005899400581595108,middlegame,-0.03680416882438742,quiet,False,no material,,d6d5 d1c2 d5e4 d3e4 b7b5 b1d2 f8d8 d2f3
+human blunders (played),2000,B1f8copH-53,b6a7,0.15477115808386135,middlegame,0.25390886243118094,quiet,False,no material,,f4e3 g6f5 a1d1 a6a5 e3f2 h6h5 c3c4 g8f8
+human blunders (played),2000,U0p49xfv-51,a8a1,0.14902670218228317,middlegame,-0.2947603386016747,quiet,False,material,5.0,f2f1 h7h6 g5g6 g8h8 g6c6 a1a8 c6a8 f8a8
+human blunders (played),2000,r64KN8ui-9,d8d6,0.005437771317569509,opening,-0.01472725511993278,capture,False,no material,,f3e5 c6e5 d4e5 d6e5 c2c4 g8f6 b1c3 d5c4
+human blunders (played),2000,uuK8LwlN-63,c5d3,0.026626792692384865,middlegame,0.6498724314542224,quiet,False,no material,,d1e3 d3c5 e3g4 c6d5 e4d5 f4h5 b1a1 f7f5
+human blunders (played),2000,HsRLWRws-53,b7b5,0.030853248300140204,middlegame,0.6292044153754519,capture,False,no material,,a4b5 c6b5 d4d5 c3d2 g3c7 d2d1 b1d1 e8e7
+human blunders (played),2000,KOxVFsN7-39,h7h5,0.01822155871190605,middlegame,-0.08448595789213709,quiet,False,no material,,h4c4 d8f8 g2c6 c7c6 b1c1 c6b5 g5f3 b5c4
+human blunders (played),2000,LsJDBBik-30,a2b1,0.03134864429158418,middlegame,0.21739933009056167,quiet,False,no material,,c7c5 g2g4 c5c4 d2b4 d5e4 e1e4 b6b5 f4f5
+human blunders (played),2000,pOUWAqU2-21,e7h4,0.30027184510411076,middlegame,-0.148028574926531,capture,False,material,13.0,b3g8 d6d5 e4d5 g4f5 h2f1 h4f6 f1e3 f5g6
+human blunders (played),2000,pcWYyE3S-44,f1e1,0.182239227787188,middlegame,0.40445373974248877,quiet,True,material,17.0,e5d3 e1e3 d3f2 g1f2 b5e8 h5d1 e8f7 f2g1
+human blunders (played),2000,HJ4ZxTvE-61,d4e4,0.03916534204925428,middlegame,0.6884679720607463,quiet,False,no material,,c2d1 e4e8 b3b4 g6g5 d1d6 e3e2 f2f1 e2e1
+human blunders (played),2000,XD5uzpsd-72,a6c6,0.8154684499888118,middlegame,-0.124540768085179,quiet,False,no material,,a7a5 d6a3 d7d4 a3b2 d4d2 b2e5 d2f2 c6h6
+human blunders (played),2000,Bq65JbGS-29,f7f5,0.018341062493514148,middlegame,-0.21213097411283077,capture,False,no material,,h5f5 c8a6 f5g5 h8f6 g1h3 a8d8 d3a6 a5a6
+human blunders (played),2000,AuKVHKXp-60,g1h1,0.01598044877456429,middlegame,0.0789997570245149,quiet,False,no material,,e6f5 f2f3 a8g8 a1d1 f5f4 g3f4 g5f4 g2g3
+human blunders (played),2000,AuKVHKXp-58,h3h4,0.046679830091836,middlegame,0.6477403274428384,quiet,False,no material,,g7h7 h4g5 h6g5 f2f4 g5f4 g3f4 a8h8 e1e3
+human blunders (played),2000,9pfuQQld-74,g1f1,0.02811496357245754,endgame,0.6706363111427136,quiet,False,no material,,e4e3 c5a6 e3f2 a6b8 d5f6 f1f2 b5a4 b8c6
+human blunders (played),2000,xliThzT0-30,c2d4,0.2355528782265328,middlegame,-0.4612688184278012,capture,False,mate,3.0,d7d4 e1e3 d4e3
+human blunders (played),2000,pcWYyE3S-58,f5f6,0.06093139176230527,middlegame,-0.43776710515448547,check,True,mate,7.0,c3g3 g1f1 c4c3 f2e2 a2a1 c2d1 a1d1
+human blunders (played),2000,5UdFxBnd-59,h4f4,0.0005848379718954775,middlegame,-0.1100152968249073,capture,False,material,1.0,a6c8 a7a5 c8c6 e7f7 c6e4 f4f2 g1h2 f7f5
+human blunders (played),2000,lS5uehoF-53,b4d4,0.2503442142022171,middlegame,0.0,quiet,False,material,9.0,d1c2 d8b8 e4d2 d4b2 c2c7 b8b7 c7b7 b2b7
+human blunders (played),2000,79LR37Jq-40,a1e1,0.016765176260858848,middlegame,0.8359949318430766,quiet,False,no material,,h7h6 g5g2 f8e8 d6c5 b8d8 g2g3 f3f4 a2a3
+human blunders (played),2000,ehFmS1ND-27,a6b7,0.49458633453645184,middlegame,-0.3081499116561094,quiet,True,material,15.0,c5c6 b7c6 b5c6 a8c6 e1g1 f8a8 d3b5 c6d6
+human blunders (played),2000,BhGuuy5c-23,d6e7,0.0006478031337679114,middlegame,0.8477851872720408,capture,False,no material,,f7h8 e7c5 g1h1 c5f2 h5d1 c6d4 c1e3 f2e3
+human blunders (played),2000,BXE2tkqH-74,f1d1,0.14443192151153564,middlegame,-0.3889412089012346,quiet,False,material,9.0,f8d6 c3c4 e5e4 h4h5 d6e5 d3e3 e4e3 d1d5
+human blunders (played),2000,CEGqLj8h-34,d4e5,0.07741827025580943,middlegame,0.13359255887749932,capture,False,no material,,d6e5 b2b3 c5c4 f3g5 e7a3 c1b1 a8d8 e3d2
+human blunders (played),2000,xrFtBTMO-22,b5c6,0.22199395264360322,middlegame,0.4684845954222896,capture,False,material,13.0,d6c6 b1c3 h8g8 c3e4 d5e4 g7f5 a8e8 b2b3
+human blunders (played),2000,Fesbeby5-18,e2e4,0.011957325786757868,opening,0.04415622818058207,quiet,False,no material,,f7f5 e4d4 d5b4 e1d1 f8g7 b1c3 g7e5 d4e3
+human blunders (played),2000,OVSJBwIS-59,d8e8,0.1859779579176006,middlegame,-0.2676353272022416,capture,False,no material,,g2d5 e5e7 b2b4 f8f6 a1d1 e7d7 a7d4 f6f8
+human blunders (played),2000,DT7G7VjO-29,a7a5,0.0078038210684533,middlegame,0.7173235196816115,quiet,False,no material,,d2e4 d8c7 d3b5 d5f6 f2f3 d6d5 e4f2 b7c6
+human blunders (played),2000,qN6pqTZs-36,d1d4,0.01395585938718904,middlegame,-0.06067968036364302,capture,False,no material,,f6d5 b3c2 d5e3 f2e3 d8d4 e3d4 e5c4 d4g7
+human blunders (played),2000,MZMbM6ZT-14,g4h5,0.08169557035731562,opening,-0.18738644421126438,quiet,False,no material,,f7g7 e4e5 d8d7 d2d4 b8c6 c2c3 d7g4 f1e2
+human blunders (played),2000,ZwrHgyJs-53,e7h4,0.2821071377790427,middlegame,0.3394578834855777,capture,False,no material,,e2e5 f7f6 e5e7 b7b6 d2d8 h8d8 e7d8 b8b7
+human blunders (played),2000,SscmQok7-81,e8a8,0.023253494700237222,endgame,-0.08814060223991704,quiet,False,material,9.0,d6d7 f8e7 d5c6 a8d8 a2e2 e7f6 e2e8 d8d7
+human blunders (played),2000,RMdZCNFA-103,g5g4,0.020516029787243352,endgame,0.6336325197714394,quiet,False,no material,,a4a5 d4d5 a6a7 d5d6 a5a6 h8g8 h1g2 d6d2
+human blunders (played),2000,qelntvoT-60,f1f2,0.09014516862973337,middlegame,0.10091254936416671,check,False,no material,,e8e1 f2f1 e1e2 d4g4 b6b5 f5f6 e2g2 g4g2
+human blunders (played),2000,iMvJyhPd-30,h4g6,0.07108206792597013,middlegame,0.7155313396262646,quiet,False,no material,,e7f7 c3e2 d7f8 g6f8 e8f8 d3c4 f6f5 e2c1
+human blunders (played),2000,jH2R3bVa-22,h2h3,0.05679673952390652,middlegame,0.5603325208774592,quiet,False,material,15.0,d7d6 e5g4 b8d7 b1d2 g8f8 d2c4 f6g4 e2g4
+human blunders (played),2200,LsJUyWzE-25,d7b6,0.12431277624376307,middlegame,-0.2625002826169397,quiet,False,no material,,e1c1 h8g7 d1h1 c8d7 c4d3 a8c8 b3a3 c6c5
+human blunders (played),2200,dRGkBddR-17,b5b4,0.01085219506916517,opening,-0.038642588404867895,quiet,True,no material,,c3a4 b6a7 a4c5 a7c5 f4d6 c5a5 f1d3 g8e7
+human blunders (played),2200,adwb45Gm-67,c8c7,0.04569732428753974,middlegame,-0.20332305345500945,quiet,False,no material,,a2d5 f8f6 h1g1 d6f8 d5c6 f8h6 c6d7 c7d7
+human blunders (played),2200,NVvI19NV-49,g5e3,0.05283204549693154,middlegame,-0.43329166068082614,capture,False,material,1.0,e6c7 e8d8 e1e3 d8c7 e3e7 b7c6 d3a6 h5h6
+human blunders (played),2200,HtKmrcoj-35,e7e1,0.15209662500845622,middlegame,0.5653636854654733,capture,False,material,3.0,c1e1 e8e1 d2e1 g4e6 e1e4 e6d5 e4d5 c6d8
+human blunders (played),2200,JZ5f8hOL-35,b5b4,0.21716088914871495,middlegame,-0.124540768085179,quiet,False,material,19.0,c2a4 c8d7 a3c4 d8c7 f3h4 e8e7 c4e3 c5c4
+human blunders (played),2200,j1THpc9e-17,g4h3,0.016196461689581904,opening,0.005523063840027875,quiet,False,material,3.0,f3e5 h5f5 e5c6 f5g6 c6a7 c8b8 e2f3 e7e5
+human blunders (played),2200,QMnsghHc-58,h2h3,0.025023828470142707,middlegame,-0.36525477472083234,capture,False,material,9.0,c5e3 g1f1 e3f4 d7e7 e8f8 e5d7 f4d6 d7f8
+human blunders (played),2200,aqacSoW8-33,c5e4,0.5665579820980633,middlegame,-0.4136515375312496,capture,False,material,13.0,d5e7 e8e7 a1e1 c8f5 f3h4 g7g6 f2f3 e4g3
+human blunders (played),2200,No3z5nqE-44,f2f4,0.03721216423832786,middlegame,0.2727552132874598,quiet,False,no material,,c7d7 d4d5 d7h3 e3h3 c8h3 b4b5 h7h6 e1e5
+human blunders (played),2200,LBTtwKXy-54,c3b4,0.19217612422387007,middlegame,0.7934550111653689,quiet,False,no material,,a7a5 b4d2 c2c4 a2b1 e2g3 h5h4 c4h4 h1h4
+human blunders (played),2200,eynBMWcQ-69,c8e6,0.13869507549050245,middlegame,-0.34271158976678273,check,False,mate,3.0,a5c7 b8a8 c7b7
+human blunders (played),2200,LgFirV9I-31,f6g4,0.00250643227989206,middlegame,-0.4197369863516568,quiet,False,no material,,c3e4 c6b4 a3b4 a5b4 b2c3 b4c3 e2c3 d7f5
+human blunders (played),2200,WqKOvgIj-22,c1a3,0.09293258356082802,middlegame,-0.051503507787250435,quiet,False,no material,,e5e4 f3e1 h7h5 f2f4 e4f3 e1f3 f6g4 a3c1
+human blunders (played),2200,DMFyPuIY-56,c4c5,0.01010277206657494,middlegame,-0.12091415196508437,capture,False,material,27.0,f6d5 e3d4 e8c8 d4d5 h4g3 c1c2 g3e3 g1h1
+human blunders (played),2200,2uVDvGK6-20,g5d2,0.010151699829100263,middlegame,-0.3572509654369387,capture,True,material,1.0,c3d3 d1b3 d3e4 e1f1 e8g8 a1e1 e4f5 g2g4
+human blunders (played),2200,QzGMK8e7-68,e1b1,0.04819544664733138,middlegame,-0.13540029523477115,quiet,False,no material,,f7g7 b1b3 h4h3 b3f3 h3c8 c4c5 h5h4 d2c2
+human blunders (played),2200,bV3hKcYO-28,a4b5,0.2126345442159452,middlegame,-0.29307834402973276,capture,False,no material,,c6b5 e2c2 a5a4 f1d3 g7g6 h2h4 f6e5 d4e5
+human blunders (played),2200,nABJca01-53,d6b6,0.12910750594103126,middlegame,-0.42578493140427154,quiet,False,material,7.0,d2b4 h8e8 b5d6 b6d6 b4d6 e8e2 f1e2 b8a6
+human blunders (played),2200,8ESM0z7c-4,c2c4,0.004058144078569968,opening,-0.15522339489535242,capture,False,material,11.0,f8a3 b1a3 e6e5 g2g3 d7d5 f1g2 e8g8 d2d3
+human blunders (played),2200,G5eaw5R8-110,b5b2,0.006881123171621123,endgame,0.6645130391973801,check,True,material,3.0,c3d1 e3d3 d1b2 d3d2 b2a4 d2e3 a4c5 h2h4
+human blunders (played),2200,NCdFVM12-87,g3d6,0.03996414598178883,middlegame,0.9508948726828645,quiet,False,no material,,c4c5 b6c5 b4c5 d6c5 e2a6 c5b6 a6a3 b6f6
+human blunders (played),2200,EvJuPfiZ-35,a8b7,0.06256066176850067,middlegame,-0.12091415196508437,capture,False,no material,,b5d7 d6d7 f3e5 d7c7 d2e4 d5e4 b4c5 b6c5
+human blunders (played),2200,Stoqmklv-28,a3c4,0.28563151399428527,middlegame,-0.4656056972170326,quiet,True,material,17.0,d3e2 d1c2 e2c4 c1b2 c4e6 d2d4 e6d7 c3c4
+human blunders (played),2200,IFsRthnl-54,g3g4,0.04994246526794112,middlegame,0.5826441286297872,quiet,False,no material,,f2e3 h3h4 e3f4 g2g3 g5f3 h2h1 g6g5 d3d4
+human blunders (played),2200,uoaN1zHM-35,b7b5,0.19596802383871406,middlegame,0.12091415196508426,capture,False,no material,,d5e6 b5c4 d2e2 h7h6 e2c4 f6f4 c4c2 e5e4
+human blunders (played),2200,nABJca01-51,c6b5,0.058065835555173466,middlegame,-0.2761599286849903,capture,False,material,3.0,f1h3 h8h3 g3h3 b8c6 c3b5 d6d7 h3g3 c6e7
+human blunders (played),2200,tvMqbeqD-24,g1e2,0.027834863547533877,middlegame,0.22265504970150518,quiet,False,material,7.0,f8b4 d4e5 d7a4 h4f2 d5d4 e3d4 b4c3 e2c3
+human blunders (played),2200,b2HxGwha-26,e4f2,0.04678407240583856,middlegame,0.31147856287319997,quiet,False,no material,,a5a4 h2h4 a6c7 h4h5 h7h6 c1e3 a4b3 d1b3
+human blunders (played),2200,mIh1ug8y-36,f4e2,0.2122440874858498,middlegame,-0.40906302884278734,capture,True,material,9.0,f6d5 e3d2 d5c3 e2c3 d8d2 a3c1 a8d8 c1d2
+human blunders (played),2200,nrLdpick-36,e4g5,0.022691574409755413,middlegame,-0.26078527517254835,capture,False,material,7.0,e7g5 d2e2 e8e3 e2e3 c6c5 g2g3 g5e3 e1e3
+human blunders (played),2200,Jf66acGY-41,d7b6,0.06916783414566788,middlegame,-0.124540768085179,quiet,False,no material,,c4g4 g7g6 g4d4 f7f6 d4e3 g8f7 a1c1 f8h8
+human blunders (played),2200,Pke3Jvpl-78,d4c4,0.4117817970630172,middlegame,-0.05333948806172617,capture,False,material,13.0,c2g2 h2h1 g2h2 h1g1 b2g2 g1f1 g2a2 f1g1
