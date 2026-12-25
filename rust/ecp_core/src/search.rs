@@ -487,3 +487,91 @@ pub fn b_values_sel(b: &Board, ev: &Evaluator, depth: u32, reply: &Sel, follow: 
     }
     (roots, v0s, leaves)
 }
+
+/// Children of `b` in alpha-beta order (design §3.12). Ordering never changes values, only speed.
+/// `d` = depth left at `b`; nodes with `d >= order_min_d` sort by static V after the move (root
+/// mover's side; descending at our nodes, ascending at the opponent's), the others put captures
+/// and promotions first by victim value (stable, legal order otherwise).
+fn ab_children(b: &Board, legal: &[Move], ev: &Evaluator, d: u32, us: usize, rb: f64, order_min_d: u32) -> Vec<Board> {
+    if d >= order_min_d {
+        let sign = if b.turn == us { -1.0 } else { 1.0 };
+        let mut kids: Vec<(f64, Board)> = legal
+            .iter()
+            .map(|&m| {
+                let nb = b.push(Some(m));
+                (sign * ev.value(&phi_tilde(&nb, us, rb)), nb)
+            })
+            .collect();
+        kids.sort_by(|x, y| x.0.partial_cmp(&y.0).unwrap_or(std::cmp::Ordering::Equal));
+        kids.into_iter().map(|(_, nb)| nb).collect()
+    } else {
+        let mut kids: Vec<(i32, Board)> = legal
+            .iter()
+            .map(|&m| {
+                let s = if b.is_capture(m) || m.promo != 0 {
+                    -(victim_value(b, m) + if m.promo != 0 { piece_value(m.promo) } else { 0 }) - 1
+                } else {
+                    0
+                };
+                (s, b.push(Some(m)))
+            })
+            .collect();
+        kids.sort_by_key(|x| x.0);
+        kids.into_iter().map(|(_, nb)| nb).collect()
+    }
+}
+
+/// Q_us / Q_opp of §3.11 with full-width selections, by fail-soft alpha-beta (§3.12). Called with
+/// (−∞, ∞) it returns exactly the plain recursion's value.
+fn ab(b: &Board, ev: &Evaluator, d: u32, us: usize, rb: f64, mut alpha: f64, mut beta: f64, order_min_d: u32) -> f64 {
+    if d == 0 {
+        return leaf_value(b, ev, us, rb);
+    }
+    let legal = b.legal_moves();
+    if b.is_game_over_with(legal.len()) {
+        return ev.value(&phi_tilde(b, us, rb));
+    }
+    let maxing = b.turn == us;
+    let mut best = if maxing { f64::NEG_INFINITY } else { f64::INFINITY };
+    for nb in ab_children(b, &legal, ev, d, us, rb, order_min_d) {
+        let v = ab(&nb, ev, d - 1, us, rb, alpha, beta, order_min_d);
+        if maxing {
+            best = best.max(v);
+            alpha = alpha.max(best);
+        } else {
+            best = best.min(v);
+            beta = beta.min(best);
+        }
+        if alpha >= beta {
+            break;
+        }
+    }
+    best
+}
+
+/// b_values_sel with full-width selections, computed by alpha-beta below the first opponent
+/// reply (design §3.12). Root moves run in parallel (rayon); output order is legal order.
+pub fn b_values_ab(b: &Board, ev: &Evaluator, depth: u32, order_min_d: u32) -> (Vec<Move>, Vec<f64>, Vec<Vec<f64>>) {
+    use rayon::prelude::*;
+    let us = b.turn;
+    let rb = root_balance(b);
+    let roots = b.legal_moves();
+    let per: Vec<(f64, Vec<f64>)> = roots
+        .par_iter()
+        .map(|&a| {
+            let ba = b.push(Some(a));
+            let v0 = ev.value(&phi_tilde(&ba, us, rb));
+            let la = ba.legal_moves();
+            if ba.is_game_over_with(la.len()) {
+                return (v0, Vec::new());
+            }
+            let vals = la
+                .iter()
+                .map(|&r| ab(&ba.push(Some(r)), ev, depth - 1, us, rb, f64::NEG_INFINITY, f64::INFINITY, order_min_d))
+                .collect();
+            (v0, vals)
+        })
+        .collect();
+    let (v0s, leaves) = per.into_iter().unzip();
+    (roots, v0s, leaves)
+}

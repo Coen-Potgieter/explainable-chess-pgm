@@ -29,6 +29,10 @@ pub fn run_batch_sel(fens: &[String], ev_idx: &[usize], evs: &[Evaluator], depth
     run_batch_with(fens, ev_idx, evs, |b, ev| search::b_values_sel(b, ev, depth, &reply, &follow))
 }
 
+pub fn run_batch_ab(fens: &[String], ev_idx: &[usize], evs: &[Evaluator], depth: u32, order_min_d: u32) -> Result<Batch, String> {
+    run_batch_with(fens, ev_idx, evs, |b, ev| search::b_values_ab(b, ev, depth, order_min_d))
+}
+
 fn run_batch_with<F>(fens: &[String], ev_idx: &[usize], evs: &[Evaluator], f: F) -> Result<Batch, String>
 where
     F: Fn(&Board, &Evaluator) -> (Vec<Move>, Vec<f64>, Vec<Vec<f64>>) + Sync,
@@ -277,6 +281,46 @@ mod py {
             PyBytes::new_bound(py, &f32b(&res.vals))))
     }
 
+    /// Full width by alpha-beta below the first reply (design §3.12): same outputs as b_values_sel
+    /// with full-width selections, bit for bit.
+    #[pyfunction]
+    #[pyo3(signature = (fen, ev, depth, order_min_d=2))]
+    fn b_values_ab(fen: &str, ev: (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>), depth: u32, order_min_d: u32)
+                   -> PyResult<(Vec<String>, Vec<f64>, Vec<Vec<f64>>)> {
+        if depth == 0 {
+            return Err(PyValueError::new_err("depth must be at least 1"));
+        }
+        let b = board(fen)?;
+        let ev = evaluator(ev)?;
+        let (ms, v0, lv) = search::b_values_ab(&b, &ev, depth, order_min_d);
+        Ok((ms.iter().map(|m| m.uci()).collect(), v0, lv))
+    }
+    /// b_values_ab for many positions (same outputs as b_values_batch).
+    #[pyfunction]
+    #[pyo3(signature = (fens, ev_idx, evs, depth, order_min_d=2, threads=0))]
+    fn b_values_ab_batch<'py>(py: Python<'py>, fens: Vec<String>, ev_idx: Vec<usize>,
+                              evs: Vec<(Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>)>, depth: u32, order_min_d: u32,
+                              threads: usize) -> PyResult<(Vec<u32>, Vec<String>, Bound<'py, PyBytes>, Bound<'py, PyBytes>, Bound<'py, PyBytes>)> {
+        if depth == 0 {
+            return Err(PyValueError::new_err("depth must be at least 1"));
+        }
+        if fens.len() != ev_idx.len() {
+            return Err(PyValueError::new_err("fens and ev_idx differ in length"));
+        }
+        let evs: Vec<Evaluator> = evs.into_iter().map(evaluator).collect::<PyResult<_>>()?;
+        if ev_idx.iter().any(|&i| i >= evs.len()) {
+            return Err(PyValueError::new_err("ev_idx out of range"));
+        }
+        let res = py.allow_threads(|| {
+            let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build().map_err(|e| e.to_string())?;
+            pool.install(|| run_batch_ab(&fens, &ev_idx, &evs, depth, order_min_d))
+        }).map_err(PyValueError::new_err)?;
+        let f32b = |v: &[f32]| v.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>();
+        let u32b = |v: &[u32]| v.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>();
+        Ok((res.n_moves, res.moves, PyBytes::new_bound(py, &f32b(&res.v0)), PyBytes::new_bound(py, &u32b(&res.n)),
+            PyBytes::new_bound(py, &f32b(&res.vals))))
+    }
+
     /// search_b.b_leaf_phi for one position: (moves, leaf φ̃ per move in PHI order).
     #[pyfunction]
     #[pyo3(signature = (fen, ev, depth, k))]
@@ -331,6 +375,8 @@ mod py {
         m.add_function(wrap_pyfunction!(b_values_sel, m)?)?;
         m.add_function(wrap_pyfunction!(b_values_sel_batch, m)?)?;
         m.add_function(wrap_pyfunction!(b_leaf_phi_batch, m)?)?;
+        m.add_function(wrap_pyfunction!(b_values_ab, m)?)?;
+        m.add_function(wrap_pyfunction!(b_values_ab_batch, m)?)?;
         Ok(())
     }
 }

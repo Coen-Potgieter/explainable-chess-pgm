@@ -623,6 +623,55 @@ still pays and the time allows.
 - **H34** (descriptive). In the mixture over all depths, higher bands put more weight on the
   deeper components.
 
+### 3.12 Full width at depths 3–6 on the cloud (v3, specified 2026-12-25 before running)
+
+**Purpose.** A write-up reference, not the product: the demo and the model going forward use the
+depth-3 candidate ladder (§3.11), as agreed with the user. Full width answers what §3.11 could
+only bound. How much do candidates lose at depth 3? Does the full-width curve keep paying at
+depths 4 and 5, or flatten?
+
+**Exact alpha-beta.** With full-width selections the tree of §3.11 is a plain max/min tree below
+the first opponent reply. That reply needs every value (softmin), so it stays a plain loop, but
+each reply's subtree Q_us(s_ar, D − 1) is computed by alpha-beta with the window (−∞, ∞) at
+its root:
+- Fail-soft alpha-beta returns the exact minimax value when the window at the root is (−∞, ∞).
+  The values are taken from the same leaf and terminal evaluations and only compared, never
+  combined, so the result is bit-identical to `b_values_sel` with `f`/`f` (no tolerance).
+- Move ordering only changes speed, never values. Ordering is tuned for speed on a slice, which is
+  not tuning on data. Our nodes try moves in descending static value V (root mover's side),
+  opponent nodes in ascending value; nodes just above the leaves use a cheap ordering (captures
+  first by victim value).
+- Depth 2 gains nothing (follow-ups are leaves). The gain grows with depth.
+- No transposition table, no iterative deepening: keep the search simple and exact.
+- Parallelism: positions in parallel and, within a position, root moves (rayon work stealing),
+  so one deep position does not hold up a chunk.
+
+**Checks before the cloud run.**
+1. Alpha-beta equals plain full width bit for bit: depth 2 and 3 on 30 real positions; depth 4
+   on positions with few legal moves (plain depth 4 is too slow otherwise).
+2. Plain full width at depth 3 matches the Python reference on a few positions (the existing
+   parity tests cover depth 3 only with selections).
+3. Local timing per position on a slice at depths 3, 4 and 5 to size the job against the credit
+   ($300) and the quota (32 vCPUs).
+4. On the cloud machine, a small test run with `--verify` against values computed locally (exact
+   equality: same architecture, and the evaluator uses only +, ×, ÷).
+
+**Runs.** `d3ab`, `d4ab`, `d5ab` (D = depth, full width, alpha-beta) on the M10 subsample (17,500
+positions), in that order, in isolated, checkpointed chunks (§3.11 incident). Depth 5 only if
+the timing says it fits. *Timing (on the VM, 64 random positions; depth 6 from 16):* depth 4 0.33 s
+and depth 5 1.3 s per position, about 1.6 h and 6.3 h; depth 6 13.6 s, about 66 h. All fit the
+credit, so `d6ab` is added as the last mode (decided from timing, before any result; it can be
+stopped without affecting depths 3–5). Fitted as §3.7: each depth alone as a mixture with depth 0, and one
+mixture over depth 0 and all full-width depths 1–6. Compared with the candidate ladder.
+
+**Hypotheses, written before running:**
+- **H35.** Full width at depth 3 beats candidates at depth 3 (2.0126) by more than 0.005: the
+  candidate gap at depth 2 was 0.009 and pruning errors do not shrink with depth.
+- **H36.** Full-width step gains keep shrinking: depth 2 → 3 is under depth 1 → 2 (+0.038), and
+  depth 3 → 4 under depth 2 → 3 (and so on to depth 6).
+- **H37** (descriptive). In the mixture over full-width depths 0–6, the weight on deeper
+  components rises with rating, as H34 found for candidates.
+
 ## 4. Features (initial set)
 
 All features are computed with python-chess, with no search beyond 1-ply checks. The

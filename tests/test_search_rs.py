@@ -142,3 +142,15 @@ def test_b_values_deep(fen):
         assert [m.uci() for m in ms] == msr
         assert np.allclose(v0, v0r, atol=1e-12)
         assert all(len(x) == len(y) and np.allclose(x, y, atol=1e-12) for x, y in zip(lv, lvr))
+
+
+@pytest.mark.parametrize("fen", FENS)
+def test_b_values_ab(fen):
+    """Full width by alpha-beta (design §3.12) == plain full width, bit for bit, for any ordering."""
+    _, evr = _evaluator(5)
+    full = (None, "habit", False, False)
+    nlegal = chess.Board(fen).legal_moves.count()
+    for depth in (1, 2, 3) if nlegal <= 30 else (1, 2):
+        ref = ecp_core.b_values_sel(fen, evr, depth, full, full)
+        for order in (1, 2, 99):
+            assert ecp_core.b_values_ab(fen, evr, depth, order) == ref

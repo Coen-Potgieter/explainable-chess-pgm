@@ -1058,3 +1058,36 @@ ply). Mixing depths 0–3 is the best model (+0.146 over v3f). Depth 4 would tak
 locally, only to show how fast the curve flattens, and it would not change the product: the
 browser demo cannot afford depth 4 anyway. Full width at depth 3 or more, or a cloud run, stays an
 optional later check, not a blocker. The project moves on to latent states.
+
+## 2026-12-25: full width at depths 3–6 by exact alpha-beta, on the cloud (design §3.12)
+
+The user asked for full-width numbers for the write-up, run on Google Cloud ($300 trial credit),
+with the depth-3 candidate ladder kept as the model going forward. Below the first opponent reply
+the full-width tree is a plain max/min tree, so `ecp_core.b_values_ab` computes each reply's
+value by fail-soft alpha-beta with the window (−∞, ∞). Root moves also run in parallel. This
+was not considered when depth 3 at full width was called infeasible (§3.11 ruled alpha-beta out
+for the calibrated candidate rule, rightly, but full width was never re-costed with it).
+
+**Checks** (`scripts/check_ab.py`, `data/v3/check_ab.log`; `tests/test_search_rs.py::test_b_values_ab`):
+- Alpha-beta == plain full width bit for bit: depth 2 and 3 on 30 real positions × 4 move
+  orderings (120/120 each), depth 4 on 4 positions × 4 orderings (16/16). Plain full width at depth 3
+  matches the Python reference (2/2).
+- On the cloud VM (`t2a-standard-32`, ARM, Ubuntu 24.04), `d2ab` on the first 200 positions
+  equals the local `d2full` file bit for bit, and `d3ab` equals a local `d3ab` run bit for bit (the
+  evaluator uses only +, ×, ÷).
+- Failure paths, locally: a chunk's child aborted with SIGABRT is retried; a job killed and
+  restarted resumes from its saved chunks; the output equals an uninterrupted run bit for bit.
+
+**Speed.** On the M1 (8 threads), depth 3 alpha-beta takes 0.15 s per position, against 6.5 s for
+plain full width single-threaded (5.6 s vs 195 s for 30 positions, about 4.4× from pruning per
+core). Move ordering 2 (static value at nodes with ≥ 2 plies left, captures first below) is the
+fastest of 1/2/3/none at depths 3 and 4 (depth 4: 2.2 s vs 4.0 s per position). On the VM (32
+cores, about 4.3× the M1), per position: depth 4 0.33 s, depth 5 1.3 s (64 random positions), depth 6
+13.6 s (16). Full runs: about 10 min, 1.6 h, 6.3 h and 66 h; about $95 of credit in all.
+
+**Run.** `cloud/start.sh` creates the VM, uploads code and data (15 MB), builds the Rust core and
+starts `cloud/run_all.sh` as a systemd service: `d3ab d4ab d5ab d6ab` in order, chunks of 50 in
+fresh processes, saved and resumable, watchdog 20× the median chunk (at least 30 min), `--verify
+5` per depth. The VM powers off when everything is done. Started 2026-12-25 17:01 UTC. How to
+check on it: `docs/cloud-run.md` (`bash cloud/status.sh`). The cloud's isolation fix also went into
+`b_search.py` (the crash-and-resume changes in the entry above).

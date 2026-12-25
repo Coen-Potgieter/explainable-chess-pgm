@@ -17,10 +17,17 @@ replies for reductions or c for calibrated reductions, e.g. d2_rd6c_fv6. With --
 random positions per mode are rerun in the Python reference and compared.
 
 Robust runs (--isolate): each chunk runs in a fresh child process with a watchdog (killed and
-retried if it takes over 6× the median chunk so far, at least 5 min), because two long batch runs
+retried if it takes over 20× the median chunk so far, at least 30 min), because two long batch runs
 went wrong nondeterministically (a heap-corruption abort, research log 2026-12-25, and a chunk
 that never finished; the same chunks rerun fine). --verify N then recomputes N random positions
-one at a time in a fresh process and requires exact equality.
+one at a time in a fresh process and requires exact equality. Isolated runs save each finished
+chunk under data/v3/search/chunks/ and resume from them, and a child that dies counts as a failed
+attempt (retried).
+
+Full width by alpha-beta (docs/design.md §3.12, Rust only): d<D>ab, e.g. d4ab; bit-identical to
+d<D>_rf_ff. --limit N runs only the first N positions (output B_{mode}_rs_first{N}.npz), for test
+runs; --first-limit sets the watchdog for the first chunk (default 3600 s) and the verify
+timeout is max(--first-limit, 10 × the median chunk time).
 
 Usage: python scripts/b_search.py --modes d1cand d1full d2cand [--workers 7] [--engine python|rust]
 """
@@ -30,6 +37,7 @@ from __future__ import annotations
 import argparse
 import os
 import pickle
+import re
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -79,9 +87,18 @@ def rust_evaluators(feats, W, mean, std):
     return evs
 
 
+AB_ORDER = 2  # alpha-beta move ordering (design §3.12): static-value ordering at nodes with >= 2 plies left
+
+
+def ab_depth(mode: str) -> int | None:
+    """'d4ab' -> 4: full width by alpha-beta below the first reply (design §3.12)."""
+    m = re.fullmatch(r"d(\d+)ab", mode)
+    return int(m.group(1)) if m else None
+
+
 def parse_sel_mode(mode: str) -> tuple[int, Sel, Sel] | None:
-    """'d2_rh6r_fp6' -> (2, Sel reply, Sel follow); None for the fixed MODES."""
-    if mode in MODES:
+    """'d2_rh6r_fp6' -> (2, Sel reply, Sel follow); None for the fixed MODES and alpha-beta modes."""
+    if mode in MODES or ab_depth(mode) is not None:
         return None
     d, r, f = mode.split("_")
     assert d[0] == "d" and r[0] == "r" and f[0] == "f", mode
@@ -94,6 +111,8 @@ def _rs(s: Sel) -> tuple:
 
 def _rust_call(mode, fens, idx, evs, threads):
     import ecp_core
+    if ab_depth(mode) is not None:
+        return ecp_core.b_values_ab_batch(fens, idx, evs, ab_depth(mode), AB_ORDER, threads)
     sm = parse_sel_mode(mode)
     if sm is None:
         depth, k = MODES[mode]
@@ -128,14 +147,17 @@ def isolated_call(mode, fens, idx, evs, threads, timeout):
 
 
 def run_rust(mode: str, pos: pd.DataFrame, cell: np.ndarray, threads: int, parity: int = 0,
-             isolate: bool = False, chunk: int = CHUNK, verify: int = 0) -> None:
+             isolate: bool = False, chunk: int = CHUNK, verify: int = 0, first_limit: float = 3600.0,
+             tag: str = "") -> None:
     import ecp_core
     z = np.load(FIT)
     feats, W, mean, std = list(z["features"]), z["W_draws"].mean(axis=0), z["mean"], z["std"]
     evs = rust_evaluators(feats, W, mean, std)
     idx = (pos.band.astype(int).to_numpy() * W.shape[1] + cell.astype(int)).tolist()
     sm = parse_sel_mode(mode)
-    if sm is None:
+    if ab_depth(mode) is not None:
+        call = lambda f, i: _rust_call(mode, f, i, evs, threads)  # noqa: E731
+    elif sm is None:
         depth, k = MODES[mode]
         call = lambda f, i: ecp_core.b_values_batch(f, i, evs, depth, k, threads)  # noqa: E731
     else:
@@ -157,7 +179,7 @@ def run_rust(mode: str, pos: pd.DataFrame, cell: np.ndarray, threads: int, parit
         print(f"  {mode} parity: {parity - bad}/{parity} match, max diff {worst:.1e}", flush=True)
     t0 = time.time()
     fens, parts, took = pos.fen.tolist(), [], []
-    ckpt = OUT / "chunks" / f"{mode}_{len(fens)}_{chunk}"  # isolated runs resume from finished chunks
+    ckpt = OUT / "chunks" / f"{mode}{tag}_{len(fens)}_{chunk}"  # isolated runs resume from finished chunks
     if isolate:
         ckpt.mkdir(parents=True, exist_ok=True)
         os.environ["MallocNanoZone"] = "0"  # children: skip macOS's nano allocator, where the aborts surfaced
@@ -171,7 +193,7 @@ def run_rust(mode: str, pos: pd.DataFrame, cell: np.ndarray, threads: int, parit
         else:
             for attempt in range(4):
                 tc = time.time()
-                limit = max(300.0, 6 * float(np.median(took))) if took else 3600.0
+                limit = max(1800.0, 20 * float(np.median(took))) if took else first_limit
                 out = isolated_call(mode, fens[lo:lo + chunk], idx[lo:lo + chunk], evs, threads, limit)
                 if out is not None:
                     took.append(time.time() - tc)
@@ -194,7 +216,7 @@ def run_rust(mode: str, pos: pd.DataFrame, cell: np.ndarray, threads: int, parit
         lstart = np.r_[0, np.cumsum(n)]
         bad = 0
         for j in np.random.default_rng(1).choice(len(fens), verify, replace=False):
-            r = isolated_call(mode, [fens[j]], [idx[j]], evs, 1, 3600.0)
+            r = isolated_call(mode, [fens[j]], [idx[j]], evs, threads, max(first_limit, 10 * float(np.median(took)) if took else 0))
             a, b = start[j], start[j + 1]
             same = (r is not None and r[1] == moves[a:b]
                     and np.array_equal(np.frombuffer(r[2], np.float32), v0[a:b])
@@ -203,7 +225,7 @@ def run_rust(mode: str, pos: pd.DataFrame, cell: np.ndarray, threads: int, parit
         print(f"  {mode} verify: {verify - bad}/{verify} positions identical when rerun alone", flush=True)
         if bad:
             raise RuntimeError(f"{mode}: verification failed for {bad} positions")
-    np.savez(OUT / f"B_{mode}_rs.npz", pos_id=pids, move=np.array(moves), v0=v0, n=n, vals=vals)
+    np.savez(OUT / f"B_{mode}_rs{tag}.npz", pos_id=pids, move=np.array(moves), v0=v0, n=n, vals=vals)
     print(f"{mode} (rust): {len(pos):,} positions, {len(vals):,} leaves, {time.time() - t0:.0f}s", flush=True)
 
 
@@ -216,17 +238,22 @@ def main() -> None:
     ap.add_argument("--isolate", action="store_true", help="each chunk in a fresh process with a watchdog")
     ap.add_argument("--chunk", type=int, default=CHUNK)
     ap.add_argument("--verify", type=int, default=0, help="rerun N positions alone and require equality")
+    ap.add_argument("--limit", type=int, default=0, help="only the first N positions (test runs)")
+    ap.add_argument("--first-limit", type=float, default=3600.0, help="watchdog seconds for the first chunk")
     a = ap.parse_args()
     ids = set(pd.read_parquet("data/processed/engine/evals.parquet", columns=["pos_id"]).pos_id)
     pos = pd.read_parquet("data/v3/old/processed/positions")
     pos = pos[pos.pos_id.isin(ids) & pos.split.isin(["train", "val"])].reset_index(drop=True)
     pos = add_descriptors(pos)
     cell = phase_index(pos, "six")
+    tag = ""
+    if a.limit:
+        pos, cell, tag = pos.iloc[: a.limit].reset_index(drop=True), cell[: a.limit], f"_first{a.limit}"
     tasks = list(zip(pos.pos_id, pos.fen, pos.band.astype(int), cell.astype(int)))
     OUT.mkdir(parents=True, exist_ok=True)
     if a.engine == "rust":
         for mode in a.modes:
-            run_rust(mode, pos, cell, a.workers, a.parity, a.isolate, a.chunk, a.verify)
+            run_rust(mode, pos, cell, a.workers, a.parity, a.isolate, a.chunk, a.verify, a.first_limit, tag)
         print("BSEARCH EXIT 0", flush=True)
         return
     for mode in a.modes:
