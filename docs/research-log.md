@@ -1289,3 +1289,41 @@ Agreed with the user while the cloud search was at 344,000 / 420,000 (design §3
   scripts, still two-stage, unrelated to the dropped joint fit of §3.9) replaces it only if it wins
   on the check positions by more than 0.01 nats with the interval above zero.
 
+
+## 2026-12-26: final evaluation (B fitted on the whole training split)
+
+Searches on all 420,000 training positions on the cloud (depths 1-3 with candidates, 5/5 verify per
+depth, 5.3 h); `scripts/fit_final_full.py` on the VM (54 min for all four fits; 30-137 L-BFGS
+iterations); `scripts/final_eval.py score`; `results/v3/final_full_check.md`, `final_full_test.md`.
+
+**Check positions (7,000 validation).** Selection rule (design §3.14): refit weights minus fixed =
++0.0025 [-0.0061, +0.0111] nats, under the 0.01 bar, so the final model stays **official v3f
+weights fixed + B**. Gate: it beats the official v3f by 0.090 nats (needs 0.05).
+
+**Test split, 56,000 positions, scored once**, weighted by `w`:
+
+| Model (all fitted on the 420,000 training positions) | NLL | Top-1 | Top-3 |
+|:--|--:|--:|--:|
+| Official v3f (hierarchical, six cells) | 2.0502 | 39.9% | 67.4% |
+| **Final: official v3f fixed + B** | **1.9487** | **42.7%** | **70.6%** |
+| Ablation: refit weights + B | 1.9406 | 42.2% | 70.3% |
+| Ablation: official v3f fixed + B + careless | 1.9347 | 42.8% | 70.5% |
+| Ablation: refit weights + B + careless | 1.9169 | 42.7% | 70.5% |
+| Maia-1 (matched net) | 1.4875 | 51.9% | 80.1% |
+
+- **Lookahead is worth 0.101 nats [0.098, 0.106] over the official v3f** (paired, games resampled),
+  and 2.8 points of top-1. The gain grows steadily with rating: 0.057, 0.073, 0.085, 0.101, 0.118,
+  0.124, 0.152 nats from 1000 to 2200. Biggest in endgames (1.762 → 1.643) and middlegames (2.145 →
+  2.020); smallest in openings (1.981 → 1.933).
+- **The fitted depth mix tracks rating.** Final model: the share with no lookahead falls from 0.75
+  at 1000 to 0.51 at 2200; depth 3 rises from 0.12 to 0.34 (refit-weights fit: 0.20 → 0.49). Nothing
+  in the model forces this ordering.
+- **The 20,000-position preview was already right** for the fixed model (1.9496 → 1.9487): with ~40
+  parameters, B's arm is data-saturated well before 420,000 positions.
+- **Ablations, as expected:** refitting the root weights gains 0.008 nats on test but loses 0.5
+  points of top-1 and the official hierarchical weights the explanations use; careless adds 0.014
+  (fixed) to 0.024 (refit). With refit weights it is careless (κ = 0.26, share about 16%); with fixed
+  weights it is a sharper copy (κ = 3.16), as in the preview.
+- **Maia-1 stays far ahead** (0.46 nats, 9 points of top-1), in every band and phase.
+- Not on test: blunder rates (no Stockfish scores) and the full-width runs (cloud, depth 6 still
+  running).
