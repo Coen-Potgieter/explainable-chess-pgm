@@ -1,20 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Arrow } from "react-chessboard";
 import { BANDS, type Analysis, type Contrast, type Engine, type Why } from "../engine";
 import { ContrastCard, WhyCard, pct } from "./Explain";
 
 type Props = {
-  engine: Engine; start: string; history: string[]; fen: string; over: boolean;
-  onArrows: (a: Arrow[]) => void; onLoadFen: (fen: string) => void; popLoaded: boolean | null;
+  engine: Engine; start: string; history: string[]; fen: string; over: boolean; result: string | null; turn: string;
+  onArrows: (a: Arrow[]) => void; onLoadFen: (fen: string) => void; onPlay: (uci: string) => void; popLoaded: boolean | null;
 };
 
 export const WEAK_COLOR = "rgba(201, 138, 26, 0.85)";
 export const STRONG_COLOR = "rgba(47, 93, 138, 0.85)";
+export const BOTH_COLOR = "rgba(28, 36, 36, 0.7)";
+const arrow = (uci: string, color: string): Arrow => ({ startSquare: uci.slice(0, 2), endSquare: uci.slice(2, 4), color });
 
-export function BandSelect({ id, label, value, onChange }: { id: string; label: string; value: number; onChange: (b: number) => void }) {
+export function BandSelect({ id, label, value, onChange, swatch }: { id: string; label: string; value: number; onChange: (b: number) => void; swatch?: string }) {
   return (
     <label className="band-select" htmlFor={id}>
-      <span>{label}</span>
+      <span>{swatch && <span className={`swatch ${swatch}`} />}{label}</span>
       <select id={id} value={value} onChange={(e) => onChange(Number(e.target.value))}>
         {BANDS.map((b, i) => <option key={b} value={i}>{b}–{b + 199}</option>)}
       </select>
@@ -23,7 +25,7 @@ export function BandSelect({ id, label, value, onChange }: { id: string; label: 
 }
 
 /** Explore: compare two ratings on the current position; click a move for its explanation. */
-export function Explore({ engine, start, history, fen, over, onArrows, onLoadFen }: Props) {
+export function Explore({ engine, start, history, fen, over, result, turn, onArrows, onLoadFen, onPlay, popLoaded }: Props) {
   const [weak, setWeak] = useState(1);
   const [strong, setStrong] = useState(5);
   const [an, setAn] = useState<Analysis | null>(null);
@@ -32,13 +34,19 @@ export function Explore({ engine, start, history, fen, over, onArrows, onLoadFen
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [fenInput, setFenInput] = useState("");
+  const [base, setBase] = useState<Arrow[]>([]);
+  const whyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { onArrows(base); }, [base, onArrows]);
+  useEffect(() => { if (why) whyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [why]);
   const key = `${fen}|${history.length}|${weak}|${strong}`;
 
   useEffect(() => {
     let live = true;
     setWhy(null);
     setErr(null);
-    if (over) { setAn(null); setCon(null); onArrows([]); return; }
+    setBase([]);
+    whyRef.current?.closest(".side-body")?.scrollTo({ top: 0 });
+    if (over) { setAn(null); setCon(null); setBase([]); return; }
     setBusy(true);
     (async () => {
       try {
@@ -48,11 +56,8 @@ export function Explore({ engine, start, history, fen, over, onArrows, onLoadFen
         const c = await engine.contrast(start, history, weak, strong);
         if (!live) return;
         setCon(c);
-        const arrows: Arrow[] = [];
         const tw = c.top_weak.uci, ts = c.top_strong.uci;
-        arrows.push({ startSquare: tw.slice(0, 2), endSquare: tw.slice(2, 4), color: WEAK_COLOR });
-        if (ts !== tw) arrows.push({ startSquare: ts.slice(0, 2), endSquare: ts.slice(2, 4), color: STRONG_COLOR });
-        onArrows(arrows);
+        setBase(tw === ts ? [arrow(tw, BOTH_COLOR)] : [arrow(tw, WEAK_COLOR), arrow(ts, STRONG_COLOR)]);
       } catch (e) {
         if (live) setErr(String(e));
       } finally {
@@ -85,24 +90,28 @@ export function Explore({ engine, start, history, fen, over, onArrows, onLoadFen
   return (
     <div className="explore">
       <div className="controls">
-        <BandSelect id="weak" label="Rating" value={weak} onChange={setWeak} />
+        <BandSelect id="weak" label="Rating" swatch="weak" value={weak} onChange={setWeak} />
         <span className="vs">compared with</span>
-        <BandSelect id="strong" label="Stronger rating" value={strong} onChange={setStrong} />
+        <BandSelect id="strong" label="Stronger rating" swatch="strong" value={strong} onChange={setStrong} />
       </div>
-      {over && <p className="note">The game is over in this position.</p>}
-      {err && <p className="error">Something went wrong: {err}</p>}
+      {popLoaded === false && <p className="note">Opening popularity could not be loaded, so opening moves are explained without it.</p>}
+      {over && (
+        <p className="banner"><b>{result === "checkmate" ? `Checkmate. ${turn === "w" ? "Black" : "White"} wins.` : result === "stalemate" ? "Stalemate. It's a draw." : "It's a draw."}</b>
+          <span className="sub">Step back with ◀ to explore an earlier position, or reset the board.</span></p>
+      )}
+      {err && <p className="error">The model failed on this position: {err}</p>}
       {busy && <p className="working"><span className="spinner" aria-hidden="true" /> Thinking (each rating looks up to three moves ahead)…</p>}
       {con && <ContrastCard x={con} />}
       {rows.length > 0 && (
-        <table className="moves">
-          <caption>Most likely moves. Click a move to see why.</caption>
+        <table className="moves" onMouseLeave={() => onArrows(base)}>
+          <caption>Most likely moves. Click a bar to see why, or a move to play it.</caption>
           <thead>
             <tr><th>Move</th><th><span className="swatch weak" />{BANDS[weak]}</th><th><span className="swatch strong" />{BANDS[strong]}</th></tr>
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.uci}>
-                <td className="san">{r.san}</td>
+              <tr key={r.uci} onMouseEnter={() => onArrows([...base, arrow(r.uci, "rgba(28, 36, 36, 0.35)")])}>
+                <td className="san"><button className="san-btn" onClick={() => onPlay(r.uci)} title={`Play ${r.san}`}>{r.san}</button></td>
                 <td><button className="pbar" onClick={() => explain(weak, r.uci)} aria-label={`Why ${r.san} at ${BANDS[weak]}`}>
                   <span className="fill weak" style={{ width: `${(r.pw ?? 0) * 100}%` }} /><span className="num">{r.pw !== undefined ? pct(r.pw) : "<1%"}</span>
                 </button></td>
@@ -114,7 +123,7 @@ export function Explore({ engine, start, history, fen, over, onArrows, onLoadFen
           </tbody>
         </table>
       )}
-      {why && <WhyCard w={why} />}
+      <div ref={whyRef}>{why && <WhyCard w={why} />}</div>
       <form className="fen-form" onSubmit={(e) => { e.preventDefault(); if (fenInput.trim()) onLoadFen(fenInput.trim()); }}>
         <label htmlFor="fen">Set up a position (FEN)</label>
         <div className="fen-row">

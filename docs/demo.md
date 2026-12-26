@@ -10,16 +10,19 @@ checked, and what is open.
   parts: the principles the stronger player weighs differently (per feature, with 90% intervals over
   the posterior draws), and how far each looks ahead (the share of moves at each depth, and what the
   search sees for both moves: the most dangerous reply line and how many pawns the move loses or gains
-  against it). Click any move's bar for "why this rating prefers X to Y".
-- **Play the model.** Choose a side, the rating the opponent imitates, and its style: human-like
-  (top 3, the default), most likely move, or full sampling. Each style shows its measured Lichess
-  strength from the Elo games (`results/v3/elo.md`). A coach at a chosen rating comments on each of
-  your moves.
+  against it). Click any move's bar for "why this rating prefers X to Y" (always told from the
+  likelier move's side), hover a row to see its arrow, or click the move to play it.
+- **Play a bot.** Pick the rating the bot imitates (each chip shows the rating it actually plays at,
+  for the chosen style), the style (human-like = top 3, the default; most likely; full sampling),
+  your colour (white, random, black), and the coach. Strengths come from the Elo games
+  (`results/v3/elo.md`). During a game: a coach comment on each of your moves, take back, resign, and
+  a result banner with "Play again".
 - **How players think.** The fitted depth mix per rating (stacked bars) and the bots' measured
   strength per rating and style.
-- **Board.** Drag or click to move, legal-move dots and capture rings, last-move and check
-  highlights, a promotion picker, right-click arrows, a move list, and browsing with the arrow keys
-  (←/→, Home/End).
+- **Board.** Sized to the window, with a player bar above and below (name, captured pieces, material
+  balance, whose move, "thinking"). Drag or click to move, legal-move dots and capture rings,
+  last-move and check highlights, a promotion picker, right-click arrows, and the move list docked
+  under the side panel. Keys: ←/→, Home/End to browse, F to flip.
 
 ## How it is built
 
@@ -45,8 +48,19 @@ equal `b_values_sel`'s exactly (`rust/ecp_core/tests/lines.rs`).
   1.4 s; in the Scholar's-mate position a 2000 plays Qxf7# with 99%, and the explanation for d3 shows
   `d3 Nxh5` losing about 9 pawns.
 - **Production build** passes, and the board and explanation cards render without errors.
-- **Not yet checked:** clicking through the page in a real browser (the browser extension was not
-  connected). First thing to do together.
+- **Click-through in Chrome** (2026-12-26), dev server and the production build served statically:
+  Explore (contrast, why cards, playing moves from the table, FEN set-up), playing as both colours,
+  coach comments, take back, resign, promotion (including to a knight), checkmate, and a 390 px
+  wide phone layout. Fixed on the way: the play options collapsed into a clipped row; popularity
+  failed to load in development (Vite already un-gzips the file, so the worker now checks the gzip
+  header); the coach's request was cancelled by the bot's reply; the board was taller than the
+  window; explanations read "X gives your pieces more moves more than Y" and could argue from the
+  less likely move's side; stalemate was reported as a draw; two model workers started in
+  development (React StrictMode).
+- **A quirk worth knowing (the model, not the demo):** a mating move has no replies, so the lookahead
+  sees no gain for it, while a quiet alternative can "gain" a little against its worst reply. In
+  `6k1/5ppp/8/8/8/8/5PPP/R5K1 w` a 1200's why card says Ra8# is 32× more likely on principles
+  (s_mated) but 1.9× *less* likely from looking ahead. The demo shows this as fitted.
 
 ## Open decisions
 

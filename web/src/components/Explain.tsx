@@ -2,16 +2,20 @@ import type { Contrast, Look, Term, Why } from "../engine";
 import { BANDS } from "../engine";
 
 const pct = (p: number) => (p >= 0.995 ? "99%" : p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
+/** One decimal below 20%, so close moves don't both read "16%". */
+const pct1 = (p: number) => (p < 0.2 && p >= 0.001 ? `${(p * 100).toFixed(1)}%` : pct(p));
+const times = (f: number) => (f >= 10 ? f.toFixed(0) : f.toFixed(1));
 const factor = (lo: number) => {
+  if (Math.abs(lo) < 0.05) return "about as likely";
   const f = Math.exp(lo);
-  return f >= 1 ? `${f >= 10 ? f.toFixed(0) : f.toFixed(1)}× more` : `${(1 / f) >= 10 ? (1 / f).toFixed(0) : (1 / f).toFixed(1)}× less`;
+  return f >= 1 ? `${times(f)}× more likely` : `${times(1 / f)}× less likely`;
 };
 const outcome = (end: string | null, v: number) => (end === "mate" ? "delivers checkmate" : end === "draw" ? "ends the game in a draw" : pawns(v));
 const pawns = (v: number) => {
   if (!Number.isFinite(v)) return "—";
   const a = Math.abs(v);
   if (a < 0.15) return "holds its value";
-  return `${v < 0 ? "loses" : "gains"} about ${a < 1 ? a.toFixed(1) : a.toFixed(1)} pawn${a >= 1.05 ? "s" : ""}`;
+  return `${v < 0 ? "loses" : "gains"} about ${a.toFixed(1)} pawn${a >= 1.05 ? "s" : ""}`;
 };
 
 /** A signed bar for one term; positive favours the first move. */
@@ -27,13 +31,15 @@ function Bar({ value, max }: { value: number; max: number }) {
 function TermRow({ t, a, c, max, who }: { t: Term; a: string; c: string; max: number; who?: string }) {
   const aMore = t.x_a > t.x_c;
   const [more, less] = aMore ? [a, c] : [c, a];
-  const vals = Number.isInteger(t.x_a) && Number.isInteger(t.x_c) && Math.abs(t.x_a) < 20 ? "" : ` (${fmt(aMore ? t.x_a : t.x_c)} vs ${fmt(aMore ? t.x_c : t.x_a)})`;
-  const feel = who ? (t.dw > 0 ? `a ${who} is more drawn to this` : `a ${who} is more put off by this`) : t.dw > 0 ? "players like this" : "players avoid this";
+  const [hi, lo] = aMore ? [t.x_a, t.x_c] : [t.x_c, t.x_a];
+  const vals = !t.binary && !t.feature.includes("pop_") ? ` (${fmt(hi)} vs ${fmt(lo)})` : "";
+  const feel = who ? (t.dw > 0 ? `a ${who} likes this more` : `a ${who} likes this less`) : t.dw > 0 ? "players like this" : "players avoid this";
   return (
     <li className={t.credible ? "" : "weak"}>
       <Bar value={t.value} max={max} />
       <span className="term">
-        <b>{more}</b> {t.phrase} more than {less}{vals}; {feel}.
+        {t.binary ? <><b>{more}</b> {t.phrase}; {less} does not</> : <><b>{more}</b> {t.compare} than {less}{vals}</>}
+        <span className="feel">; {feel}.</span>
         {!t.credible && <span className="hedge"> Uncertain: the 90% interval includes zero.</span>}
       </span>
     </li>
@@ -66,14 +72,14 @@ export function WhyCard({ w }: { w: Why }) {
   return (
     <article className="card why">
       <h3>
-        Why a {BANDS[w.band]} player prefers {w.log_odds >= 0 ? a : c} to {w.log_odds >= 0 ? c : a}
+        Why a {BANDS[w.band]} player prefers {a} to {c}
       </h3>
       <p className="sub">
-        {a} {pct(w.a.p)} vs {c} {pct(w.c.p)} · {w.cell}
+        {a} {pct1(w.a.p)} vs {c} {pct1(w.c.p)}, {w.cell}
       </p>
       <div className="split">
-        <div><span className="k">Principles</span><span className="v">{a} {factor(w.principles)} likely</span></div>
-        <div><span className="k">Looking ahead</span><span className="v">{a} {factor(w.lookahead)} likely</span></div>
+        <div><span className="k">Principles</span><span className="v">{a} {factor(w.principles)}</span></div>
+        <div><span className="k">Looking ahead</span><span className="v">{a} {factor(w.lookahead)}</span></div>
       </div>
       <h4>Principles</h4>
       <ul className="terms">{w.terms.map((t) => <TermRow key={t.feature} t={t} a={a} c={c} max={max} />)}</ul>
@@ -102,8 +108,8 @@ export function ContrastCard({ x }: { x: Contrast }) {
         {a}: {pct(x.p_a![0])} at {weak}, {pct(x.p_a![1])} at {strong}. {c}: {pct(x.p_c![0])} at {weak}, {pct(x.p_c![1])} at {strong}.
       </p>
       <div className="split">
-        <div><span className="k">From weighing principles differently</span><span className="v">{a} {factor(x.principles!)} likely</span></div>
-        <div><span className="k">From looking ahead differently</span><span className="v">{a} {factor(x.lookahead!)} likely</span></div>
+        <div><span className="k">From weighing principles differently</span><span className="v">{a} {factor(x.principles!)}</span></div>
+        <div><span className="k">From looking ahead differently</span><span className="v">{a} {factor(x.lookahead!)}</span></div>
       </div>
       <h4>Principles the {strong} weighs differently</h4>
       <ul className="terms">{x.terms!.map((t) => <TermRow key={t.feature} t={t} a={a} c={c} max={max} who={String(strong)} />)}</ul>
@@ -116,4 +122,4 @@ export function ContrastCard({ x }: { x: Contrast }) {
   );
 }
 
-export { pct };
+export { pct, pct1 };

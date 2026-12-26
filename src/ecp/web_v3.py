@@ -84,6 +84,32 @@ PHRASES = {
 }
 assert set(PHRASES) == set(V3F_FEATURES)
 
+# Comparative forms, read as "<move> ... than <other move>", for features that are not yes/no.
+COMPARE = {
+    "m_is_capture": "captures more", "m_is_check": "checks more", "m_is_recapture": "recaptures more",
+    "m_promotes": "promotes more", "m_underpromotes": "underpromotes more", "m_castles": "castles more",
+    "m_forfeits_castling": "gives up more castling rights", "m_early_queen": "brings the queen out earlier",
+    "m_retreat": "retreats further", "m_advance": "advances further", "m_center_pawn": "puts more pawns in the centre",
+    "m_piece_knight": "moves a knight more", "m_piece_bishop": "moves a bishop more", "m_piece_rook": "moves a rook more",
+    "m_piece_queen": "moves the queen more", "m_piece_king": "moves the king more", "m_pins": "pins more enemy pieces",
+    "m_responds_last": "answers the opponent's last move more directly", "m_knight_rim": "puts a knight nearer the rim",
+    "m_pop_band": "is played more at this rating in this opening",
+    "m_pop_gap": "is favoured more by 2200+ players, relative to this rating",
+    "s_material": "keeps more material", "s_swing": "leaves bigger captures available next move",
+    "s_threat": "creates bigger threats", "s_mate_threat": "threatens mate more", "s_mated": "comes closer to mate",
+    "s_center_control": "controls the centre more", "s_mobility": "gives your pieces more moves",
+    "s_opp_mobility": "gives the opponent more moves", "s_king_shield": "keeps more of the king's pawn shield",
+    "s_king_pressure": "puts more pressure on the enemy king", "s_isolated": "leaves more isolated pawns",
+    "s_doubled": "leaves more doubled pawns", "s_passed": "has more advanced passed pawns",
+    "s_undeveloped": "leaves more minor pieces undeveloped", "s_rook_files": "puts more rooks on open files",
+    "s_king_centre_end": "centralises the king more", "s_king_centre_mid": "brings the king nearer the centre",
+    "s_simplify": "trades more pieces while ahead", "s_outposts": "places more pieces on outposts",
+    "s_bishop_pair": "keeps the bishop pair more", "s_king_pawn_dist_end": "brings the king closer to the pawns",
+    "s_rook_seventh_active": "puts a more active rook on the seventh rank",
+    "s_king_engaged_end": "lets more enemy pieces near the king",
+}
+assert set(COMPARE) == set(V3F_FEATURES)
+
 
 class Model:
     def __init__(self, meta: dict, weights: np.ndarray, pop: dict | None):
@@ -313,7 +339,8 @@ def _principle_terms(view: BandView, a: int, c: int, W: np.ndarray, top: int) ->
         if abs(mean[i]) < 0.01:
             break
         f = V3F_FEATURES[i]
-        out.append({"feature": f, "phrase": PHRASES[f], "value": float(mean[i]), "lo": float(lo[i]), "hi": float(hi[i]),
+        out.append({"feature": f, "phrase": PHRASES[f], "compare": COMPARE[f],
+                    "binary": bool({float(view.raw[a, i]), float(view.raw[c, i])} <= {0.0, 1.0}), "value": float(mean[i]), "lo": float(lo[i]), "hi": float(hi[i]),
                     "credible": bool(lo[i] > 0 or hi[i] < 0), "x_a": float(view.raw[a, i]), "x_c": float(view.raw[c, i]),
                     "dw": float(W[:, i].mean())})
     return out
@@ -364,9 +391,11 @@ def analyse(fen: str, history_json: str, bands_json: str, top: int = 12) -> str:
 
 
 def why(fen: str, history_json: str, band: int, a_uci: str, c_uci: str, top: int = 5) -> str:
-    """Why band rates move a above (or below) move c: principles (per feature) + lookahead (exact split)."""
+    """Why band prefers the likelier of moves a and c to the other: principles (per feature) + lookahead (exact split)."""
     v = _bv(fen, history_json, band)
     a, c = v.index(a_uci), v.index(c_uci)
+    if v.logp[a] < v.logp[c]:  # always explain from the preferred move's side
+        a, c = c, a
     total = float(v.logp[a] - v.logp[c])
     principles = float(v.u[a] - v.u[c])
     return json.dumps({

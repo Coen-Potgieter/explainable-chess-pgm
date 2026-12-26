@@ -4,7 +4,7 @@ export type MoveInfo = { uci: string; san: string; p: number; p0: number; drop: 
 export type BandAnalysis = { moves: MoveInfo[]; n_moves: number };
 export type Analysis = { status: string; cell: string; bands: Record<string, BandAnalysis> };
 export type Term = {
-  feature: string; phrase: string; value: number; lo: number; hi: number; credible: boolean;
+  feature: string; phrase: string; compare: string; binary: boolean; value: number; lo: number; hi: number; credible: boolean;
   x_a: number; x_c: number; dw: number;
 };
 export type DepthLook = { depth: number; share: number; drop_a: number; drop_c: number; line_a: string[]; line_c: string[]; end_a: string | null; end_c: string | null };
@@ -78,3 +78,7 @@ export class Engine {
 
 export const BANDS = [1000, 1200, 1400, 1600, 1800, 2000, 2200];
 export const bandLabel = (b: number) => `${BANDS[b]}`;
+
+let shared: Engine | null = null;
+/** One worker per page (React's StrictMode would otherwise start two in development). */
+export const getEngine = () => (shared ??= new Engine());

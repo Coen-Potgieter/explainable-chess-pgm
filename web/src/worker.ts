@@ -36,9 +36,15 @@ async function boot(): Promise<Api> {
   api.init(meta, py.toPy(new Uint8Array(weights)));
   api.set_search((fen: string, idx: number, depth: number) => search(fen, evs[idx], depth));
   // the opening popularity table is large: load it after start-up
+  // Some servers (Vite's dev server) send it with Content-Encoding: gzip, so the browser has already
+  // decompressed it; others (GitHub Pages) send the raw gzip bytes. Check the gzip magic number.
   fetch(new URL("model/pop.json.gz", base))
-    .then((r) => (r.ok && r.body ? new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text()
-                                 : Promise.reject(new Error(`pop.json.gz ${r.status}`))))
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`pop.json.gz ${r.status}`))))
+    .then((buf) => {
+      const b = new Uint8Array(buf);
+      if (b[0] !== 0x1f || b[1] !== 0x8b) return new TextDecoder().decode(b);
+      return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    })
     .then((t) => { api.set_popularity(t); status("popularity", { loaded: true }); })
     .catch((e) => status("popularity", { loaded: false, error: String(e) }));
   return api as unknown as Api;

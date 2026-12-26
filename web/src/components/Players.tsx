@@ -1,15 +1,12 @@
-import { useEffect, useState } from "react";
-import { BANDS, type Engine, type Profile } from "../engine";
+import { BANDS, type Profile } from "../engine";
 
 /** How each rating thinks: how often it looks ahead and how far, and how strong its bots play. */
-export function Players({ engine }: { engine: Engine }) {
-  const [p, setP] = useState<Profile | null>(null);
-  useEffect(() => { engine.profile().then(setP).catch(() => {}); }, [engine]);
+export function Players({ profile: p }: { profile: Profile | null }) {
   if (!p) return <p className="working"><span className="spinner" aria-hidden="true" /> Loading…</p>;
   const cls = ["d0", "d1", "d2", "d3"];
   return (
     <div className="players">
-      <h3>How far players look ahead</h3>
+      <h3 className="sec">How far players look ahead</h3>
       <p className="sub">
         For every move, the model mixes four ways of choosing: on principles alone, or after checking the
         opponent's most dangerous replies one, two or three moves ahead. The shares are fitted to 420,000
@@ -33,14 +30,14 @@ export function Players({ engine }: { engine: Engine }) {
         ))}
       </ul>
 
-      <h3>How strong the opponents play</h3>
+      <h3 className="sec">How strong the bots play</h3>
       <p className="sub">
         Lichess rapid ratings from 3,540 games against Maia's rated bots (anchors 1533–1727) and three
         fixed-depth historical engines. Imitating a rating is not the same as playing at it: the bots play
         their likely moves every time.
       </p>
       <table className="elo">
-        <thead><tr><th>Imitates</th><th>Human-like (top 3)</th><th>Most likely move</th><th>Full sampling</th></tr></thead>
+        <thead><tr><th>Imitates</th><th>Human-like</th><th>Most likely</th><th>Full sampling</th></tr></thead>
         <tbody>
           {BANDS.map((b, i) => (
             <tr key={b}>
