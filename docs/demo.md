@@ -62,6 +62,38 @@ equal `b_values_sel`'s exactly (`rust/ecp_core/tests/lines.rs`).
   `6k1/5ppp/8/8/8/8/5PPP/R5K1 w` a 1200's why card says Ra8# is 32× more likely on principles
   (s_mated) but 1.9× *less* likely from looking ahead. The demo shows this as fitted.
 
+## Iteration 2 (2026-12-26, from your click-through)
+
+- **Explore crashed after a bot game.** The Explore table kept showing the previous position's moves
+  while the new analysis waited in the worker's queue, and the queue was long because superseded
+  requests still ran. Clicking one of those moves played an illegal move and crashed the page. Now:
+  the worker drops a queued request when a newer one on the same channel arrives; stale results are
+  dimmed and can't be clicked; illegal moves are ignored; an error boundary keeps a failure inside
+  the panel.
+- **One game, side lines you can undo.** Explore and Play show the same game. Leaving it (a different
+  move inside the game, any move in Explore during a bot game, Reset, or a FEN) keeps a copy and shows
+  "Back to the game" / "Keep this line" instead of a confirm dialog. The bot pauses while you are on a
+  side line. Replaying the game's own next move just steps forward instead of cutting the game.
+- **Dark mode:** a theme switch in the header (system, light, dark), remembered in the browser.
+- **Coach and bot reviews.** Your move and the coach's choice in two boxes; an optional green arrow
+  for the coach's move; every move gets an explanation (when you played the coach's top choice, why
+  it beats the runner-up); the bot's move gets the same review. Opening-book lines say how often
+  players at that rating chose the move in this exact line, from the popularity counts. Reviews are
+  cached per move, so stepping through the game is instant.
+- **Explanations show both sides.** The principles are split into "For X" and "For Y", so a reason
+  that favours the less likely move is no longer listed under "Why ... prefers X". Raw feature values
+  are gone (they were own-minus-opponent differences and read as nonsense, like "0 vs -1").
+- **Wording errors fixed in the model's phrases:** `s_swing` is "leaves less for the opponent to win
+  by capturing" (it is minus the best capture the opponent has), not "leaves bigger captures
+  available"; `s_mate_threat` is "avoids allowing a mate in one" (it is -1 when the opponent has mate
+  in one), not "threatens mate". Yes/no features are now an explicit list.
+- **Why some moves had no explanation:** the coach only explained when you did not play its top
+  choice, and the bot's moves were never explained. Both are covered now.
+
+Still open: **opening names** ("the Nimzo-Larsen Attack"). The local data has ECO codes but no names
+or defining move sequences. Lichess's `chess-openings` table (CC0, about 3,500 named lines, ~0.4 MB)
+would give them; downloading it needs your go-ahead.
+
 ## Open decisions
 
 1. **Opening popularity.** The exact feature needs counts for every opening line in 10M games (an

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Arrow } from "react-chessboard";
-import { BANDS, type Analysis, type Contrast, type Engine, type Why } from "../engine";
+import { BANDS, Superseded, type Analysis, type Contrast, type Engine, type Why } from "../engine";
 import { ContrastCard, WhyCard, pct } from "./Explain";
 
 type Props = {
@@ -32,6 +32,7 @@ export function Explore({ engine, start, history, fen, over, result, turn, onArr
   const [con, setCon] = useState<Contrast | null>(null);
   const [why, setWhy] = useState<Why | null>(null);
   const [busy, setBusy] = useState(false);
+  const [shownKey, setShownKey] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [fenInput, setFenInput] = useState("");
   const [base, setBase] = useState<Arrow[]>([]);
@@ -56,10 +57,11 @@ export function Explore({ engine, start, history, fen, over, result, turn, onArr
         const c = await engine.contrast(start, history, weak, strong);
         if (!live) return;
         setCon(c);
+        setShownKey(key);
         const tw = c.top_weak.uci, ts = c.top_strong.uci;
         setBase(tw === ts ? [arrow(tw, BOTH_COLOR)] : [arrow(tw, WEAK_COLOR), arrow(ts, STRONG_COLOR)]);
       } catch (e) {
-        if (live) setErr(String(e));
+        if (live && !(e instanceof Superseded)) setErr(String(e));
       } finally {
         if (live) setBusy(false);
       }
@@ -75,7 +77,7 @@ export function Explore({ engine, start, history, fen, over, result, turn, onArr
     if (!other) return;
     setWhy(null);
     setBusy(true);
-    try { setWhy(await engine.why(start, history, band, uci, other)); } catch (e) { setErr(String(e)); } finally { setBusy(false); }
+    try { setWhy(await engine.why(start, history, band, uci, other)); } catch (e) { if (!(e instanceof Superseded)) setErr(String(e)); } finally { setBusy(false); }
   };
 
   const rows = (() => {
@@ -101,6 +103,7 @@ export function Explore({ engine, start, history, fen, over, result, turn, onArr
       )}
       {err && <p className="error">The model failed on this position: {err}</p>}
       {busy && <p className="working"><span className="spinner" aria-hidden="true" /> Thinking (each rating looks up to three moves ahead)…</p>}
+      <div className={shownKey === key ? "" : "stale"} aria-busy={shownKey !== key}>
       {con && <ContrastCard x={con} />}
       {rows.length > 0 && (
         <table className="moves" onMouseLeave={() => onArrows(base)}>
@@ -124,6 +127,7 @@ export function Explore({ engine, start, history, fen, over, result, turn, onArr
         </table>
       )}
       <div ref={whyRef}>{why && <WhyCard w={why} />}</div>
+      </div>
       <form className="fen-form" onSubmit={(e) => { e.preventDefault(); if (fenInput.trim()) onLoadFen(fenInput.trim()); }}>
         <label htmlFor="fen">Set up a position (FEN)</label>
         <div className="fen-row">

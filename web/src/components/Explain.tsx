@@ -18,34 +18,41 @@ const pawns = (v: number) => {
   return `${v < 0 ? "loses" : "gains"} about ${a.toFixed(1)} pawn${a >= 1.05 ? "s" : ""}`;
 };
 
-/** A signed bar for one term; positive favours the first move. */
-function Bar({ value, max }: { value: number; max: number }) {
-  const w = Math.min(50, (Math.abs(value) / (max || 1)) * 50);
-  return (
-    <span className="bar" aria-hidden="true">
-      <span className={value >= 0 ? "pos" : "neg"} style={{ width: `${w}%`, [value >= 0 ? "left" : "right"]: "50%" }} />
-    </span>
-  );
+/** A bar for one term's weight: how much it pushes towards the move of its column. */
+function Bar({ value, max, side }: { value: number; max: number; side: "a" | "c" }) {
+  const w = Math.max(4, Math.min(100, (Math.abs(value) / (max || 1)) * 100));
+  return <span className={`wbar ${side}`} aria-hidden="true"><span style={{ width: `${w}%` }} /></span>;
 }
 
-function TermRow({ t, a, c, max, who }: { t: Term; a: string; c: string; max: number; who?: string }) {
+/** One reason, phrased with the move that has more of the property as the subject. */
+function reason(t: Term, a: string, c: string) {
   const aMore = t.x_a > t.x_c;
   const [more, less] = aMore ? [a, c] : [c, a];
-  const [hi, lo] = aMore ? [t.x_a, t.x_c] : [t.x_c, t.x_a];
-  const vals = !t.binary && !t.feature.includes("pop_") ? ` (${fmt(hi)} vs ${fmt(lo)})` : "";
-  const feel = who ? (t.dw > 0 ? `a ${who} likes this more` : `a ${who} likes this less`) : t.dw > 0 ? "players like this" : "players avoid this";
-  return (
-    <li className={t.credible ? "" : "weak"}>
-      <Bar value={t.value} max={max} />
-      <span className="term">
-        {t.binary ? <><b>{more}</b> {t.phrase}; {less} does not</> : <><b>{more}</b> {t.compare} than {less}{vals}</>}
-        <span className="feel">; {feel}.</span>
-        {!t.credible && <span className="hedge"> Uncertain: the 90% interval includes zero.</span>}
-      </span>
-    </li>
-  );
+  return t.binary ? <><b>{more}</b> {t.phrase}; {less} does not</> : <><b>{more}</b> {t.compare} than {less}</>;
 }
-const fmt = (x: number) => (Math.abs(x) >= 10 ? x.toFixed(0) : x.toFixed(2).replace(/\.?0+$/, ""));
+
+/** Principle terms split by which move they favour: positive values favour a. */
+function Reasons({ terms, a, c, heads }: { terms: Term[]; a: string; c: string; heads: [string, string] }) {
+  if (!terms.length) return <p className="hint">No principle separates these two moves by much.</p>;
+  const max = Math.max(...terms.map((t) => Math.abs(t.value)), 0.1);
+  const forA = terms.filter((t) => t.value > 0), forC = terms.filter((t) => t.value < 0);
+  const col = (list: Term[], side: "a" | "c", head: string) => (
+    <div className={`reasons ${side}`}>
+      <h5>{head}</h5>
+      {list.length === 0 ? <p className="hint">Nothing notable.</p> : (
+        <ul>
+          {list.map((t) => (
+            <li key={t.feature} className={t.credible ? "" : "weak"}>
+              <Bar value={t.value} max={max} side={side} />
+              <span>{reason(t, a, c)}.{!t.credible && <span className="hedge"> Uncertain (90% interval includes zero).</span>}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+  return <div className="two reasons-pair">{col(forA, "a", heads[0])}{col(forC, "c", heads[1])}</div>;
+}
 
 function LookRows({ look, a, c, band }: { look: Look; a: string; c: string; band: number }) {
   return (
@@ -66,25 +73,25 @@ function LookRows({ look, a, c, band }: { look: Look; a: string; c: string; band
   );
 }
 
-export function WhyCard({ w }: { w: Why }) {
+export function WhyCard({ w, title }: { w: Why; title?: string }) {
   const a = w.a.san, c = w.c.san;
-  const max = Math.max(...w.terms.map((t) => Math.abs(t.value)), 0.1);
   return (
     <article className="card why">
-      <h3>
-        Why a {BANDS[w.band]} player prefers {a} to {c}
-      </h3>
-      <p className="sub">
-        {a} {pct1(w.a.p)} vs {c} {pct1(w.c.p)}, {w.cell}
-      </p>
+      <h3>{title ?? `Why a ${BANDS[w.band]} player prefers ${a} to ${c}`}</h3>
+      <p className="sub">{a} {pct1(w.a.p)} vs {c} {pct1(w.c.p)} at {BANDS[w.band]}, {w.cell}</p>
       <div className="split">
         <div><span className="k">Principles</span><span className="v">{a} {factor(w.principles)}</span></div>
         <div><span className="k">Looking ahead</span><span className="v">{a} {factor(w.lookahead)}</span></div>
       </div>
       <h4>Principles</h4>
-      <ul className="terms">{w.terms.map((t) => <TermRow key={t.feature} t={t} a={a} c={c} max={max} />)}</ul>
+      <p className="hint">The reasons on each side. Together they make {a} {factor(w.principles)}.</p>
+      <Reasons terms={w.terms} a={a} c={c} heads={[`For ${a}`, `For ${c}`]} />
       <h4>Looking ahead</h4>
       <LookRows look={w.look} a={a} c={c} band={w.band} />
+      <p className="hint">
+        Pawns are the model's own rough evaluation of a line, not an engine's. The model predicts what a
+        player at this rating would choose, not the best move.
+      </p>
     </article>
   );
 }
@@ -100,7 +107,6 @@ export function ContrastCard({ x }: { x: Contrast }) {
     );
   }
   const a = x.top_strong.san, c = x.top_weak.san;
-  const max = Math.max(...(x.terms ?? []).map((t) => Math.abs(t.value)), 0.1);
   return (
     <article className="card contrast">
       <h3>A {weak} plays {c}; a {strong} prefers {a}</h3>
@@ -112,7 +118,8 @@ export function ContrastCard({ x }: { x: Contrast }) {
         <div><span className="k">From looking ahead differently</span><span className="v">{a} {factor(x.lookahead!)}</span></div>
       </div>
       <h4>Principles the {strong} weighs differently</h4>
-      <ul className="terms">{x.terms!.map((t) => <TermRow key={t.feature} t={t} a={a} c={c} max={max} who={String(strong)} />)}</ul>
+      <p className="hint">What pulls the {strong} towards each move more than it pulls the {weak}.</p>
+      <Reasons terms={x.terms!} a={a} c={c} heads={[`Towards ${a}`, `Towards ${c}`]} />
       <h4>How far each looks ahead</h4>
       <div className="two">
         <div><h5>{weak}</h5><LookRows look={x.look_weak!} a={a} c={c} band={x.weak} /></div>

@@ -25,7 +25,7 @@ import chess
 import numpy as np
 
 from ecp.features import material
-from ecp.v3features import (V3_FEATURES, V3F_FEATURES, PopularityTables, popularity, position_features,
+from ecp.v3features import (OPENING_PLIES, V3_FEATURES, V3F_FEATURES, PopularityTables, popularity, position_features,
                             redefined_state_features)
 
 BAND_EDGES = [1000, 1200, 1400, 1600, 1800, 2000, 2200]
@@ -59,9 +59,9 @@ PHRASES = {
     "m_pop_band": "is popular at this rating in this opening",
     "m_pop_gap": "is favoured more by 2200+ players than by this rating",
     "s_material": "keeps more material",
-    "s_swing": "leaves a capture available next move",
+    "s_swing": "leaves nothing for the opponent to win by capturing",
     "s_threat": "creates a threat",
-    "s_mate_threat": "threatens mate",
+    "s_mate_threat": "avoids allowing a mate in one",
     "s_mated": "delivers checkmate",
     "s_center_control": "controls the centre",
     "s_mobility": "gives your pieces more moves",
@@ -93,10 +93,10 @@ COMPARE = {
     "m_piece_knight": "moves a knight more", "m_piece_bishop": "moves a bishop more", "m_piece_rook": "moves a rook more",
     "m_piece_queen": "moves the queen more", "m_piece_king": "moves the king more", "m_pins": "pins more enemy pieces",
     "m_responds_last": "answers the opponent's last move more directly", "m_knight_rim": "puts a knight nearer the rim",
-    "m_pop_band": "is played more at this rating in this opening",
-    "m_pop_gap": "is favoured more by 2200+ players, relative to this rating",
-    "s_material": "keeps more material", "s_swing": "leaves bigger captures available next move",
-    "s_threat": "creates bigger threats", "s_mate_threat": "threatens mate more", "s_mated": "comes closer to mate",
+    "m_pop_band": "is a more common choice at this rating in this opening",
+    "m_pop_gap": "is favoured more by 2200+ players than at this rating",
+    "s_material": "keeps more material", "s_swing": "leaves less for the opponent to win by capturing",
+    "s_threat": "creates bigger threats", "s_mate_threat": "avoids allowing a mate in one", "s_mated": "delivers checkmate",
     "s_center_control": "controls the centre more", "s_mobility": "gives your pieces more moves",
     "s_opp_mobility": "gives the opponent more moves", "s_king_shield": "keeps more of the king's pawn shield",
     "s_king_pressure": "puts more pressure on the enemy king", "s_isolated": "leaves more isolated pawns",
@@ -109,6 +109,11 @@ COMPARE = {
     "s_king_engaged_end": "lets more enemy pieces near the king",
 }
 assert set(COMPARE) == set(V3F_FEATURES)
+
+# Yes/no features, read as "<move> ...; <other move> does not" (the move with the higher value first;
+# for s_mate_threat that is 0 = does not allow a mate in one, against -1).
+BINARY = {f for f in V3F_FEATURES if f.startswith("m_") and f not in ("m_advance", "m_pop_band", "m_pop_gap")}
+BINARY |= {"s_mated", "s_mate_threat"}
 
 
 class Model:
@@ -340,7 +345,7 @@ def _principle_terms(view: BandView, a: int, c: int, W: np.ndarray, top: int) ->
             break
         f = V3F_FEATURES[i]
         out.append({"feature": f, "phrase": PHRASES[f], "compare": COMPARE[f],
-                    "binary": bool({float(view.raw[a, i]), float(view.raw[c, i])} <= {0.0, 1.0}), "value": float(mean[i]), "lo": float(lo[i]), "hi": float(hi[i]),
+                    "binary": f in BINARY, "value": float(mean[i]), "lo": float(lo[i]), "hi": float(hi[i]),
                     "credible": bool(lo[i] > 0 or hi[i] < 0), "x_a": float(view.raw[a, i]), "x_c": float(view.raw[c, i]),
                     "dw": float(W[:, i].mean())})
     return out
@@ -390,7 +395,7 @@ def analyse(fen: str, history_json: str, bands_json: str, top: int = 12) -> str:
     return json.dumps(out)
 
 
-def why(fen: str, history_json: str, band: int, a_uci: str, c_uci: str, top: int = 5) -> str:
+def why(fen: str, history_json: str, band: int, a_uci: str, c_uci: str, top: int = 8) -> str:
     """Why band prefers the likelier of moves a and c to the other: principles (per feature) + lookahead (exact split)."""
     v = _bv(fen, history_json, band)
     a, c = v.index(a_uci), v.index(c_uci)
@@ -406,7 +411,7 @@ def why(fen: str, history_json: str, band: int, a_uci: str, c_uci: str, top: int
     })
 
 
-def contrast(fen: str, history_json: str, weak: int, strong: int, top: int = 5) -> str:
+def contrast(fen: str, history_json: str, weak: int, strong: int, top: int = 8) -> str:
     """Why the strong band's favourite differs from the weak band's (None if they agree)."""
     vw, vs = _bv(fen, history_json, weak), _bv(fen, history_json, strong)
     a, c = int(np.argmax(vs.p)), int(np.argmax(vw.p))
@@ -442,15 +447,35 @@ def bot_move(fen: str, history_json: str, band: int, mode: str, seed: int) -> st
     return json.dumps(_move(v, j))
 
 
-def coach(fen: str, history_json: str, played_uci: str, band_you: int, band_coach: int) -> str:
-    """Feedback on a move: how likely each band was to play it, and why the coach band prefers its own move."""
-    vy, vc = _bv(fen, history_json, band_you), _bv(fen, history_json, band_coach)
-    j = vy.index(played_uci)
-    a = int(np.argmax(vc.p))
-    out = {"played": _move(vy, j), "p_coach": float(vc.p[j]),
-           "rank_coach": int((vc.p > vc.p[j]).sum()) + 1, "coach_top": _move(vc, a), "why": None}
-    if a != j:
-        out["why"] = json.loads(why(fen, history_json, band_coach, vc.pos.moves[a].uci(), played_uci))
+def _book(pos: Position, band: int, j: int) -> dict | None:
+    """How often players at `band` chose move j in this exact opening line (None if out of book)."""
+    m = _m()
+    if m.tables is None or not pos.in_book_possible or len(pos.sans) >= OPENING_PLIES:
+        return None
+    table = m.tables.counts.get(band, {}).get(" ".join(pos.sans))
+    if not table:
+        return None
+    n = sum(table.values())
+    san = pos.board.san(pos.moves[j])
+    return {"games": int(n), "share": table.get(san, 0) / n}
+
+
+def review(fen: str, history_json: str, played_uci: str, band_mover: int, band_ref: int) -> str:
+    """A played move seen from two bands: the mover's (you, or the bot's own band) and a reference band
+    (the coach, or again the bot's). Includes the reference band's favourite, opening-book shares, and
+    an explanation at the reference band: played vs its favourite, or, if it is the favourite, vs the
+    runner-up (so every move gets a why)."""
+    vm, vr = _bv(fen, history_json, band_mover), _bv(fen, history_json, band_ref)
+    j = vm.index(played_uci)
+    order = np.argsort(-vr.p, kind="stable")
+    top = int(order[0])
+    other = top if top != j else (int(order[1]) if len(order) > 1 else None)
+    out = {"played": _move(vm, j), "p_ref": float(vr.p[j]), "rank_ref": int((vr.p > vr.p[j]).sum()) + 1,
+           "top_ref": _move(vr, top), "p_mover_top": float(vm.p[top]),
+           "book_mover": _book(vm.pos, band_mover, j), "book_ref": _book(vr.pos, band_ref, j),
+           "why": None}
+    if other is not None:
+        out["why"] = json.loads(why(fen, history_json, band_ref, played_uci, vr.pos.moves[other].uci(), top=8))
     return json.dumps(out)
 
 

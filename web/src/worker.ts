@@ -52,7 +52,37 @@ async function boot(): Promise<Api> {
 
 let ready: Promise<Api> | null = null;
 
-onmessage = async ({ data }: MessageEvent) => {
+// Requests run one at a time. A request may name a channel: a newer request on the same channel
+// replaces an older one that has not started (stepping through a game, for example, only needs the
+// analysis of the position you stop at).
+type Job = { id: number; fn: string; args: unknown[]; channel?: string };
+const queue: Job[] = [];
+let running = false;
+
+async function pump() {
+  if (running) return;
+  running = true;
+  try {
+    const api = await ready!;
+    while (queue.length) {
+      await new Promise((r) => setTimeout(r, 0)); // let newer messages arrive first
+      const job = queue.shift()!;
+      try {
+        const t0 = performance.now();
+        const out = api[job.fn](...job.args);
+        postMessage({ id: job.id, result: JSON.parse(out), ms: performance.now() - t0 });
+      } catch (err) {
+        postMessage({ id: job.id, error: String(err) });
+      }
+    }
+  } catch (err) {
+    for (const job of queue.splice(0)) postMessage({ id: job.id, error: String(err) });
+  } finally {
+    running = false;
+  }
+}
+
+onmessage = ({ data }: MessageEvent) => {
   if (data.type === "init") {
     resolveBase(data.base);
     ready = boot().then(
@@ -61,13 +91,15 @@ onmessage = async ({ data }: MessageEvent) => {
     );
     return;
   }
-  const { id, fn, args } = data;
-  try {
-    const api = await ready!;
-    const t0 = performance.now();
-    const out = api[fn](...args);
-    postMessage({ id, result: JSON.parse(out), ms: performance.now() - t0 });
-  } catch (err) {
-    postMessage({ id, error: String(err) });
+  const job = data as Job;
+  if (job.channel) {
+    for (let i = queue.length - 1; i >= 0; i--) {
+      if (queue[i].channel === job.channel) {
+        postMessage({ id: queue[i].id, superseded: true });
+        queue.splice(i, 1);
+      }
+    }
   }
+  queue.push(job);
+  pump();
 };
