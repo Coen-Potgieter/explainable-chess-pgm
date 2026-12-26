@@ -1359,3 +1359,17 @@ Lichess rapid scale, Maia anchors (selected rows; 60 games each, 90% intervals a
   1246, sargon-1ply), 1399 (1370, turochamp-1ply) and 1280 (1184, bernstein-2ply): all within 100,
   so the extrapolation below Maia's 1533 is supported. Fixing them at their Lichess ratings moves
   our bots by -15 on average (at most -35).
+
+## 2026-12-26: demo base with the final model (docs/demo.md)
+
+New demo in `web/` (React + Vite; Pyodide runs the research code; the lookahead search is
+`rust/ecp_wasm`, the Rust search compiled to WebAssembly). Checks: WebAssembly = native search on
+30/30 test positions (82,494 leaf values identical); the demo's Python API = the final model within
+9e-7 on 20 test positions × 7 bands; end-to-end in Pyodide a two-band analysis takes 2.6 s and a bot
+move 1.4 s. Not yet clicked through in a browser.
+
+**Opening popularity in the browser** (`scripts/pop_trim.py`, `results/v3/pop_trim.md`): the exact
+feature needs every opening line of the 10M games (800 MB). Keeping only (pool, line) with at least
+k games, final-model NLL on the 7,000 check positions rises by 0.0006 (k = 2), 0.004 (5), 0.008 (10),
+0.011 (20), 0.018 (50), against table sizes of 13.5M, 6.1M, 3.7M, 2.2M, 1.1M rows. The base ships
+k = 50 in one gzipped file; sharding by opening line would allow k = 5 (open, docs/demo.md).

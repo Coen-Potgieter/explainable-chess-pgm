@@ -34,7 +34,8 @@ across rating bands. Stretch goal: latent plans.
 - Python 3.12, dependencies managed with pip (`requirements.txt`) in a virtual environment.
 - Data: pandas, with Parquet for intermediate data.
 - Raw and derived data live in `data/` and are git-ignored. Never commit data or model files.
-  Exception, agreed with the user: the small demo bundle `web/model/` is committed for GitHub Pages.
+  Exception, agreed with the user: the small demo bundle `web/public/model/` (and the built
+  WebAssembly search in `web/src/wasm/`) is committed for GitHub Pages.
 - Experiments must be reproducible: fixed seeds, and configs saved alongside results.
 
 ## Commands
@@ -44,6 +45,9 @@ across rating bands. Stretch goal: latent plans.
 - Tests: `.venv/bin/pytest`
 - Pipeline and experiments: see README "Pipeline". Each `scripts/run_mN.py` writes `results/mN/summary.md`.
 - Final test-split evaluation: `.venv/bin/python scripts/run_test_eval.py` and `scripts/run_test_m7.py` (run only when model choices are frozen).
-- Demo: `.venv/bin/python scripts/build_web.py`, then serve `web/` (see `web/README.md`). The demo runs
-  `src/ecp/{features,explain,web_api}.py` in Pyodide, so keep those free of non-numpy dependencies.
+- Demo: `cd web && npm install && npm run dev` (see `web/README.md`, `docs/demo.md`). It runs
+  `src/ecp/{features,lookahead,v3features,web_v3}.py` in Pyodide, so keep those free of non-numpy
+  dependencies. Rebuild generated parts only when their sources change: `bash scripts/build_wasm.sh`
+  (rust -> `web/src/wasm/`), `.venv/bin/python scripts/build_web_v3.py` (-> `web/public/model/`).
+  Checks: `scripts/check_web_v3.py`, `scripts/check_wasm_ref.py` + `node scripts/check_wasm.mjs`.
 - Long jobs (collection, features, Stockfish, M3) take 15–70 min. Run them in the background and log to `data/*.log`.

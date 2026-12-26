@@ -1,0 +1,71 @@
+# Demo v2: the final model in the browser
+
+First base, built 2026-12-26, for iterating on together. What it does, how it is built, what has been
+checked, and what is open.
+
+## What it shows
+
+- **Explore.** Pick a rating and a stronger rating. The board shows each one's most likely move
+  (amber arrow = the rating, blue = the stronger one). The panel explains the difference in two exact
+  parts: the principles the stronger player weighs differently (per feature, with 90% intervals over
+  the posterior draws), and how far each looks ahead (the share of moves at each depth, and what the
+  search sees for both moves: the most dangerous reply line and how many pawns the move loses or gains
+  against it). Click any move's bar for "why this rating prefers X to Y".
+- **Play the model.** Choose a side, the rating the opponent imitates, and its style: human-like
+  (top 3, the default), most likely move, or full sampling. Each style shows its measured Lichess
+  strength from the Elo games (`results/v3/elo.md`). A coach at a chosen rating comments on each of
+  your moves.
+- **How players think.** The fitted depth mix per rating (stacked bars) and the bots' measured
+  strength per rating and style.
+- **Board.** Drag or click to move, legal-move dots and capture rings, last-move and check
+  highlights, a promotion picker, right-click arrows, a move list, and browsing with the arrow keys
+  (←/→, Home/End).
+
+## How it is built
+
+| Part | Where | Notes |
+|:--|:--|:--|
+| Interface | `web/src/` (React 19, Vite 6, TypeScript, `react-chessboard` 5, `chess.js`) | Built by `npm run build`; Pages workflow builds and deploys `web/dist` |
+| Features and explanations | `src/ecp/web_v3.py` + `features.py`, `lookahead.py`, `v3features.py`, run in Pyodide 0.27.2 | The research code itself, copied at build time |
+| Lookahead search | `rust/ecp_wasm` (wraps `rust/ecp_core`, no threads) -> `web/src/wasm/` | `scripts/build_wasm.sh`; ~1.3 s per position and rating for depths 1-3 |
+| Model bundle | `web/public/model/` (`scripts/build_web_v3.py`) | `meta.json` (posterior-mean weights, B's parameters, 42 search evaluators, Elo), `weights.bin` (100 posterior draws, 0.74 MB), `pop.json.gz` |
+
+`rust/ecp_core` gained an optional `parallel` feature (rayon; on for the Python extension, off for
+WebAssembly) and `b_lines_sel`, the search with the line behind each move's lowest leaf. Its values
+equal `b_values_sel`'s exactly (`rust/ecp_core/tests/lines.rs`).
+
+## Checked
+
+- **WebAssembly = native:** 30/30 test positions, 82,494 leaf values identical
+  (`scripts/check_wasm_ref.py` then `node scripts/check_wasm.mjs`).
+- **The demo's Python = the final model:** 20 test positions × 7 ratings, log-probabilities within
+  9e-7 of `play_final.Model` (itself within 6e-7 of the final evaluation) with full popularity
+  counts (`scripts/check_web_v3.py`).
+- **End to end in Pyodide** (Node, mirroring the worker): analysis of two ratings 2.6 s, a bot move
+  1.4 s; in the Scholar's-mate position a 2000 plays Qxf7# with 99%, and the explanation for d3 shows
+  `d3 Nxh5` losing about 9 pawns.
+- **Production build** passes, and the board and explanation cards render without errors.
+- **Not yet checked:** clicking through the page in a real browser (the browser extension was not
+  connected). First thing to do together.
+
+## Open decisions
+
+1. **Opening popularity.** The exact feature needs counts for every opening line in 10M games (an
+   800 MB index). Trimming lines with few games costs, on 7,000 validation positions
+   (`results/v3/pop_trim.md`): 0.0006 nats at >= 2 games, 0.004 at >= 5, 0.008 at >= 10, 0.011 at
+   >= 20, 0.018 at >= 50. But the table sizes are 13.5M, 6.1M, 3.7M, 2.2M and 1.1M rows. The base
+   ships >= 50 (one gzipped file, loaded after start-up). Better: shard the table by opening line and fetch
+   only the shard of the current game, which would allow >= 5 (cost 0.004). That puts tens of MB of
+   data files in the repo (or another host), so it is your call.
+2. **First load** is about half a minute (Pyodide, numpy, python-chess from the CDN). Porting the
+   features to Rust would remove Pyodide entirely; a parity project of its own.
+3. **Wording of the explanations,** the bars, and which details to show by default: to iterate on
+   once you have seen it.
+
+## Run it
+
+```bash
+bash scripts/build_wasm.sh                    # only after changing rust/
+.venv/bin/python scripts/build_web_v3.py      # only after changing the model bundle
+cd web && npm install && npm run dev          # http://localhost:5173
+```

@@ -8,8 +8,20 @@ pub mod features;
 pub mod search;
 
 use board::{Board, Move};
+#[cfg(feature = "parallel")]
 use rayon::prelude::*;
 use search::{Evaluator, Sel};
+
+/// `.par_iter()` with the parallel feature, `.iter()` without (same order either way).
+macro_rules! maybe_par {
+    ($e:expr) => {{
+        #[cfg(feature = "parallel")]
+        let it = $e.par_iter();
+        #[cfg(not(feature = "parallel"))]
+        let it = $e.iter();
+        it
+    }};
+}
 
 /// Flattened output of `b_values` over many positions.
 #[derive(Default)]
@@ -37,9 +49,8 @@ fn run_batch_with<F>(fens: &[String], ev_idx: &[usize], evs: &[Evaluator], f: F)
 where
     F: Fn(&Board, &Evaluator) -> (Vec<Move>, Vec<f64>, Vec<Vec<f64>>) + Sync,
 {
-    let per: Vec<Result<(Vec<Move>, Vec<f64>, Vec<Vec<f64>>), String>> = fens
-        .par_iter()
-        .zip(ev_idx.par_iter())
+    let per: Vec<Result<(Vec<Move>, Vec<f64>, Vec<Vec<f64>>), String>> = maybe_par!(fens)
+        .zip(maybe_par!(ev_idx))
         .map(|(fen, &e)| {
             let b = Board::from_fen(fen)?;
             Ok(f(&b, &evs[e]))
@@ -69,9 +80,8 @@ pub struct LeafBatch {
 }
 
 pub fn run_leaf_batch(fens: &[String], ev_idx: &[usize], evs: &[Evaluator], depth: u32, k: Option<usize>) -> Result<LeafBatch, String> {
-    let per: Vec<Result<(Vec<Move>, Vec<Vec<[f64; features::N_PHI]>>), String>> = fens
-        .par_iter()
-        .zip(ev_idx.par_iter())
+    let per: Vec<Result<(Vec<Move>, Vec<Vec<[f64; features::N_PHI]>>), String>> = maybe_par!(fens)
+        .zip(maybe_par!(ev_idx))
         .map(|(fen, &e)| {
             let b = Board::from_fen(fen)?;
             Ok(search::b_leaf_phi(&b, &evs[e], depth, k))

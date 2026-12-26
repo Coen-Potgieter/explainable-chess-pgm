@@ -10,6 +10,6 @@ results/**/*.npz
 results/**/*.pkl
 results/**/*.npy
 
-# Demo: Python sources are copied from src/ecp at build/deploy time
+# Demo: Python sources are copied from src/ecp at build time (web/.gitignore)
 web/py/
-# web/model/ (0.29 MB of posterior draws) is committed as an exception so the Pages demo works.
+# web/public/model/ (the demo bundle) is committed as an exception so the Pages demo works.

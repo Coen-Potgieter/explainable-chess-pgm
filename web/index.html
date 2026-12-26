@@ -4,122 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rating-aware chess coach</title>
-<meta name="description" content="An interpretable model of how players at different ratings choose chess moves, and why they differ.">
+<meta name="description" content="An interpretable model of how players at different ratings choose chess moves: the principles they weigh and how far they look ahead.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,700;1,500&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
 <body>
-<header class="masthead">
-  <h1>What would a stronger player play here?</h1>
-  <p class="lede">A model of how players at different ratings choose moves, learned from 280,000 positions
-    of rated Lichess games. It predicts what each rating would play and says why they differ,
-    using named chess principles you can check.</p>
-</header>
-
-<main class="workbench">
-  <section class="board-col" aria-label="Board">
-    <div class="board-wrap">
-      <div id="board" class="board" role="grid" aria-label="Chess board"></div>
-      <svg id="arrows" class="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
-    </div>
-    <div class="board-bar">
-      <div class="mode" role="tablist" aria-label="Mode">
-        <button role="tab" id="tab-explore" aria-selected="true">Explore</button>
-        <button role="tab" id="tab-play" aria-selected="false">Play the model</button>
-      </div>
-      <div class="board-actions">
-        <button id="undo" title="Take back the last move">Undo</button>
-        <button id="flip" title="Flip the board">Flip</button>
-        <button id="reset" title="Back to the starting position">New game</button>
-      </div>
-    </div>
-    <div id="explore-tools" class="tools">
-      <label for="examples">Example positions from held-out games</label>
-      <select id="examples"><option value="">Choose a position…</option></select>
-      <form id="fen-form" class="fen-form">
-        <label for="fen">Or paste a FEN</label>
-        <div class="fen-row"><input id="fen" spellcheck="false" autocomplete="off"><button type="submit">Load</button></div>
-      </form>
-    </div>
-    <div id="play-tools" class="tools" hidden>
-      <p class="hint">You play White against the model sampling moves as a player of the
-        opponent rating would, blunders included. After each of your moves, the coach compares
-        it with what the coach rating would play.</p>
-      <div class="row">
-        <label for="side">You play</label>
-        <select id="side"><option value="w">White</option><option value="b">Black</option></select>
-      </div>
-      <div class="row">
-        <label for="opp">Opponent rating</label>
-        <select id="opp"></select>
-      </div>
-    </div>
-  </section>
-
-  <section class="panel-col" aria-label="Analysis">
-    <div class="ratings">
-      <div class="rating you">
-        <label for="band-you">Your rating</label>
-        <input type="range" id="band-you" min="0" max="6" step="1" value="1">
-        <output id="band-you-out"></output>
-      </div>
-      <div class="rating coach">
-        <label for="band-coach">Compare with</label>
-        <input type="range" id="band-coach" min="0" max="6" step="1" value="5">
-        <output id="band-coach-out"></output>
-      </div>
-    </div>
-
-    <div id="status" class="status" role="status">Starting Python in your browser…</div>
-
-    <div id="coach" class="explain" aria-live="polite"></div>
-
-    <div class="moves-head">
-      <h2>Likely moves</h2>
-      <p class="legend"><span class="key you"></span><span id="leg-you"></span>
-        <span class="key coach"></span><span id="leg-coach"></span>
-        <span class="key line"></span>probability across all ratings</p>
-    </div>
-    <ol id="moves" class="moves"></ol>
-    <div id="why" class="why" aria-live="polite"></div>
-  </section>
-</main>
-
-<section class="about">
-  <div class="about-text">
-    <h2>How it works</h2>
-    <p>Each legal move is described by 34 features: tactical ones (does it win material after
-      exchanges, leave a piece hanging, give check) and principles (develop, castle, control
-      the centre, keep the pawn shield). A player's chance of choosing a move grows with a
-      weighted sum of its features. This is a conditional logit, the same family of model
-      economists use for consumer choice.</p>
-    <p>The weights are learned separately for seven rating bands and three game phases, and
-      the bands are tied together by a Bayesian random walk, so neighbouring ratings borrow
-      strength from each other. Every explanation on this page is an exact decomposition of
-      the model's preference, with a 90% posterior interval.</p>
-    <p>What it finds: stronger players are about twice as averse to leaving material
-      hanging, and more drawn to development and centre control in the opening. Weaker
-      players are more drawn to checks and early attacks on the king. Principles explain
-      most of the model's skill in quiet openings, and almost none in sharp tactical
-      positions.</p>
-    <p>Limits, stated plainly: it predicts the played move 36% of the time (a strong neural
-      model like Maia gets about 50%), it sees no deeper than one exchange sequence, and it
-      was trained on six days of mostly 10-minute games.</p>
-    <p class="links"><a href="https://github.com/Coen-Potgieter/explainable-chess-pgm/blob/main/docs/report.md">Read the report</a>
-      <a href="https://github.com/Coen-Potgieter/explainable-chess-pgm">Source code</a></p>
-  </div>
-  <dl class="facts">
-    <div><dt>Positions</dt><dd>280,000</dd></div>
-    <div><dt>Move predicted exactly</dt><dd>36.0%</dd></div>
-    <div><dt>In its top three</dt><dd>63.9%</dd></div>
-    <div><dt>Calibration error</dt><dd>0.004</dd></div>
-  </dl>
-</section>
-
-<footer class="foot">Pieces: cburnett (CC BY-SA 3.0). Runs entirely in your browser with Pyodide.</footer>
-
-<script type="module" src="app.js"></script>
+<div id="root"></div>
+<script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

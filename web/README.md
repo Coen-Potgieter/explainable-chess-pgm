@@ -1,26 +1,18 @@
 # Browser demo
 
-A static site that runs the project's own Python code (`src/ecp/features.py`,
-`explain.py`, `web_api.py`) in the browser with Pyodide. There is no server and no
-separate JavaScript port of the model, so the demo computes exactly the features and
-explanations reported in `docs/report.md`.
-
-- `model/meta.json`, `model/weights.bin`: 100 posterior draws of the hierarchical v2
-  weights (7 bands × 3 phases × 34 features, float32, 0.29 MB) and the training
-  standardiser. `model/examples.json`: validation positions (never test) where 1200 and
-  2000 disagree for a credible reason.
-- `worker.js` loads Pyodide, numpy and python-chess in a Web Worker. `app.js` only renders.
-
-Build and run locally:
+The final model (official v3f principles + variant B lookahead) in the browser: React interface,
+the research code in Pyodide, and the lookahead search compiled from Rust to WebAssembly. Design,
+checks and open decisions: `docs/demo.md`.
 
 ```bash
-.venv/bin/python scripts/build_web.py      # needs results/m3/posterior.npz and data/
-cd web && python3 -m http.server 8765      # open http://localhost:8765
+cd web && npm install && npm run dev      # http://localhost:5173
+npm run build                             # production build in web/dist (the Pages workflow runs this)
 ```
 
-Deploy: `.github/workflows/pages.yml` publishes `web/` to GitHub Pages on push to main.
-Enable it once under Settings → Pages → Source: GitHub Actions.
+Rebuild the generated parts only when their sources change:
 
-The bot in "Play the model" samples moves from the model: it draws one set of weights from
-the posterior, then a move from the softmax. It plays like the model, not like a strong engine,
-and it blunders.
+- `src/wasm/`: `bash scripts/build_wasm.sh` (needs rustup with the wasm32 target and wasm-bindgen-cli 0.2.100).
+- `public/model/`: `.venv/bin/python scripts/build_web_v3.py` (needs `data/`).
+
+`public/py/` is copied from `src/ecp` by `npm run dev` / `npm run build` and is not committed.
+The previous demo (v2 model, plain JavaScript) is kept in `legacy/` for reference.

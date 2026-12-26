@@ -11,11 +11,12 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 pyo3 = { version = "0.22.6", features = ["extension-module"], optional = true }
-rayon = "1.10"
+rayon = { version = "1.10", optional = true }
 
 [features]
 default = ["python"]
-python = ["dep:pyo3"]
+python = ["dep:pyo3", "parallel"]
+parallel = ["dep:rayon"]  # off for the WebAssembly build (rust/ecp_wasm)
 
 [profile.release]
 opt-level = 3

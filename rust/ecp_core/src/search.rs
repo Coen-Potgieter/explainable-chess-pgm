@@ -488,6 +488,114 @@ pub fn b_values_sel(b: &Board, ev: &Evaluator, depth: u32, reply: &Sel, follow: 
     (roots, v0s, leaves)
 }
 
+/// q_us with the line that realises the value: the follow-ups chosen, then the leaf's resolved
+/// captures (resolve_pv). Values are exactly q_us's; ties keep the first move, as max does.
+fn q_us_line(b: &Board, ev: &Evaluator, d: u32, us: usize, rb: f64, reply: &Sel, follow: &Sel, last_cap: Option<u8>) -> (f64, Vec<Move>) {
+    if d == 0 {
+        return (leaf_value(b, ev, us, rb), resolve_pv(b, -INF, INF, 0, 6, 2).1);
+    }
+    let legal = b.legal_moves();
+    if b.is_game_over_with(legal.len()) {
+        return (ev.value(&phi_tilde(b, us, rb)), Vec::new());
+    }
+    let mut best = (f64::NEG_INFINITY, Vec::new());
+    for f in select_moves(b, &legal, ev, follow, last_cap, (us, rb)).0 {
+        let cf = cap_sq(b, f);
+        let (v, sub) = q_opp_line(&b.push(Some(f)), ev, d - 1, us, rb, reply, follow, cf);
+        if v > best.0 {
+            let mut line = vec![f];
+            line.extend(sub);
+            best = (v, line);
+        }
+    }
+    best
+}
+
+fn q_opp_line(b: &Board, ev: &Evaluator, d: u32, us: usize, rb: f64, reply: &Sel, follow: &Sel, last_cap: Option<u8>) -> (f64, Vec<Move>) {
+    if d == 0 {
+        return (leaf_value(b, ev, us, rb), resolve_pv(b, -INF, INF, 0, 6, 2).1);
+    }
+    let legal = b.legal_moves();
+    if b.is_game_over_with(legal.len()) {
+        return (ev.value(&phi_tilde(b, us, rb)), Vec::new());
+    }
+    let mut best = (f64::INFINITY, Vec::new());
+    for (v, line) in reply_lines(b, &legal, ev, d, us, rb, reply, follow, last_cap) {
+        if v < best.0 {
+            best = (v, line);
+        }
+    }
+    best
+}
+
+/// reply_values with each reply's line (reply, then its continuation).
+fn reply_lines(b: &Board, legal: &[Move], ev: &Evaluator, d: u32, us: usize, rb: f64, reply: &Sel, follow: &Sel,
+               last_cap: Option<u8>) -> Vec<(f64, Vec<Move>)> {
+    let mut cache: Vec<(Move, f64)> = Vec::new();
+    let (searched, rest) = select_moves_cached(b, legal, ev, reply, last_cap, (us, rb), Some(&mut cache));
+    let d1 = |nb: &Board, m: Move| -> f64 {
+        match cache.iter().find(|(c, _)| *c == m) {
+            Some(&(_, v)) => v,
+            None => leaf_value(nb, ev, us, rb),
+        }
+    };
+    let mut out: Vec<(f64, Vec<Move>)> = Vec::with_capacity(searched.len() + rest.len());
+    let mut diff = 0.0;
+    let calib = reply.calibrate && !rest.is_empty();
+    for &r in &searched {
+        let cr = cap_sq(b, r);
+        let br = b.push(Some(r));
+        let (v, sub) = q_us_line(&br, ev, d - 1, us, rb, reply, follow, cr);
+        if calib {
+            diff += v - d1(&br, r);
+        }
+        let mut line = vec![r];
+        line.extend(sub);
+        out.push((v, line));
+    }
+    if reply.reduce {
+        let shift = if calib { diff / searched.len() as f64 } else { 0.0 };
+        for r in rest {
+            let br = b.push(Some(r));
+            let mut line = vec![r];
+            line.extend(resolve_pv(&br, -INF, INF, 0, 6, 2).1);
+            out.push((d1(&br, r) + shift, line));
+        }
+    }
+    out
+}
+
+/// b_values_sel plus, per root move, the line behind its lowest leaf (the opponent's most dangerous
+/// reply and what follows): used by the demo's explanations. Values equal b_values_sel's.
+pub fn b_lines_sel(b: &Board, ev: &Evaluator, depth: u32, reply: &Sel, follow: &Sel)
+                   -> (Vec<Move>, Vec<f64>, Vec<Vec<f64>>, Vec<Vec<Move>>) {
+    let us = b.turn;
+    let rb = root_balance(b);
+    let roots = b.legal_moves();
+    let (mut v0s, mut leaves, mut lines) = (Vec::new(), Vec::new(), Vec::new());
+    for &a in &roots {
+        let ca = cap_sq(b, a);
+        let ba = b.push(Some(a));
+        v0s.push(ev.value(&phi_tilde(&ba, us, rb)));
+        let la = ba.legal_moves();
+        if ba.is_game_over_with(la.len()) {
+            leaves.push(Vec::new());
+            lines.push(Vec::new());
+            continue;
+        }
+        let rl = reply_lines(&ba, &la, ev, depth, us, rb, reply, follow, ca);
+        let mut worst: Option<usize> = None;
+        for (i, (v, _)) in rl.iter().enumerate() {
+            if worst.map_or(true, |w| *v < rl[w].0) {
+                worst = Some(i);
+            }
+        }
+        lines.push(worst.map(|w| rl[w].1.clone()).unwrap_or_default());
+        leaves.push(rl.into_iter().map(|(v, _)| v).collect());
+    }
+    (roots, v0s, leaves, lines)
+}
+
 /// Children of `b` in alpha-beta order (design §3.12). Ordering never changes values, only speed.
 /// `d` = depth left at `b`; nodes with `d >= order_min_d` sort by static V after the move (root
 /// mover's side; descending at our nodes, ascending at the opponent's), the others put captures
@@ -552,12 +660,16 @@ fn ab(b: &Board, ev: &Evaluator, d: u32, us: usize, rb: f64, mut alpha: f64, mut
 /// b_values_sel with full-width selections, computed by alpha-beta below the first opponent
 /// reply (design §3.12). Root moves run in parallel (rayon); output order is legal order.
 pub fn b_values_ab(b: &Board, ev: &Evaluator, depth: u32, order_min_d: u32) -> (Vec<Move>, Vec<f64>, Vec<Vec<f64>>) {
+    #[cfg(feature = "parallel")]
     use rayon::prelude::*;
     let us = b.turn;
     let rb = root_balance(b);
     let roots = b.legal_moves();
-    let per: Vec<(f64, Vec<f64>)> = roots
-        .par_iter()
+    #[cfg(feature = "parallel")]
+    let it = roots.par_iter();
+    #[cfg(not(feature = "parallel"))]
+    let it = roots.iter();
+    let per: Vec<(f64, Vec<f64>)> = it
         .map(|&a| {
             let ba = b.push(Some(a));
             let v0 = ev.value(&phi_tilde(&ba, us, rb));

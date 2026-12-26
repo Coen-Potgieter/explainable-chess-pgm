@@ -1,7 +1,8 @@
-# Publishes the browser demo (web/) to GitHub Pages.
+# Publishes the browser demo (web/, a Vite + React app) to GitHub Pages.
 # One-time setup: repository Settings -> Pages -> Source: "GitHub Actions".
-# The model bundle (web/model/) is produced by scripts/build_web.py and committed;
-# the Python sources the demo runs are copied from src/ecp here so they never drift.
+# Committed and built locally: the model bundle (web/public/model/, scripts/build_web_v3.py) and the
+# WebAssembly search (web/src/wasm/, scripts/build_wasm.sh). The Python sources the demo runs are
+# copied from src/ecp by `npm run build`, so they never drift from the research code.
 name: Deploy demo
 on:
   push:
@@ -23,13 +24,17 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Copy research code into the site
-        run: |
-          mkdir -p web/py/ecp
-          cp src/ecp/__init__.py src/ecp/features.py src/ecp/explain.py src/ecp/web_api.py web/py/ecp/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build
+        working-directory: web
+        run: npm ci && npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: web/dist
       - id: deployment
         uses: actions/deploy-pages@v4

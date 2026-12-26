@@ -1,4 +1,4 @@
-"""Build the browser demo's model bundle and example gallery (M8).
+"""(Legacy demo, web/legacy/.) Build the browser demo's model bundle and example gallery (M8).
 
 * web/model/meta.json + weights.bin: 100 posterior draws of the v2 hierarchical W (from
   results/m3/posterior.npz, fitted on train) and the train standardiser.
@@ -27,7 +27,7 @@ from ecp import web_api  # noqa: E402
 from ecp.dataset import Standardizer, load  # noqa: E402
 from ecp.features import FEATURES  # noqa: E402
 
-WEB = Path("web")
+WEB = Path("web/legacy")  # the previous demo (v2 model); the current one is built by build_web_v3.py
 N_DRAWS = 100
 WEAK, STRONG = 1, 5
 N_EXAMPLES = 14
