@@ -1327,3 +1327,35 @@ weights fixed + B**. Gate: it beats the official v3f by 0.090 nats (needs 0.05).
 - **Maia-1 stays far ahead** (0.46 nats, 9 points of top-1), in every band and phase.
 - Not on test: blunder rates (no Stockfish scores) and the full-width runs (cloud, depth 6 still
   running).
+
+## 2026-12-26: Elo of the final bot (design §3.15)
+
+`scripts/play_final.py` on the cloud VM (3,540 games, 51 min, none failed); `results/v3/elo.md`,
+`elo.csv`, `elo_games.csv`. Parity first: on 50 test positions the bot's features and move
+log-probabilities match the final evaluation to 6e-7 (both models), after copying one quirk of the
+original tables (no counts at the starting position, so every ply-0 position was out of book).
+
+Lichess rapid scale, Maia anchors (selected rows; 60 games each, 90% intervals about ±60):
+
+| Band | Final, top move | Final, top-3 | Final, sampling | v3f, top move | v3f, sampling |
+|--:|--:|--:|--:|--:|--:|
+| 1000 | 1613 | 1436 | 1144 | 1355 | 1089 |
+| 1400 | 1607 | 1524 | 1268 | 1365 | 1155 |
+| 1800 | 1758 | 1599 | 1407 | 1519 | 1224 |
+| 2200 | 1725 | 1656 | 1407 | 1464 | 1155 |
+
+- **H41 holds:** the top-move final bot at 2200 is rated 112 [27, 181] above its 1000 bot. The rise is
+  mostly from 1600 up; 1000-1400 are flat (about 1600).
+- **H42 holds, strongly:** lookahead adds 245 [208, 286] Elo in top-move mode, averaged over bands,
+  and 200-300 in every band. v3f alone is flat across bands (about 1360-1520).
+- **H43 fails:** sampling does not compress the spread here; the sampling final bots spread 263
+  (1144 to 1407) against 112 for top move. Unlike M10, where sampling bots were flat. Top-move bots
+  play near Maia's strength whatever their band, so band differences show more under sampling.
+- **Top-3 (the demo's default):** 1436 at 1000 rising to 1656 at 2200 (spread 219), between top
+  move and sampling, as expected.
+- **Sampling bots play below their band from 1400 up** (1268 at 1400, 1407 at 2200), in line with
+  the flat blunder rate; at 1000-1200 they are about at their label.
+- **Anchor check passes:** herohde's bots, rated from the Maia-anchored fit, land at 1243 (Lichess
+  1246, sargon-1ply), 1399 (1370, turochamp-1ply) and 1280 (1184, bernstein-2ply): all within 100,
+  so the extrapolation below Maia's 1533 is supported. Fixing them at their Lichess ratings moves
+  our bots by -15 on average (at most -35).
