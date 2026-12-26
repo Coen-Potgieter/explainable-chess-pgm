@@ -28,15 +28,16 @@ On 56,000 held-out positions from Lichess rapid games (players never seen in tra
 | Principles only (44 features, hierarchical) | 2.050 | 39.9% | 67.4% |
 | **Final model: principles + lookahead** | **1.949** | **42.7%** | **70.6%** |
 | Maia-1, a neural network (reference) | 1.488 | 51.9% | 80.1% |
+| Maia-2, a newer neural network (reference) | 1.526 | 50.5% | 78.9% |
 
-- **Stronger players look further ahead.** The fitted share of decisions taken three moves deep
-  rises from 12% at 1000 to 34% at 2200, and the gain from lookahead grows with rating
+- **Stronger players look further ahead.** The fitted share of decisions that look three plies
+  (half-moves) ahead rises from 12% at 1000 to 34% at 2200, and the gain from lookahead grows with rating
   (0.06 nats at 1000, 0.15 at 2200). Nothing in the model forces this ordering.
-- **Lookahead adds about 245 Elo.** In 3,540 games against Maia's rated Lichess bots, the final bots
-  playing their most likely move rate about 1580–1765 on the Lichess rapid scale.
+- **Lookahead adds about 245 Elo** to bots that play their most likely move. Rated in games against
+  Maia's Lichess bots, these final bots play at about 1575–1765 on the Lichess rapid scale.
 - **Skill shows up as weights.** Moves are about equally predictable at every rating; what changes
   is how players weigh things, above all material.
-- **Honest limits.** The model trails Maia by 0.46 nats, and its bots don't avoid bad moves the way
+- **Honest limits.** The model trails Maia-1 by 0.46 nats (Maia-2 is no closer), and its bots don't avoid bad moves the way
   strong humans do: their blunder rate barely falls with rating, while humans' falls threefold.
 
 The full write-up is the report: [`docs/report/main.pdf`](docs/report/main.pdf).

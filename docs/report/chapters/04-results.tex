@@ -577,7 +577,7 @@ Round 2 solved the opponent's side: ranking replies by danger passes the bar, an
 \section{The Depth Ladder}
 \label{sec:res-ladder}
 
-With F7 at every depth, \cref{tab:ladder} shows what each further ply adds. Gains with candidates are a lower bound on those of full width, which searches a superset.
+With F7 at every depth, \cref{tab:ladder} shows what each further ply adds. Full width searches a superset of the candidates, so its gains were expected to be at least as large. This is an expectation, not a guarantee: the selection estimates the unsearched replies with a calibrated shift, and a fitted NLL need not grow with search width.
 
 \begin{table}[htbp]
   \centering
@@ -644,7 +644,7 @@ The candidate ladder bounds the full-width gains from below. To measure them, th
   \end{tabular}
 \end{table}
 
-The named mechanism is worth about twice what an unnamed latent finds (0.146 against 0.078), and the two overlap only a little. The free latent gained less than the 0.10--0.15 predicted from M7 (\textbf{H38 fails}; 0.073 and 0.083 for the two seeds, still rising with $K$). After B, it still adds 0.051 \ci{0.041}{0.060}, more than the predicted 0.03 (\textbf{H39 fails}), and the temperature control recovers 46\% of that, just short of the predicted half (\textbf{H40 fails narrowly}). So within a linear model on these principles, a named lookahead mechanism explains 0.146 nats, and an unnamed latent adds about 0.05 more, half of it plain carefulness and half a reweighting of principles from decision to decision that has no name. For scale, B is 0.072 behind Stockfish's depth-10 verdict fitted as a mixture, and B with the free latent still 0.021 behind.
+The named mechanism is worth about twice what an unnamed latent finds (0.146 against 0.078). The two overlap by about 0.03 nats ($0.146 + 0.078 - 0.197$), about a third of the latent's gain. The comparison is not fully like for like: the search brings new information (the values of positions ahead), while the latent only reweights the existing features, and the latent was still improving at $K = 8$. The free latent gained less than the 0.10--0.15 predicted from M7 (\textbf{H38 fails}; 0.073 and 0.083 for the two seeds, still rising with $K$). After B, it still adds 0.051 \ci{0.041}{0.060}, more than the predicted 0.03 (\textbf{H39 fails}), and the temperature control recovers 46\% of that, just short of the predicted half (\textbf{H40 fails narrowly}). So within a linear model on these principles, a named lookahead mechanism explains 0.146 nats, and an unnamed latent adds about 0.05 more, half of it plain carefulness and half a reweighting of principles from decision to decision that has no name. For scale, B is 0.072 behind Stockfish's depth-10 verdict fitted as a mixture, and B with the free latent still 0.021 behind.
 
 \section{The Final Model on the Test Split}
 \label{sec:res-final}
@@ -657,7 +657,7 @@ On the 7,000 validation positions, refitting the root weights together with B ga
 
 \begin{table}[htbp]
   \centering
-  \caption[The final model on the test split.]{The final model on the second test split (56,000 positions; weighted by $w$). All models fitted on the 420,000 training positions. Ablations below the final model.}
+  \caption[The final model on the test split.]{The final model on the second test split (56,000 positions; weighted by $w$). Our models fitted on the 420,000 training positions; the Maia networks are pretrained. Ablations below the final model.}
   \label{tab:final}
   \small
   \begin{tabular}{@{}lccc@{}}
@@ -673,12 +673,13 @@ On the 7,000 validation positions, refitting the root weights together with B ga
     Ablation: refitted weights, B and careless & 1.9169 & 42.7\% & 70.5\% \\
     \midrule
     Maia-1, matched networks (reference) & 1.4875 & 51.9\% & 80.1\% \\
+    Maia-2, rapid, real ratings (reference) & 1.5261 & 50.5\% & 78.9\% \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 \paragraph{The depth mix tracks rating}
-\Cref{fig:depth-mix} shows the fitted depth shares of the final model. The share of decisions with no lookahead falls from 0.75 at 1000 to 0.51 at 2200, and the depth-3 share rises from 0.12 to 0.34, almost monotonically. Nothing in the model forces this ordering: the shares are free per band apart from the random-walk prior that ties neighbours together. With the root weights refitted, the same pattern is stronger (depth 3 from 0.20 to 0.49), because refitted weights leave less of the work to the depth-0 component. The softmin temperature falls slightly with rating (0.52 to 0.47), and the scale $\beta_b$ from 2.7 to 1.9.
+\Cref{fig:depth-mix} shows the fitted depth shares of the final model. The share of decisions with no lookahead falls from 0.75 at 1000 to 0.51 at 2200, and the depth-3 share rises from 0.12 to 0.34, both steadily from band to band. Nothing in the model forces this ordering: the shares are free per band apart from the random-walk prior that ties neighbours together. The ordering is the finding, not the magnitudes, which depend on the setup: the depth-3 share at 2200 is 0.34 here, 0.49 with refitted weights and 0.54 on the development subsample. They are best read as how much weight the model gives to deeper components, not as how often players calculate. With the root weights refitted, the same pattern is stronger (depth 3 from 0.20 to 0.49), because refitted weights leave less of the work to the depth-0 component. The softmin temperature falls slightly with rating (0.52 to 0.47), and the scale $\beta_b$ from 2.7 to 1.9.
 
 \begin{figure}[htbp]
   \centering
@@ -693,6 +694,8 @@ The 20,000-position preview was already right for the final model (1.9496 agains
 \paragraph{Maia}
 Maia-1 stays far ahead, by 0.46 nats and 9 points of top-1, in every band and phase. By phase, the NLL gap is 0.43 in openings, 0.48 in middlegames and 0.43 in endgames; the top-1 gap is 7, 10 and 11 points. Measured from a uniform guess over the legal moves (about 3.3 nats on the first test split; not recomputed on the second), the final model covers roughly three quarters of the distance Maia covers.
 
+Maia-2~\cite{tang2024}, a single network conditioned on both players' ratings, was scored the same way: the rapid model, its raw policy masked to the legal moves, on the same positions and weights (\texttt{scripts/run\_maia2.py}). With the players' real ratings it scores 1.526 nats, 50.5\% top-1 and 78.9\% top-3, slightly \emph{behind} Maia-1 (by 0.039 \ci{0.034}{0.044} nats), and 0.423 \ci{0.414}{0.430} ahead of the final model. Given only the band centre for both players, the information our model gets, it scores the same (1.526). A likely reason it trails Maia-1 is that it sees only the board, while Maia-1 also sees the previous positions of the game. So the gap to a neural predictor is not an artefact of an old baseline: the newer network is no closer.
+
 \section{Blunders}
 \label{sec:res-blunders-v3}
 
@@ -700,7 +703,7 @@ The first stage found that the bots blundered far more than humans at high ratin
 
 \begin{table}[htbp]
   \centering
-  \caption[Blunder rates of humans and v3 models.]{Blunder rate (a drop of at least 0.3 in winning chance from the best move) of humans and of bots sampling from each model (7,000 validation positions).}
+  \caption[Blunder rates of humans and v3 models.]{Blunder rate (a drop of at least 0.3 in winning chance from the best move) of humans and of bots sampling from each model (7,000 validation positions). The models are the development fits (\cref{sec:res-search}: root weights refitted with B on the development subsample), not the final model.}
   \label{tab:blunders-v3}
   \small
   \begin{tabular}{@{}lcccc@{}}
@@ -714,7 +717,7 @@ The first stage found that the bots blundered far more than humans at high ratin
   \end{tabular}
 \end{table}
 
-Lookahead removes about a quarter of the excess, but the bots' blunder rate stays nearly flat across ratings while the humans' falls threefold: a 2200 bot sampling from B blunders almost four times as often as a 2200 human. A diagnosis separated two causes.
+Lookahead removes about a third of the excess (35\% over all bands), but the bots' blunder rate stays nearly flat across ratings while the humans' falls threefold: a 2200 bot sampling from B blunders almost four times as often as a 2200 human. A diagnosis, run on the candidate final model of the time (the development fit of B with the careless component), separated two causes.
 \begin{itemize}
   \item \textbf{A sampling tail.} About half of the excess comes from many obvious blunders that each get a little probability: of the sampling bot's 12.9\% blunders over all bands, 2.2 points come from about twelve blunders per position at under 1\% each and 4.4 from about two per position at 1--5\%. A softmax over all legal moves gives each a little mass; humans do not consider them. Playing the most likely move removes most of this (blunder rate 6.1\% against 6.8\% for humans over all bands), and choosing among the top three leaves 8.1\%.
   \item \textbf{A flat skill gradient.} Even the bot that plays its most likely move blunders at 5.3\% at 1000 (humans 10.4\%) and 6.2\% at 2200 (humans 3.3\%): too careful at the bottom and still twice too careless at the top. Blunder moves get a mean probability of 0.9\% and are played 0.5\% of the time, and the overweight grows with rating (1000: 1.0\% against 0.7\%; 2200: 0.8\% against 0.2\%). The model's avoidance of bad moves barely improves with rating, while humans' improves fourfold.
@@ -724,7 +727,7 @@ What kind of blunders does the model find plausible? Forty ``excess'' blunders p
 
 \begin{table}[htbp]
   \centering
-  \caption[How the punishment for a blunder arrives.]{How the punishment for a blunder arrives, along Stockfish's refutation (depth 16): the model's excess blunders against humans' own blunders.}
+  \caption[How the punishment for a blunder arrives.]{How the punishment for a blunder arrives, along Stockfish's refutation (depth 16): the excess blunders of the candidate model (the development fit of B with the careless component) against humans' own blunders. Each group has 113--160 blunders, so each share is uncertain by about $\pm 7$ points. Promotions are left out.}
   \label{tab:blunder-types}
   \small
   \begin{tabular}{@{}lcccc@{}}
@@ -747,11 +750,11 @@ Clustered errors were checked as well: among players with at least two sampled p
 \section{Playing Strength of the Final Model}
 \label{sec:res-elo-final}
 
-\Cref{tab:elo-final} and \cref{fig:elo-final} give the Lichess rapid ratings of the 35 final bots from 3,540 games against the Maia networks.
+\Cref{tab:elo-final} and \cref{fig:elo-final} give the Lichess rapid ratings of the 35 final bots from 3,540 new games: 2,100 against the three Maia networks, 1,260 between the sampling and top-3 bots and herohde's fixed-depth bots, and 180 between herohde's bots and Maia, which check the anchors.
 
 \begin{table}[htbp]
   \centering
-  \caption[Lichess rapid Elo of the final bots.]{Lichess rapid Elo of the final bots, anchored on Maia's bots (60 games each; 90\% intervals about $\pm 60$).}
+  \caption[Lichess rapid Elo of the final bots.]{Lichess rapid Elo of the final bots, anchored on Maia's bots. The most-likely-move bots played 60 games each against Maia; the top-3 and sampling bots also played 60 against herohde's bots (120 in all). 90\% intervals are about $\pm 60$.}
   \label{tab:elo-final}
   \small
   \begin{tabular}{@{}lccccc@{}}

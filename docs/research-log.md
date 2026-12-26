@@ -1300,7 +1300,7 @@ iterations); `scripts/final_eval.py score`; `results/v3/final_full_check.md`, `f
 +0.0025 [-0.0061, +0.0111] nats, under the 0.01 bar, so the final model stays **official v3f
 weights fixed + B**. Gate: it beats the official v3f by 0.090 nats (needs 0.05).
 
-**Test split, 56,000 positions, scored once**, weighted by `w`:
+**Test split, 56,000 positions** (its second scoring, after the 20,000-position preview), weighted by `w`:
 
 | Model (all fitted on the 420,000 training positions) | NLL | Top-1 | Top-3 |
 |:--|--:|--:|--:|
@@ -1373,3 +1373,36 @@ feature needs every opening line of the 10M games (800 MB). Keeping only (pool, 
 k games, final-model NLL on the 7,000 check positions rises by 0.0006 (k = 2), 0.004 (5), 0.008 (10),
 0.011 (20), 0.018 (50), against table sizes of 13.5M, 6.1M, 3.7M, 2.2M, 1.1M rows. The base ships
 k = 50 in one gzipped file; sharding by opening line would allow k = 5 (open, docs/demo.md).
+
+## 2026-12-26: Maia-2 on the test split, and a review of the report
+
+**Maia-2** (`scripts/run_maia2.py`, rapid model, package maia2 0.11.0 in a separate `.venv-maia2`
+so torch stays out of requirements.txt; weights checksum-verified, 280 MB, in `data/maia/maia2/`).
+Raw policy masked to legal moves, no search; same 56,000 test positions and weights as
+`final_full_test.md`. Checked against the package's own inference on 5 positions (identical).
+`results/maia/maia2_test.md`:
+
+| Model | NLL | Top-1 | Top-3 |
+|:--|--:|--:|--:|
+| Maia-2 rapid, real ratings (mover and opponent) | 1.5261 | 50.5% | 78.9% |
+| Maia-2 rapid, band-centre ratings | 1.5257 | 50.6% | 79.1% |
+| Maia-1 (matched net) | 1.4875 | 51.9% | 80.1% |
+| Final model | 1.9487 | 42.7% | 70.6% |
+
+- Maia-2 trails Maia-1 by 0.039 [0.034, 0.044] nats, in every band. Likely reason: Maia-2 sees only
+  the board, Maia-1 also the previous positions. The final model's gap to Maia-2 is 0.423.
+- Real ratings and band centres score the same: rating resolution is not what separates the models.
+
+**Review.** An independent read-only check of the report against `results/` found the key tables
+correct, and these errors, now fixed in the report and README: "scored once" in three places (the
+test split was scored twice); the 3,540 games are not all against Maia (2,100 Maia, 1,260 against
+herohde's bots, 180 anchor checks); top-3 and sampling bots played 120 games, not 60; lookahead
+removes about a third of the bots' excess blunders, not a quarter; the blunder results come from
+the development fits (the diagnosis from B + careless), not the final model; the +245 Elo holds
+for most-likely-move bots; depth 3 is three plies, not three moves. Softened: the depth shares
+(ordering robust, magnitudes setup-dependent), lookahead vs the free latent (not like for like),
+candidates as a "lower bound" on full width (expected, not guaranteed), and the claim about
+expected replies (dropped). Open for a paper: a single SVI seed for v3f; recompute the uniform
+baseline on the second test split; check that the development subsample's games are not in the
+new popularity tables; related work (Anderson et al., McIlroy-Young 2022, Allie, de Groot, Guid &
+Bratko, McGrath et al. 2022, Ruoss et al. 2024, consideration-set models).

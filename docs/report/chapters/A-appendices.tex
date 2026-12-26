@@ -53,6 +53,7 @@ Every result in this report is produced by a script in the repository and writte
     \multicolumn{3}{@{}l}{\textit{Between the stages}} \\
     Maia on the first test split & \texttt{run\_maia} & \texttt{results/maia/summary.md} \\
     Lichess-scale Elo & \texttt{play\_maia} & \texttt{results/maia/elo.md}, \texttt{top.md} \\
+    Maia-2 on the final test split & \texttt{run\_maia2} & \texttt{results/maia/maia2\_test.md} \\
     \midrule
     \multicolumn{3}{@{}l}{\textit{Second stage}} \\
     Data and popularity tables & \texttt{collect\_v3}, \texttt{build\_v3} & \texttt{data/v3/} \\
@@ -87,5 +88,5 @@ All dates are in December 2026.
   \item[23] The second dataset, six phase cells, twelve new features, the feature and data lifts, and the first ablation round.
   \item[24] The second pruning round and the frozen v3f feature set; variant A against Stockfish; the decision to build a Rust search core.
   \item[25] Variant B at depths 1 and 2; the Rust core (200 times faster, identical output); controls; full width at depth 2; the joint fit, tested and dropped; three rounds of candidate selection; the depth ladder to depth 3; depth 4 stopped; full width at depths 3--6 started on the cloud; the free-latent yardstick; the candidate final model.
-  \item[26] The preview test evaluation; the final model decided (fixed weights, no careless component); B fitted on all 420,000 training positions on the cloud and the test split scored; 3,540 Elo games for the final bots; the second demo, its click-through, iterations and explanation review; this revision of the report.
+  \item[26] The preview test evaluation; the final model decided (fixed weights, no careless component); B fitted on all 420,000 training positions on the cloud and the test split scored; 3,540 Elo games for the final bots; the second demo, its click-through, iterations and explanation review; this revision of the report, an independent check of its numbers and claims, and Maia-2 on the test split.
 \end{description}

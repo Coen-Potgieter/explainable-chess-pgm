@@ -117,7 +117,7 @@ The first stage used rated rapid and classical games played on Lichess between 1
 A review of the features, a comparison with the neural predictor Maia-1 on the same test positions, and bot games against Maia's rated Lichess bots set the agenda for the second stage. The gap to Maia was large, the bots' strength did not track the band they imitated, and the strongest lever, calculation, came from a black-box engine.
 
 \paragraph{Second stage (v3)}
-The second stage rebuilt the data from a much larger scan of the same month (532,000 positions, with players rather than games split between training and test), revised the features (44, including the popularity of each move in the opening at the player's rating) and the phase structure (six cells). It then replaced the engine with the model's own search: the positions a few plies after each move are scored with the player's own principles, and a mixture over search depths per band decides how far ahead each decision looks. A compiled search core in Rust made this feasible, and a cloud machine ran the largest searches. After the model was frozen, the test split was scored once, the final bots were rated in games against Maia's bots, and the final model was rebuilt as an interactive browser demo that runs the same search compiled to WebAssembly.
+The second stage rebuilt the data from a much larger scan of the same month (532,000 positions, with players rather than games split between training and test), revised the features (44, including the popularity of each move in the opening at the player's rating) and the phase structure (six cells). It then replaced the engine with the model's own search: the positions a few plies after each move are scored with the player's own principles, and a mixture over search depths per band decides how far ahead each decision looks. A compiled search core in Rust made this feasible, and a cloud machine ran the largest searches. The test split was scored twice, once as a preview with a smaller fit and once after the final model was frozen (\cref{sec:method-final}); the final bots were rated in games against Maia's bots, and the final model was rebuilt as an interactive browser demo that runs the same search compiled to WebAssembly.
 
 \begin{figure}[htbp]
   \centering
@@ -153,7 +153,7 @@ The second stage rebuilt the data from a much larger scan of the same month (532
   \label{fig:pipeline}
 \end{figure}
 
-Every modelling decision was made on validation data, and each test split was used only for frozen models. Experiments use fixed seeds and save their configurations alongside the results, and a lab notebook in the repository records every decision, bug and negative result in the order it happened.
+Every modelling decision was made on validation data, with two exceptions taken after a preview of the second test split, which \cref{sec:method-final} describes. Experiments use fixed seeds and save their configurations alongside the results, and a lab notebook in the repository records every decision, bug and negative result in the order it happened.
 
 \section{Contributions}
 
@@ -165,7 +165,7 @@ Secondly, it uses the model to answer empirical questions about human play: wher
 
 Thirdly, it adds lookahead without a black box. The leaves of a shallow search are scored with the player's own principles, and a mixture over depths, fitted per rating band, measures how often players look ahead and how far. Every prediction still splits exactly into a principles part and a lookahead part. On held-out data, lookahead improves the fit at every rating, more so for stronger players, and the fitted depth profile shifts towards deeper calculation with rating.
 
-Finally, it connects the descriptive model to playing strength and to a usable tool. The bots are rated in games against anchors on the Lichess scale, lookahead is shown to add about 245 Elo, and the final model, its explanations and its bots run in a browser demo that executes the same research code and search.
+Finally, it connects the descriptive model to playing strength and to a usable tool. The bots are rated in games against anchors on the Lichess scale, lookahead is shown to add about 245 Elo to bots that play their most likely move, and the final model, its explanations and its bots run in a browser demo that executes the same research code and search.
 
 \section{Report Outline}
 

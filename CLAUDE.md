@@ -46,6 +46,7 @@ across rating bands. Stretch goal: latent plans.
   It must match the Python reference (`src/ecp/search*.py`) exactly; check with `scripts/check_rust_parity.py`.
 - Tests: `.venv/bin/pytest`
 - Pipeline and experiments: see README "Pipeline". Each `scripts/run_mN.py` writes `results/mN/summary.md`.
+- Maia-2 reference: `scripts/run_maia2.py` in its own `.venv-maia2` (`pip install maia2==0.11.0 pyarrow`; torch stays out of requirements.txt).
 - Final test-split evaluation: `.venv/bin/python scripts/run_test_eval.py` and `scripts/run_test_m7.py` (run only when model choices are frozen).
 - Demo: `cd web && npm install && npm run dev` (see `web/README.md`, `docs/demo.md`). It runs
   `src/ecp/{features,lookahead,v3features,web_v3}.py` in Pyodide, so keep those free of non-numpy
