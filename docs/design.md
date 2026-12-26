@@ -755,6 +755,21 @@ training split) and Maia-1 (the net matched to each band, real game history, as
 paired gains with 90% intervals resampling games; the fitted depth and careless shares by band.
 Not on test: blunder rates (no Stockfish scores on test positions) and the full-width runs.
 
+**Full-training-split fit (2026-12-26, agreed with the user before any full-fit number).**
+B's own parameters are fitted on all 420,000 training positions (searches and fit on the cloud,
+`scripts/fit_final_full.py`); the 20,000-position run above is a preview.
+- **Careless dropped from the final model.** It adds about 0.02 nats but explains nothing (it never
+  appears in an explanation, only reshapes probabilities), its meaning is unstable (with fixed weights
+  it fits as a sharper copy, κ = 3.14), and it does not fix the flat blunder rate. Chosen for
+  interpretability, not on validation; B + careless is reported as an ablation.
+- **Final model: the official v3f weights held fixed + B** (only B's ~40 parameters fitted), as
+  agreed above. Both variants are two-stage (leaf evaluator frozen); the dropped joint fit of §3.9
+  is a different thing.
+- **Selection rule on the check positions** (7,000 validation positions): switch to the variant
+  with root weights refitted together with B only if it beats the fixed-weights model by more than
+  0.01 nats with its 90% interval above zero. Otherwise keep fixed. The test split is then scored
+  once; the non-selected variant and the careless fits are reported as ablations.
+
 **One run.** Whatever comes out is reported. Elo games for the final bot follow separately; they
 do not use the test split.
 

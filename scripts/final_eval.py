@@ -160,7 +160,7 @@ def report(d, res: dict, role: str, params: pd.DataFrame | None, note: str | Non
           by_phase.round(4).to_markdown(index=False), "", "## NLL by band (weighted)\n", by_band.round(4).to_markdown(index=False), "",
           "## Top-1 by band (weighted)\n", top_band.round(4).to_markdown(index=False), ""]
     if params is not None:
-        md += ["## Fitted shares by band (final model)\n", params.round(3).to_markdown(index=False), ""]
+        md += ["## Fitted parameters by band\n", params.round(3).to_markdown(index=False), ""]
     (OUT / f"final_{role}.md").write_text("\n".join(md) + "\n")
     print("\n".join(md), flush=True)
     pd.DataFrame({"pos_id": d.pos.pos_id, **{f"{n} | nll": m.nll.to_numpy() for n, m in res.items()}}).to_parquet(
@@ -223,10 +223,14 @@ class _Base:
 
 
 FULL_NOTE = ("{n:,} positions, new data. Every model fitted on the whole training split (420,000 positions; "
-             "B searches on the cloud). joint: weights per band refitted together with B (+ careless), the B "
-             "development recipe. fixed: the official v3f weights (hierarchical, six cells) held fixed, only B's "
-             "parameters fitted. v3f = weights per band, maximum likelihood, on the training split. NLL / top-k "
+             "B searches on the cloud). Both variants are two-stage (leaf evaluator frozen). fixed: the official v3f "
+             "weights (hierarchical, six cells) held fixed, only B's own parameters fitted (the final model, without "
+             "careless). refit weights: root weights per band refitted together with B's parameters (ablation). "
+             "careless rows: ablation. v3f = weights per band, maximum likelihood, on the training split. NLL / top-k "
              "weighted by `w` unless marked; gain = NLL improvement over v3f, 90% intervals resampling games.\n")
+FINAL_NAME = "fixed: official v3f + B"
+REFIT_NAME = "refit weights: v3f + B"
+SWITCH_MARGIN = 0.01  # design §3.14: switch to refit weights only if it beats fixed by > 0.01 and the interval excludes 0
 
 
 def score_full(roles: list[str], params_file: str) -> None:
@@ -244,23 +248,34 @@ def score_full(roles: list[str], params_file: str) -> None:
             if f"{variant}|{kind}|w" not in z.files:
                 continue
             p = {k: jnp.asarray(z[f"{variant}|{kind}|{k}"]) for k in spec.shapes}
-            name = f"{variant}: {'official ' if variant == 'fixed' else ''}v3f + {label}"
+            name = f"{'fixed: official' if variant == 'fixed' else 'refit weights:'} v3f + {label}"
             fits[name] = (spec, p, variant == "fixed")
-            if kind == "B+temp":
-                pi = np.asarray(jax.nn.softmax(np.c_[np.zeros(N_BANDS), np.asarray(p["logit_pi"])], axis=1))
-                rho = np.asarray(jax.nn.softmax(np.c_[np.zeros(N_BANDS), np.asarray(p["logit_rho"])], axis=1))
-                kap = float(np.exp(np.asarray(p["log_kappa"])[0]))
-                df = pd.DataFrame({"variant": variant, "band": BAND_EDGES[:N_BANDS], "second component share": pi[:, 1],
-                                   "its scale kappa": kap, "no lookahead": rho[:, 0], "depth 1": rho[:, 1],
-                                   "depth 2": rho[:, 2], "depth 3": rho[:, 3], "tau": np.exp(np.asarray(p["log_tau"])),
-                                   "beta": np.asarray(p["beta"])})
-                params = df if params is None else pd.concat([params, df], ignore_index=True)
+            pi = np.asarray(jax.nn.softmax(np.c_[np.zeros(N_BANDS), np.asarray(p["logit_pi"])], axis=1))
+            rho = np.asarray(jax.nn.softmax(np.c_[np.zeros(N_BANDS), np.asarray(p["logit_rho"])], axis=1))
+            kap = float(np.exp(np.asarray(p["log_kappa"])[0])) if kind == "B+temp" else np.nan
+            df = pd.DataFrame({"model": name, "band": BAND_EDGES[:N_BANDS],
+                               "careless share": pi[:, 1] if kind == "B+temp" else np.nan, "its kappa": kap,
+                               "no lookahead": rho[:, 0], "depth 1": rho[:, 1], "depth 2": rho[:, 2],
+                               "depth 3": rho[:, 3], "tau": np.exp(np.asarray(p["log_tau"])),
+                               "beta": np.asarray(p["beta"])})
+            params = df if params is None else pd.concat([params, df], ignore_index=True)
     zo = np.load(OFFICIAL)
     official = (zo["W_draws"].mean(axis=0), zo["mean"], zo["std"])
     ids = pd.read_parquet(FINAL / "ids.parquet")
     for role in roles:
         d = load_role(ids, role, False)
-        report(d, score_all(d, sc, base, fits, official), f"full_{role}", params, FULL_NOTE)
+        res = score_all(d, sc, base, fits, official)
+        report(d, res, f"full_{role}", params, FULL_NOTE)
+        if role == "check" and FINAL_NAME in res and REFIT_NAME in res:
+            diff = res[FINAL_NAME].nll.to_numpy() - res[REFIT_NAME].nll.to_numpy()
+            gain = weighted_mean(diff, d.pos.w.to_numpy())
+            lo, hi = cluster_boot(diff, d.pos.game_id.to_numpy(), d.pos.w.to_numpy())
+            pick = REFIT_NAME if gain > SWITCH_MARGIN and lo > 0 else FINAL_NAME
+            line = (f"SELECTION RULE (check): refit weights minus fixed = {gain:+.4f} [{lo:+.4f}, {hi:+.4f}] nats "
+                    f"(switch needs > {SWITCH_MARGIN} and interval above 0) -> final model: {pick}")
+            print(line, flush=True)
+            with open(OUT / "final_full_check.md", "a") as f:
+                f.write(f"\n## Selection rule (design §3.14)\n\n{line}\n")
 
 
 def main() -> None:

@@ -1278,3 +1278,14 @@ Test split, 56,000 positions, weighted by `w`:
 - Maia stays far ahead (1.49, 51.9%); the gap is largest in openings and endgames.
 - For the full-training-split fit, the open choice (for the user): refit the weights jointly with
   B and careless on all 420,000 training positions, or keep the official weights fixed.
+
+## 2026-12-26: final model decided before the full-training-split numbers
+
+Agreed with the user while the cloud search was at 344,000 / 420,000 (design §3.14):
+- The careless component is dropped from the final model: about 0.02 nats, no explanatory role,
+  unstable meaning (κ = 3.14 with fixed weights). Reported as an ablation.
+- Final model: official v3f weights fixed + B fitted on all 420,000 training positions, the model
+  agreed on 2026-12-25. The variant with refitted root weights (labelled "joint" in the cloud
+  scripts, still two-stage, unrelated to the dropped joint fit of §3.9) replaces it only if it wins
+  on the check positions by more than 0.01 nats with the interval above zero.
+

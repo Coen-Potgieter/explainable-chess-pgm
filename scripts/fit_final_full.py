@@ -1,10 +1,12 @@
 """Fit the final model's B arm on the whole training split (docs/design.md §3.14; run on the cloud VM).
 
-Variants (the choice between them is the user's, made on the check positions):
-- joint: weights per band refitted together with B (+ careless), the B development recipe, on all
-  420,000 training positions (base v3f weights per band as the starting point, as fit_b.py).
+Both variants are two-stage: the leaf evaluator inside the search stays frozen (the dropped joint fit
+of design §3.9 is a different thing). Selection between them on the check positions, design §3.14.
+- joint (reported as "refit weights"): root weights per band refitted together with B's parameters,
+  the B development recipe (base v3f weights per band as the starting point, as fit_b.py). Ablation
+  unless it wins the selection rule.
 - fixed: the official v3f weights (r2f_v3f_six: hierarchical, six phase cells) held fixed; only B's
-  own parameters fitted.
+  own parameters fitted. The final model (with kind B, no careless).
 Each variant is fitted as B and as B + careless (K = 2 temperature mixture), seed 0, 500 iterations.
 Search inputs: data/v3/search/B_{mode}_rs_trainfull.npz from b_search.py --ids (all training positions).
 
