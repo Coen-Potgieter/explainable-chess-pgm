@@ -1246,3 +1246,35 @@ blunderer's side along the refutation line.
   cloud runs) can at best reach the "material at ply 4+" share; the "no material" half is out of
   reach of the leaf evaluation by construction. Verdict, pending the depth 4–6 check: a stated
   limitation of the model.
+
+## 2026-12-26: final evaluation, preview with B fitted on 20,000 training positions (design §3.14)
+
+`scripts/final_overnight.sh` → `scripts/final_eval.py`; `results/v3/final_check.md`, `final_test.md`.
+Searches on 83,000 new-data positions (5/5 verify per depth; depth 3 took 5.5 h). This run is a
+preview: the user asked for B to be fitted on the full training split, which follows on the cloud.
+Test split, 56,000 positions, weighted by `w`:
+
+| Model | NLL | Top-1 | Top-3 |
+|:--|--:|--:|--:|
+| Official v3f (full training split, hierarchical, six cells) | 2.0502 | 39.9% | 67.4% |
+| v3f refit on 20k | 2.0912 | 38.9% | 66.1% |
+| v3f + B (weights refit on 20k) | 1.9495 | 41.9% | 70.0% |
+| v3f + B + careless (weights refit on 20k) | **1.9254** | 42.3% | 70.2% |
+| Official v3f + B (weights fixed) | 1.9496 | 42.6% | 70.5% |
+| Official v3f + B + careless (weights fixed) | 1.9356 | **42.8%** | 70.5% |
+| Maia-1 (matched net) | 1.4875 | 51.9% | 80.1% |
+
+- Lookahead is worth about 0.10–0.12 nats and 2.5–3 points of top-1 over the official v3f on test,
+  in every band; the gain grows with rating (NLL 2.083 → 2.020 at 1000, 2.027 → 1.853 at 2200
+  for the fixed-weights model). Check positions agree (official v3f 2.0228, fixed-weights final
+  1.9181).
+- **With weights fixed, the "careless" component is not careless:** its scale is κ = 3.14, a
+  *sharper* copy, and its share rises with rating (16% at 1000 to 23% at 2200). The official
+  weights, fitted without lookahead, are too flat once lookahead is added, and the second component
+  corrects the temperature. The named-mechanism reading only holds when the weights are refitted
+  jointly (old data: κ = 0.18).
+- Refitting the weights jointly with B and careless gives the best NLL even on 20,000 positions
+  (1.9254 vs 1.9356), though a lower top-1 (42.3% vs 42.8%).
+- Maia stays far ahead (1.49, 51.9%); the gap is largest in openings and endgames.
+- For the full-training-split fit, the open choice (for the user): refit the weights jointly with
+  B and careless on all 420,000 training positions, or keep the official weights fixed.
