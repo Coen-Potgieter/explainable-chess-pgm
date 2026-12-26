@@ -28,12 +28,6 @@ export const COACH_COLOR = "rgba(63, 138, 90, 0.85)";
 
 const sideOf = (start: string, i: number): Side => ((i % 2 === 0) === (start.split(" ")[1] === "w") ? "w" : "b");
 
-/** The latest move (as a 1-based ply) by `side` at or before ply p, or 0. */
-function lastBy(start: string, p: number, side: Side) {
-  for (let i = p - 1; i >= 0; i--) if (sideOf(start, i) === side) return i + 1;
-  return 0;
-}
-
 /** "A book move: 92% of 1400 players chose it here (3,412 games)." */
 function BookLine({ san, books, why, opening }: { san: string; books: [string, Book][]; why: Review["why"]; opening: Opening | null }) {
   const parts = books.filter(([, b]) => b && b.games >= 5) as [string, NonNullable<Book>][];
@@ -77,10 +71,11 @@ export function Play({ engine, settings, setSettings, game, view, ended, profile
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.running, paused, ended, game.ply, game.moves.length, view.turn, view.over]);
 
-  // Reviews of the latest move by you and by the bot at the viewed ply, cached per move so stepping
-  // through the game is instant.
-  const userPly = settings.running ? lastBy(game.start, game.ply, settings.userSide) : 0;
-  const botPly = settings.running ? lastBy(game.start, game.ply, botSide) : 0;
+  // Reviews are cached per move, so stepping through the game is instant.
+  // Only the last move on the board is reviewed: yours or the bot's. Step back (◀) to see the other.
+  const lastSide = game.ply > 0 ? sideOf(game.start, game.ply - 1) : null;
+  const userPly = settings.running && lastSide === settings.userSide ? game.ply : 0;
+  const botPly = settings.running && lastSide === botSide ? game.ply : 0;
   const keyOf = (ply: number, mover: number, ref: number) => `${game.start}|${game.moves.slice(0, ply).join(" ")}|${mover}|${ref}`;
   const userKey = userPly ? keyOf(userPly, settings.you, settings.coach) : "";
   const botKey = botPly ? keyOf(botPly, settings.bot, settings.bot) : "";
@@ -254,6 +249,7 @@ export function Play({ engine, settings, setSettings, game, view, ended, profile
       {botPly > 0 && (
         <section className="review">
           <h3 className="sec">The bot's move</h3>
+          {game.ply > 1 && <p className="hint">Step back with ◀ to see the coach's review of your move.</p>}
           {!botReview ? <p className="working"><span className="spinner" aria-hidden="true" /> Looking at the bot's move…</p> : (() => {
             const r = botReview, top = r.rank_ref === 1;
             return (
