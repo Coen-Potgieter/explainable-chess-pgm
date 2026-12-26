@@ -1,3 +1,7 @@
+> **Superseded.** This short Markdown version covers only the first stage (to 15 December 2026).
+> The current report, covering both stages, is [`docs/report/main.pdf`](report/main.pdf)
+> (LaTeX source in `docs/report/`).
+
 # Interpretable, Rating-Conditioned Models of Human Chess Move Choice
 
 *A short research report. Code, data pipeline and lab notebook are in this repository;

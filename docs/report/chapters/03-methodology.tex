@@ -3,12 +3,12 @@
 
 This chapter describes how the models were built and evaluated. The primary objective was a model that predicts which legal move a player of a given rating chooses, explains each prediction through named features, and quantifies how credible the differences between ratings are.
 
-The process began with collecting games and sampling positions, after which every legal move of every position was described by a fixed set of features. The hierarchical model was then specified and fitted, criticised and revised. Three extensions were added to probe what the base model leaves out, and finally the models were evaluated for prediction, explanation and playing strength.
+The project ran in two stages, and the chapter follows them. In the first stage (v1 and v2), games were collected and positions sampled, every legal move was described by 34 features, and the hierarchical model was specified, fitted, criticised and revised. Three extensions then probed what the base model leaves out. In the second stage (v3), the data, the features and the phase structure were rebuilt (\cref{sec:data-v3,sec:features-v3,sec:cells}), the engine was replaced by the model's own search (\cref{sec:method-search}), and the final model was frozen and evaluated (\cref{sec:method-final}).
 
 \section{Data and Position Sampling}
 \label{sec:data}
 
-\subsection{Data Source}
+\subsection{First Dataset (v1 and v2)}
 
 Games were taken from the Lichess open database for November 2026~\cite{lichessdb}. The monthly dump was streamed from its start rather than downloaded in full, and 17.8M games were scanned, covering 1--6 November (UTC). The stream was stopped once every rating band had enough qualifying games, which kept the disk and compute requirements of the project modest.
 
@@ -24,9 +24,9 @@ A game was kept if it satisfied all of the following:
 
 From the qualifying games, 4,000 were taken per band, and up to ten positions were sampled from each. A position was excluded if the player to move (the \emph{mover}) had less than 30 seconds on the clock, or if only one legal move was available. This gave 280,000 positions with 31 legal moves each on average. Each position is labelled with the mover's band $b$ and with an observed game phase $p$. The opening is moves 1--10, and the endgame is any position with at most 13 pawns' worth of non-pawn material on the board; every other position is middlegame. Positions are also classed as \emph{tactical} if the mover is in check, has a piece en prise, or has a move that wins material by static exchange evaluation, and as \emph{quiet} otherwise.
 
-\subsection{Data Splits}
+\subsection{Data Splits (First Dataset)}
 
-The positions were split 80/10/10 into training, validation and test sets \emph{by game}, so that positions from one game never appear in two splits. The training split holds about 225,000 positions and the test split 26,890. Every model choice was made on the validation split. The test split was used once for the base models, and once more for the two mixture models frozen on validation (\cref{sec:res-styles}). The lookahead and calculation experiments have so far been evaluated on validation only.
+The positions were split 80/10/10 into training, validation and test sets \emph{by game}, so that positions from one game never appear in two splits. The training split holds about 225,000 positions and the test split 26,890. Every model choice was made on the validation split. The test split was used once for the base models, and once more for the two mixture models frozen on validation (\cref{sec:res-styles}). The first stage's lookahead and calculation experiments were evaluated on validation only; the second stage has its own test split (\cref{sec:data-v3}).
 
 \subsection{Engine Annotations}
 
@@ -48,6 +48,40 @@ A stratified subsample of positions was analysed with Stockfish~19~\cite{stockfi
     Positions & 280,000 (31 legal moves on average, 7M legal-move rows in training) \\
     Splits & 80/10/10 by game; test $n = 26{,}890$ \\
     Engine subsample & Stockfish 19, depth 10, all legal moves; 1,500/1,000/1,000 per band \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Second Dataset (v3)}
+\label{sec:data-v3}
+
+The first dataset had two weaknesses that the second stage fixed. Games were split between training and test, but players were not, so the same player could appear on both sides. And with 4,000 games per band, endgames and rare positions were thin. The second dataset was built from a much larger scan of the same November 2026 dump: 95M games were scanned, and only 10+0 and 10+5 rapid games with both players in the same band were kept.
+
+\begin{itemize}
+  \item \textbf{Split by player.} Each username is assigned to training, validation or test (80/10/10) by a hash. A game is a test game if either player is a test player, otherwise a validation game if either is a validation player; validation and test positions are moves made by validation or test players only. No player's moves appear in two splits.
+  \item \textbf{Sample.} Per band, 15,000 training, 2,000 validation and 2,000 test games, with four positions per game. Endgames were oversampled ten times so that the endgame cells have enough data. Each position carries a weight $w$ (about 0.65 for endgames and 1.2 for middlegames) that restores the natural phase mix in every reported metric.
+  \item \textbf{Size.} 532,000 positions: 420,000 training, 56,000 validation and 56,000 test (8,000 per band); 19\% endgames and 17\% within the opening book.
+  \item \textbf{Opening counts.} The popularity features (\cref{sec:features-v3}) need, for every opening line, how often players of each band chose each move. These counts come from the first 16 plies of 9.7M training-only games, with leave-one-out for training positions so that a game does not vote for its own move.
+\end{itemize}
+
+The search experiments of \cref{sec:method-search} were developed on the Stockfish-scored subsample of the first dataset (10,500 training and 7,000 validation positions), re-featurised with the v3 features, so that the model's own search could be compared with Stockfish on the same positions. The final model was then refitted and evaluated on the second dataset. \Cref{tab:data-v3} summarises the second dataset.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Summary of the second dataset (v3).}
+  \label{tab:data-v3}
+  \small
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Item} & \textbf{Value} \\
+    \midrule
+    Source & Lichess, November 2026 (95M games scanned) \\
+    Games & Rated 10+0 and 10+5, both players in one band \\
+    Split & 80/10/10 by player (username hash) \\
+    Sample & 15,000 / 2,000 / 2,000 games per band; 4 positions per game \\
+    Phase mix & Endgames oversampled $\times 10$, reweighted by $w$ in every metric \\
+    Positions & 532,000 (420,000 / 56,000 / 56,000) \\
+    Opening counts & First 16 plies of 9.7M training games, by band and for 2200+ games \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -120,6 +154,57 @@ The 34 features fall into two groups. The \emph{tactical} features (\cref{tab:ta
 \subsection{Standardisation and Caveats}
 
 All features were standardised with the mean and standard deviation of the training split, so that weights are on a common scale and are reported per standard deviation. The features are heuristics. ``En prise'' is approximate, threats and mobility rely on a null move, and some features are collinear (for example \feat{promotes} with \feat{see_gain}, and \feat{castles} with \feat{piece_king}). Each weight is therefore a partial effect given the other features, not an ``importance''.
+
+\subsection{The v3f Feature Set}
+\label{sec:features-v3}
+
+The second stage changed the features in three ways. They were rewritten in the vocabulary of the evaluator of \cref{sec:method-lookahead}, as \emph{move features} of the move itself (prefix \feat{m_}) and \emph{position features} of the position after the move, own side minus opponent (prefix \feat{s_}). Twelve features were added, including two that bring in opening knowledge. And after two rounds of ablation and review, a few were dropped or redefined. The result, v3f, has 44 features (\cref{tab:v3f}); \texttt{docs/feature-decisions.md} in the repository records every decision and its evidence.
+
+\begin{table}[htbp]
+  \centering
+  \caption[The v3f feature set.]{The v3f feature set (44 features). Position features are computed on the position after the move, own side minus opponent unless stated. Twenty of them, all but \feat{s_swing}, \feat{s_threat} and \feat{s_mate_threat}, also score the leaves of the search ($\tilde{\boldsymbol\phi}$).}
+  \label{tab:v3f}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}p{52mm}X@{}}
+    \toprule
+    \textbf{Feature} & \textbf{Definition} \\
+    \midrule
+    \multicolumn{2}{@{}l}{\textit{Move features (21)}} \\
+    \feat{m_is_capture}, \feat{m_is_check}, \feat{m_is_recapture} & Capture; check; capture on the square of the opponent's last capture \\
+    \feat{m_promotes}, \feat{m_underpromotes} & Promotion to a queen; promotion to anything else \\
+    \feat{m_castles}, \feat{m_forfeits_castling} & Castling; giving up a castling right without castling \\
+    \feat{m_early_queen} & A queen move within the first 10 moves \\
+    \feat{m_retreat}, \feat{m_advance} & A piece moves backwards; ranks moved forward, divided by 7 \\
+    \feat{m_center_pawn} & A pawn moves to d4, e4, d5 or e5 \\
+    \feat{m_piece_*} (5) & Which piece moves (pawn is the reference) \\
+    \feat{m_pins} & The move adds an absolute pin on an enemy piece \\
+    \feat{m_responds_last} & The move captures or attacks the piece the opponent just moved \\
+    \feat{m_knight_rim} & A knight moves to the a- or h-file \\
+    \feat{m_pop_band} & Opening popularity: smoothed log share of the move among players of the mover's band in this exact line (first 16 plies; zero out of book) \\
+    \feat{m_pop_gap} & The same share among 2200+ games minus \feat{m_pop_band} \\
+    \midrule
+    \multicolumn{2}{@{}l}{\textit{Position features (23)}} \\
+    \feat{s_material} & Material balance \\
+    \feat{s_swing} & Minus the best material the opponent can win by a capture \\
+    \feat{s_threat} & Best material the mover could win next move if the opponent passed \\
+    \feat{s_mate_threat}, \feat{s_mated} & The opponent has mate in one ($-1$); the move gives checkmate \\
+    \feat{s_center_control} & Attacks on the four centre squares \\
+    \feat{s_mobility}, \feat{s_opp_mobility} & Own legal moves after a null move; the opponent's legal moves (both divided by 10) \\
+    \feat{s_king_shield}, \feat{s_king_pressure} & Pawns in front of the king; attacks on the enemy king zone \\
+    \feat{s_isolated}, \feat{s_doubled}, \feat{s_passed} & Isolated and doubled pawns; passed pawns weighted by rank \\
+    \feat{s_undeveloped} & Knights and bishops still on their starting squares \\
+    \feat{s_rook_files} & Openness of the files the rooks stand on \\
+    \feat{s_king_centre_mid}, \feat{s_king_centre_end} & King centralisation in the middlegame and in the endgame \\
+    \feat{s_simplify} & Non-pawn material left, signed by the material balance at the root (trading down when ahead) \\
+    \feat{s_outposts}, \feat{s_bishop_pair} & Minor pieces on outposts; having two bishops \\
+    \feat{s_king_pawn_dist_end} & Endgame: mean distance from the king to the pawns, divided by 7 \\
+    \feat{s_rook_seventh_active} & Rooks on the seventh rank that attack pawns there or confine the king \\
+    \feat{s_king_engaged_end} & Endgame: enemy attacks on the squares around the own king (the king joining the fight) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Two of the changes deserve comment. The popularity features are a lookup, not a principle: they say what players of the mover's rating actually play in this exact opening line. They were accepted as bounded opening knowledge: they apply only in the first 16 plies, the counts are smoothed, and out of book they are zero for every move and cancel. The first version also had the 2200+ share as a separate feature, but it took credit from the band share arbitrarily, so it was redefined as the gap between the two. The second change is a lesson about names. The v2 feature \feat{king_exposure} had a positive endgame weight, which the explanation text rendered as ``drawn to letting enemy pieces bear on the king''. In endgames it actually measured an active king, so it became \feat{s_king_engaged_end}, counted in endgames only. Features dropped after measuring nothing were \feat{bad_bishop} and \feat{creates_fork} (the latter already priced by \feat{s_threat} and \feat{s_swing}); a group of minor-piece and pawn-openness interactions was tried and dropped for the same reason.
 
 \section{Model Development}
 \label{sec:model}
@@ -217,7 +302,14 @@ The first hierarchical model (v1) pooled only across bands: each phase had its o
 
 The second model (v2), \cref{eq:hier-base,eq:hier-rw,eq:hyper}, adds the shared phase mean $\mu_f$, and was chosen before its results were seen. v2 still lost one subsample when scored by the plug-in posterior mean. A few weights in sparse cells were inflated (for example a SEE weight of 5.4 against 1.6 for maximum likelihood) and gave confidently wrong predictions on a handful of positions. A tighter prior did not help, but the posterior predictive did, because those inflated weights come with wide posteriors. All variants are reported in \cref{ch:results}.
 
-\section{Extensions}
+\subsection{Six Phase Cells (v3)}
+\label{sec:cells}
+
+The three observed phases treat a queen endgame like a minor-piece endgame and a middlegame with queens like one without. In the second stage the phase $p$ was replaced by a cell $c$ with six values: opening (moves 1--10), middlegame with queens, middlegame without queens, and, once non-pawn material is at most 13 pawns, queen endgames, rook endgames and minor-piece endgames. The prior is that of v2 (\cref{eq:hier-base,eq:hier-rw,eq:hyper}) with $c$ in place of $p$: the six cells of the lowest band share a mean per feature, and each cell's weights follow a random walk over the seven bands, giving $7 \times 6 \times 44 = 1{,}848$ weights. The model was fitted with the same mean-field SVI recipe (800 steps) on the 420,000 training positions, and 200 posterior draws were kept. This model is called the \emph{official v3f model} below; its posterior mean weights $\w_{b,c}$ are the ones the final model and the demo use.
+
+Six cells against three was decided on validation, on both datasets (\cref{sec:res-v3features}). The smallest cell, queen endgames, has about 5,000 training positions, and partial pooling handles it.
+
+\section{Extensions of the First Stage}
 \label{sec:extensions}
 
 \subsection{Latent Decision Styles}
@@ -255,6 +347,84 @@ The lookahead model still lets the bots blunder far too often (\cref{sec:res-loo
 \end{equation}
 where $\mathrm{loss}_k$ is the number of pawns the move loses relative to the best move (clipped at 15), and $\mathrm{blunder}_k$ indicates a loss of at least three pawns. The principle features keep their meaning. The calculation module is a black box, but its role is explicit: one feature, one weight per rating, and a refutation line that can be shown. Models were fitted for $k \in \{1, 2, 4, 6, 10\}$ on the Stockfish-scored subsample (1,500 training and 1,000 validation positions per band, 10,500 and 7,000 in total).
 
+\section{The Model's Own Search (v3)}
+\label{sec:method-search}
+
+The calculation features of \cref{sec:method-calc} worked, but through a black box: Stockfish's verdict includes a neural positional judgement, and shipping it in the demo raises a licence question. The second stage therefore built a search of its own. This section describes its two variants, how it enters the model, how its tree was pruned, and the compiled core that made it affordable. All development used the Stockfish-scored subsample of the first dataset, re-featurised with v3f (10,500 training and 7,000 validation positions), with weights per band fitted by maximum likelihood (L2 $10^{-4}$), so that every variant could be compared with Stockfish on the same positions.
+
+\subsection{Variant A: Material Only}
+
+Variant A asks how much of Stockfish's gain is transparent forced material. It is a full-width negamax search with alpha-beta to depth $k$ (the root move plus $k - 1$ further plies), followed by a quiescence search over captures and promotions (all evasions when in check). Leaves are scored by material alone (pawn 1, minor piece 3, rook 5, queen 9); checkmate scores as losing 100 pawns. Each root move gets an exact value, and the features are those of \cref{eq:calc}: pawns lost relative to the best move, and a blunder flag. Depths 1, 2 and 3 were run.
+
+\subsection{Variant B: Principles Looked Ahead}
+
+Variant B scores the leaves with the player's own principles. This is the ``evaluation a few moves down'' that the rewrite as an evaluator (\cref{sec:method-lookahead}) was for. The leaf evaluator is
+\begin{equation}
+  V_{b,c}(t) = \mathbf{v}_{b,c} \cdot \tilde{\boldsymbol\phi}(t),
+  \label{eq:leafeval}
+\end{equation}
+where $\mathbf{v}_{b,c}$ are the frozen position weights of the official v3f model for band $b$ and the root's cell $c$, and $\tilde{\boldsymbol\phi}$ are its position features without \feat{s_swing}, \feat{s_threat} and \feat{s_mate_threat}. Those three stand in for lookahead at depth 0 and would count the next move twice at a leaf; instead, captures and promotions at each leaf are played out by a short material-only resolution (at most six plies, check evasions only in the first two), and $\tilde{\boldsymbol\phi}$ is evaluated at the quiet position at the end of the best material line. Because the resolution depends only on material, the search runs once and each band's leaf values are one dot product per leaf.
+
+For a move $a$ with resulting position $s_a$, the tree below it alternates the opponent's replies and the player's own follow-ups. The first layer of replies is soft: the player expects the opponent to find dangerous replies but not always the worst one, through the softmin of \cref{eq:softmin} with a temperature $T_b$ fitted per band. Below that, own follow-ups take the maximum and later replies the minimum. The lookahead term at depth $k$ is what the search adds to the static value of $s_a$:
+\begin{equation}
+  \Delta_k(a) = \softmin_{T_b} \mathrm{leaves}_k(a) - V_{b,c}(s_a).
+  \label{eq:delta}
+\end{equation}
+
+\paragraph{Two-stage fit}
+The evaluator $\mathbf{v}$ is estimated once without lookahead and then frozen, and only the search's own parameters are fitted afterwards. The assumption, agreed at the design stage, is that a player evaluates a position two moves ahead the same way as the one in front of them. A joint fit was tested (\cref{sec:res-search}) and dropped.
+
+\subsection{Depth as a Latent Variable}
+
+How far a player looks ahead is not observed, and it plausibly varies from move to move. B therefore treats depth as a latent choice per decision, with shares fitted per band:
+\begin{equation}
+  P(a \mid s) = \sum_{k=0}^{3} \rho_{b,k} \, \softmax_a\!\big(U(a) + \beta_b \, \Delta_k(a)\big), \qquad \Delta_0 \equiv 0, \qquad \sum_k \rho_{b,k} = 1,
+  \label{eq:b-mixture}
+\end{equation}
+where $U(a) = \w_{b,c} \cdot \x(s,a)$ is the v3f utility, $\rho_{b,k}$ is the share of decisions of band $b$ that look $k$ plies ahead, and $\beta_b$ scales the lookahead term (the frozen evaluator comes from a different fit, so its units need not match). Component $k = 0$ is the model without lookahead. The weights $\w$ are shared by all components, so the mixture trades only probability mass between depths, never feature weights. An additive alternative, $U(a) + \sum_k \lambda_{b,k}\Delta_k(a)$, judges every move by a blend of horizons; it was fitted as a check. In development, $\w_b$, $T_b$, $\beta_b$ and $\rho_b$ were fitted jointly with L-BFGS under the hierarchical prior; logit $\rho_b$ and $\log T_b$ follow random walks over bands like the feature weights.
+
+\paragraph{The exact split survives}
+The mixture keeps the model explainable. For two moves $a$ and $a'$ at band $b$, $\log P(a) - \log P(a') = [U(a) - U(a')] + R(a, a')$, where the first term is the principles part, a sum of per-feature terms as before, and the remainder $R$ is the lookahead part. Each depth's contribution can be shown as the line behind the move's lowest leaf.
+
+\subsection{Pruning the Tree}
+\label{sec:method-selection}
+
+At full width, depth 1 has about 1,000 leaves per position and depth 2 about 30,000. People consider a few replies, not all thirty, and an affordable search must too. Pruning by a fitted model was avoided in the first stage because that model was fitted at the same time; with a frozen evaluator, selecting moves with it is not circular. A \emph{selection} keeps all forcing moves (captures, promotions and checks) plus the $K$ best quiet moves by some ranking, separately for the opponent's replies and for the player's follow-ups. Three rounds of selections were compared at depth 2 against full width, with a pre-set bar of 0.01 nats (\cref{tab:selection}). The selection that carried forward, called F7, is:
+\begin{itemize}
+  \item \textbf{Replies:} forcing replies plus the six quiet replies that are most dangerous after a one-ply check (lowest depth-1 value for the player). The remaining quiet replies are not dropped but enter the softmin at their depth-1 value plus the mean depth-2 minus depth-1 shift of the searched replies of the same move (a \emph{calibrated reduction}, with no fitted parameter, in the spirit of late move reductions).
+  \item \textbf{Follow-ups:} forcing moves plus the twelve quiet moves with the highest static value after the move.
+\end{itemize}
+With F7, depth 1 is exactly full width, because every reply receives its exact depth-1 value.
+
+\subsection{The Depth Ladder and Full Width}
+\label{sec:method-ladder}
+
+With F7, one recursion defines the search at any depth. For depth $D$ (plies after the root move), each selected reply $r$ contributes the leaf $Q_{\mathrm{us}}(s_{ar}, D - 1)$, where $Q_{\mathrm{us}}(s, 0) = Q_{\mathrm{opp}}(s, 0) = V(\mathrm{resolve}(s))$, $Q_{\mathrm{us}}(s, d)$ is the maximum over selected follow-ups of $Q_{\mathrm{opp}}(s_f, d - 1)$, and $Q_{\mathrm{opp}}(s, d)$ the minimum over selected replies, with calibrated reductions at every opponent node. Depths 1, 2 and 3 were run on the development subsample. Depth 4 was started, estimated at about seven hours on a laptop, and stopped (\cref{sec:res-ladder}).
+
+To measure what pruning costs at greater depths, the same tree was also searched at full width. Below the first soft layer of replies the full-width tree is a plain minimax tree, so each reply's subtree can be computed exactly by fail-soft alpha-beta with the window $(-\infty, \infty)$, which returns values bit-identical to the plain search. This ran on a cloud machine (32 ARM cores) at depths 3--6, in checkpointed chunks, with random positions recomputed alone to check that the output was exact.
+
+\subsection{A Compiled Search Core}
+
+In Python, B at depth 2 with candidates took 9,000 seconds for 17,500 positions, and full width at depth 2 would have taken days. The hot path was therefore ported to Rust: board representation and legal move generation as a line-by-line port of python-chess, the leaf features $\tilde{\boldsymbol\phi}$ and move features, leaf resolution, move selection and the search itself. The port had to reproduce the Python reference move for move, because the search breaks ties by taking the first move generated; numpy's unstable sort was ported too, to match how quiet candidates are ranked when utilities tie. On 3,017 positions, including edge cases and positions after random play, the port matches Python at every level (largest differences $4 \times 10^{-16}$ in features and $2 \times 10^{-14}$ in leaf values), and whole runs of millions of leaves are identical. It is about 200 times faster. The same core was later compiled to WebAssembly for the demo.
+
+\subsection{A Free Latent as a Yardstick}
+
+B is a per-decision latent variable with named components. As a yardstick for how much variation between decisions it explains, an \emph{unnamed} latent was fitted on the same subsample: a mixture of $K$ classes whose weights deviate from the band's by shared offsets, $P = \sum_j \pi_{b,j}\softmax\big((\w_b + \mathbf{d}_j) \cdot \x\big)$. A temperature mixture, $P = \sum_j \pi_{b,j}\softmax(\kappa_j \w_b \cdot \x)$, served as a control for the part of any mixture's gain that is only ``sharper versus looser'' choice, which M7 showed is large. Both were fitted alone and on top of B, for $K \in \{2, 4, 8\}$ and two seeds.
+
+\section{The Final Model and the Freeze}
+\label{sec:method-final}
+
+The final model was frozen before the test split was touched. It is the official v3f model (\cref{sec:cells}) with its weights held fixed, plus B with no lookahead and depths 1--3 under the F7 selection (\cref{eq:b-mixture}), the leaves scored by the frozen v3f position weights. Only B's own parameters are fitted: per band, the depth shares $\rho_{b,k}$, the temperature $T_b$ and the scale $\beta_b$, about 40 numbers in all. They were fitted on all 420,000 training positions, whose depth 1--3 searches ran on the cloud machine.
+
+Three decisions shaped this, each recorded before the numbers they would affect were seen.
+\begin{itemize}
+  \item \textbf{Fixed rather than refitted weights.} B was developed with the root weights refitted together with B on 10,500 positions, a constraint of the development subsample. Refitting them on a subsample would discard most of the training data, and the explanations and the demo use the official hierarchical weights. The variant with root weights refitted on all 420,000 positions together with B was kept as an ablation, with a rule fixed in advance: it would replace the fixed-weights model only if it won on 7,000 validation positions by more than 0.01 nats with its 90\% interval above zero.
+  \item \textbf{No ``careless'' component.} A two-component temperature mixture on top of B (each move from B, or from B with utilities scaled by $\kappa$) improved validation by about 0.02 nats and was at first part of the candidate. It was dropped: it never appears in an explanation, only reshapes probabilities; its meaning was unstable (with fixed weights it fitted as a \emph{sharper} copy, $\kappa \approx 3.1$, not a careless one); and it does not fix the bots' blunders. It is reported as an ablation.
+  \item \textbf{A sanity gate.} The final model had to beat the official v3f model on the validation positions by more than 0.05 nats, with no numerical failures, before the test split was scored.
+\end{itemize}
+\paragraph{How often the test split was seen}
+The test split was scored twice. The first time was a preview, with B fitted on a random 20,000 training positions (the size the searches allowed on a laptop). Its results led to the decision to fit B on the whole training split instead, which ran on the cloud, and the test split was scored again with that fit. The decision to drop the careless component came after the preview's test numbers. It went against them, since careless improved the preview's test NLL by 0.014, but it was not blind to them. No other choice was made after a test number.
+
 \section{Evaluation Protocol}
 \label{sec:evaluation}
 
@@ -282,11 +452,32 @@ A rating contrast compares two bands' predictions for the same position. Here th
 
 Each model was turned into a bot that samples its move from the model's probabilities for a chosen band. Fifteen bots (v1 and calculation depths 1, 2, 4 and 10, each at the 1000, 1600 and 2200 bands) each played 30 games against each of three Stockfish~19 anchors and 6 games against every other bot, 1,080 games in total. The anchors used the engine's strength limit at nominal Elo 1320, 1600 and 2000, with 0.1 seconds per move. Ratings were fitted jointly by maximum likelihood under the Bradley--Terry model of \cref{eq:elo}, with the anchors fixed and a weak $\N(1500, 1000^2)$ prior so that bots that lose every game keep a finite rating. Intervals come from 200 bootstrap resamples of the games. Games between bots place the weak bots, which lose almost every game to the weakest anchor.
 
+\subsection{Additions in the Second Stage}
+\label{sec:evaluation-v3}
+
+\paragraph{Weighting and intervals}
+On the second dataset every metric is weighted by $w$, so that the oversampled endgames count at their natural frequency; unweighted numbers are in the results files and tell the same story. Intervals on differences between models are paired, resampling games (90\%).
+
+\paragraph{The comparison with Maia}
+Maia-1~\cite{mcilroyyoung2020} was scored on the same test positions as a reference, not tuned in any way. Each band is scored by the Maia network nearest its centre (the networks stop at 1900), run in Leela Chess Zero~\cite{lc0} with the real game history, one node of search and policy temperature 1. Maia was trained on games up to 2019 and the test games are from November 2026, so there is no overlap.
+
+\paragraph{Elo on the Lichess scale}
+The first-stage ratings were on Stockfish's nominal scale. From the comparison with Maia onwards, bots were rated against Maia's rated Lichess bots instead. The three Maia-1 networks for 1100, 1500 and 1900, playing their top policy move with one node, are fixed at the Lichess rapid ratings of the corresponding bots (1533, 1617 and 1727, fetched on 22 December 2026). Each of our bots plays each Maia network from the same ten openings (the first eight plies of random training games), with both colours. All games of the project are fitted jointly under the Bradley--Terry model with these anchors, as before.
+
+For the final model, 35 bots were rated: the final model and the official v3f model alone at each of the seven bands, each playing its most likely move (as Maia's bots do) or sampling from its distribution, plus the final model choosing among its three most likely moves in proportion to their probabilities (the demo's default opponent). Each bot computes exactly what the final evaluation scored, including the three searches and the popularity counts, and on 50 test positions its log-probabilities matched the evaluation's to $6 \times 10^{-7}$ before any game was played. The opening counts are looked up on demand from the 10M opening games, without leave-one-out.
+
+Because the Maia anchors span only 1533--1727, the ratings of weaker bots are extrapolated. As a check, three other open-source, fixed-depth Lichess bots~\cite{morlock} were added (sargon at one ply, rapid 1246; bernstein at two plies, 1184; turochamp at one ply, 1370), first as free players, to see whether the Maia-anchored fit places them near their Lichess ratings, and then also fixed, to see how much our bots move.
+
+\paragraph{Blunders}
+Blunder rates in the second stage use Lichess's rule: a move whose winning chance, by Stockfish at depth 10, is at least 0.3 below that of the best move. They are measured on the 7,000 Stockfish-scored validation positions of the first dataset, for humans and for bots sampling from each model.
+
 \section{Implementation}
 
 \subsection{Programming Environment and Tools}
 
 The project was implemented in Python 3.12. Games were parsed and features computed with python-chess~\cite{pythonchess}, and intermediate data were stored as Parquet files with pandas. Maximum likelihood and mixture fits used SciPy's L-BFGS with gradients from JAX, and the hierarchical model was written in NumPyro~\cite{phan2019}. Engine analysis and anchor games used Stockfish~19 through the UCI protocol. Long-running stages (collection, feature extraction, engine analysis and the hierarchical fit) take between 15 and 70 minutes each on a laptop.
+
+The second stage added a Rust crate, \texttt{ecp\_core}, built into the Python environment with maturin and checked against the Python reference by parity scripts and tests. The largest searches, depths 1--3 on all 420,000 training positions (5.3 hours) and full width at depths 3--6, ran on a 32-core ARM virtual machine on Google Cloud, in chunks run in fresh processes, saved and resumable, with randomly chosen positions recomputed alone to confirm exact output. A rare, unexplained memory fault in long batch runs on the laptop (the crate has no unsafe code) is the reason for that isolation. The Elo games for the final model also ran on that machine, with Leela Chess Zero 0.32.1 for the Maia networks.
 
 \subsection{Reproducibility}
 
@@ -294,4 +485,4 @@ Every experiment uses fixed random seeds and saves its configuration alongside i
 
 \subsection{Interactive Demo}
 
-The base model and its explanations were packaged into a static website. It runs the project's own Python feature and explanation code in the browser through Pyodide~\cite{pyodide}, using 100 posterior draws of the v2 weights (0.29 MB), so the demo computes exactly the features and explanations reported here. It is described in Appendix~\ref{app:demo}.
+Both stages ended with a browser demo. The first packaged the v2 model and its explanations, running the project's own Python code in the browser through Pyodide~\cite{pyodide}. The second runs the final model: the same Python features and explanations in Pyodide, the search compiled from the Rust crate to WebAssembly, and an interface in React. It is described in \cref{app:demo}.

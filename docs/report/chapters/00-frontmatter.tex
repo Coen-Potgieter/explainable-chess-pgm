@@ -3,11 +3,11 @@
 \addcontentsline{toc}{chapter}{Abstract}
 \markright{Abstract}
 
-Chess engines now play far beyond human strength, yet they say little about how humans actually choose their moves, or how that choice changes as a player improves. Neural models of human play predict moves well but cannot give reasons. This study develops a deliberately simple and interpretable alternative: a conditional logit over the legal moves of a position, where each move is described by 34 named features (10 cheap tactical signals and 24 human-style principles) and the feature weights vary across seven rating bands (1000--2399) under a hierarchical Bayesian random-walk prior.
+Chess engines now play far beyond human strength, yet they say little about how humans actually choose their moves, or how that choice changes as a player improves. Neural models of human play predict moves well but cannot give reasons. This study develops a deliberately simple and interpretable alternative: a conditional logit over the legal moves of a position, in which each move is described by named, human-style features and the feature weights vary across seven rating bands (1000--2399) under a hierarchical Bayesian random-walk prior. Because the model is linear in its features, every prediction comes with an exact explanation, including contrastive ones of the form ``a 1200 most likely plays this; a 2000 prefers that, chiefly because\ldots''.
 
-The model was fitted to 280,000 positions from Lichess rapid games using stochastic variational inference. On the held-out test split it predicts the played move with a top-1 accuracy of 36.0\% and a top-3 accuracy of 63.9\%, and it is well calibrated (expected calibration error 0.004). It beats an engine-based baseline on log-likelihood (2.28 vs 2.43 nats) but not on top-1 accuracy (33.6\% vs 37.0\%). Principles were found to matter mainly in quiet opening positions, and skill was found to show up in \emph{how} features are weighted rather than in how predictable moves are: the penalty for leaving material hanging roughly doubles from the lowest to the highest band. Partial pooling helps clearly when data per band is scarce, and a mixture of latent decision styles improves the test log-likelihood by a further 0.10--0.12 nats.
+The project ran in two stages. The first (v1 and v2) fitted 34 features to 280,000 positions from Lichess games. It reached a test top-1 accuracy of 36.0\% with good calibration, and showed that skill appears in \emph{how} features are weighted rather than in how predictable moves are: the penalty for leaving material hanging roughly doubles from the lowest band to the highest. Extensions with latent styles, one reply of lookahead and engine calculation located what the base model leaves out. The second stage (v3) rebuilt the data (532,000 positions, players split between training and test), the features (44, including opening popularity) and the phase structure (six cells), and replaced the engine with the model's own search. In the final model, the leaves of a shallow search are scored by the model's own principles, and a per-band mixture over search depths 0--3 decides how far ahead each decision looks.
 
-Because the model is linear, it produces exact contrastive explanations of the form ``a 1200 most likely plays this; a 2000 prefers that, chiefly because\ldots'', which are stable across posterior draws (96\%) and refits (94\%). Finally, the model was extended with one reply of lookahead and with an explicit calculation feature, and turned into playing bots. Without calculation the bots play at about 900 Elo whatever rating they imitate; with depth-10 calculation their strength rises with the imitated rating, from about 1080 to 1560 Elo. The results show that a small, interpretable probabilistic model can describe how human move choice changes with skill, while also making clear what such a model leaves out.
+On a held-out test split of 56,000 positions, the final model predicts the played move with a top-1 accuracy of 42.7\% and a negative log-likelihood of 1.949 nats, against 2.050 for the same model without lookahead and 1.488 for the neural predictor Maia-1. Lookahead improves the fit in every rating band, and the gain grows steadily with rating (0.057 nats at 1000, 0.152 at 2200). Without being told to, the model infers that stronger players look further ahead: the share of decisions taken three moves deep rises from 12\% at 1000 to 34\% at 2200. In 3,540 games against Maia's rated bots, lookahead adds about 245 Elo, and the strongest bots play at about 1700--1750 on the Lichess rapid scale. What the model cannot do is avoid bad moves the way strong humans do: its blunder rate barely changes with rating, while human blunder rates fall threefold, mostly because of positional and deep tactical judgement beyond its reach. The model, its explanations and its bots run in a browser demo built on the same research code.
 
 % ================================================================ contents and lists
 \cleardoublepage
@@ -63,6 +63,20 @@ $c_b$, $d_b$ & Band weights of $\mathrm{loss}_k$ and $\mathrm{blunder}_k$ \\
 $R_i$ & Elo rating of player or bot $i$ \\
 \end{tabularx}
 
+\subsubsection*{Additional notation for v3 (\cref{sec:method-search,sec:method-final})}
+\begin{tabularx}{\textwidth}{@{}p{30mm}X@{}}
+$c$ & Phase cell, one of six: opening, middlegame with or without queens, queen, rook or minor-piece endgame \\
+$\w_{b,c}$ & Weight vector of the v3f model for band $b$ and cell $c$ (44 features) \\
+$\tilde{\boldsymbol\phi}(t)$ & The 20 position features of $t$, without the three tactics proxies, used to score search leaves \\
+$\mathbf{v}_{b,c}$, $V_{b,c}(t)$ & Leaf evaluator: the frozen position weights of the v3f model, and $V_{b,c}(t) = \mathbf{v}_{b,c} \cdot \tilde{\boldsymbol\phi}(t)$ \\
+$\mathrm{leaves}_k(a)$ & Values of the positions $k$ plies after move $a$ along each searched reply \\
+$\Delta_k(a)$ & What lookahead to depth $k$ adds to move $a$: $\softmin_{T_b}\mathrm{leaves}_k(a) - V_{b,c}(s_a)$ \\
+$\rho_{b,k}$ & Share of decisions of band $b$ that look $k$ plies ahead, $k = 0, \ldots, 3$ \\
+$\beta_b$ & Scale of the lookahead term for band $b$ \\
+$\kappa$ & Temperature scale of the ``careless'' component (an ablation) \\
+$w$ & Position weight restoring the natural phase mix after endgames were oversampled \\
+\end{tabularx}
+
 \subsubsection*{Acronyms and abbreviations}
 \begin{tabularx}{\textwidth}{@{}p{30mm}X@{}}
 PGM & Probabilistic graphical model \\
@@ -82,4 +96,8 @@ HMM & Hidden Markov model \\
 UCI & Universal Chess Interface \\
 cp & Centipawn (one hundredth of a pawn) \\
 TP, TPx & Tactical-plus-principle model, per band (TP) and per band $\times$ phase (TPx) \\
+v3f & The final feature set of the second stage (44 features) \\
+A, B & The two variants of the model's own search: material-only leaves (A) and principle-scored leaves (B) \\
+F7 & The candidate selection used in the depth ladder and the final model (\cref{sec:method-search}) \\
+WASM & WebAssembly, the browser's compiled-code format \\
 \end{tabularx}

@@ -1,27 +1,32 @@
 \chapter{Summary and Conclusion}
 \label{ch:conclusion}
 
-This project set out to build an interpretable, probabilistic model of human chess move choice that is conditioned on rating and can explain, in human terms, how choice changes with skill. The model is a conditional logit over the legal moves of a position, built on 34 named features (10 tactical and 24 principle features), with weights per rating band and game phase tied together by a hierarchical Gaussian random-walk prior.
+This project set out to build an interpretable, probabilistic model of human chess move choice that is conditioned on rating and can explain, in human terms, how choice changes with skill. The model is a conditional logit over the legal moves of a position, built on named features, with weights per rating band and game phase tied together by a hierarchical Gaussian random-walk prior.
 
-The approach was applied to 280,000 positions from Lichess rapid and classical games across seven rating bands from 1000 to 2399. Features were computed with python-chess, and a stratified subsample was scored by Stockfish~19. The posterior was approximated with stochastic variational inference and checked against NUTS on a reduced problem, and the first version of the prior was revised after it failed on sparse endgame cells. Three extensions were then added: a mixture of latent decision styles, a rewrite as a position evaluator with one reply of lookahead, and an explicit calculation feature from engine search. The models were turned into bots and rated in 1,080 games.
+The first stage fitted 34 features (10 tactical and 24 principle features) to 280,000 positions from Lichess games across seven bands from 1000 to 2399, with stochastic variational inference checked against NUTS, and revised the prior after it failed on sparse endgame cells. Three extensions located what the base model leaves out: latent decision styles, one reply of lookahead, and engine calculation. The second stage rebuilt the data (532,000 positions, split by player), the features (44, with opening popularity) and the phase structure (six cells), replaced the engine with the model's own search, whose leaves are scored by the player's own frozen principles and whose depth is a latent choice per decision, compiled that search in Rust, froze a final model, scored it on a held-out test split, rated its bots on the Lichess scale and shipped it in a browser demo.
 
-On the test split, the hierarchical model predicts the played move with a top-1 accuracy of 36.0\% and a top-3 accuracy of 63.9\%, and it is well calibrated. It ranks plausible alternatives better than an engine-based baseline, although the engine is better at singling out the played move, and the combination of the two beats both. The main findings are as follows.
+\section{Main Findings}
+
 \begin{itemize}
-  \item \textbf{Principles matter mainly in quiet openings.} They carry about 70\% of the model's unique explanatory gain there, but almost none in tactical positions.
-  \item \textbf{Skill shows up as weights, not as predictability.} Moves are equally predictable at every rating. What changes is how features are weighted, above all material: the penalty for leaving material hanging roughly doubles from the lowest to the highest band.
-  \item \textbf{Partial pooling and posterior averaging both matter} when data per band are scarce, and the posterior predictive's advantage comes from mixing over weights rather than from calibration.
-  \item \textbf{Decisions are a mix of styles} shared across ratings, worth 0.10--0.12 nats on test, but these styles do not persist within a game.
-  \item \textbf{One reply of lookahead describes strong players, not weak ones,} but it closes little of the gap between the bots' and humans' blunder rates.
-  \item \textbf{Calculation makes the bots play at different strengths.} Without it, every bot plays at about 900 Elo; with depth-10 calculation, strength rises from about 1080 to 1560 with the imitated band. Calculation and judgement interact.
+  \item \textbf{A small linear model gets a fair way, but not all the way.} The final model predicts the played move with a top-1 accuracy of 42.7\% and an NLL of 1.949 nats on 56,000 test positions, against 39.9\% and 2.050 without lookahead, and 51.9\% and 1.488 for Maia-1. It covers roughly three quarters of the distance from a uniform guess that Maia covers, with about 1,850 named weights and 40 search parameters.
+  \item \textbf{Skill shows up as weights, not as predictability.} Moves are about equally predictable at every rating. What changes is how features are weighted, above all material and not leaving material to capture, whose weights rise steadily with rating in every phase; stronger players also follow their own band's opening book more closely.
+  \item \textbf{Principles matter most in quiet openings,} where they carry about 70\% of the unique explanatory gain, and almost not at all in tactical positions (first stage). In the second stage, much of the opening gain came from a bounded lookup of what players at each rating actually play.
+  \item \textbf{Features matter far more than data.} New features gained 0.12 nats; nearly doubling the data gained under 0.01.
+  \item \textbf{Stronger players look further ahead.} A search scored by the player's own principles improves the fit at every rating, and more for stronger players (0.057 nats at 1000, 0.152 at 2200 on test). The fitted share of decisions taken three moves deep rises from 12\% to 34\% across the bands, without the model being told to order them. Stronger players do not appear to expect better replies; they look ahead more often.
+  \item \textbf{A named mechanism beats an unnamed one.} Lookahead is worth about twice what a free latent variable on the same principles finds, and the two overlap little.
+  \item \textbf{Most of the gap to an engine is evaluation, not depth.} Leaves scored by the player's principles beat leaves scored by material by about 0.03 nats, and B reaches about two thirds of the gain of Stockfish's verdict fitted the same way; at equal depth, Stockfish's evaluation is what makes the difference.
+  \item \textbf{Lookahead makes the bots stronger, and stronger with the band they imitate.} It adds about 245 Elo on the Lichess scale. The final bots playing their most likely move range from about 1600 to 1765, and the demo's top-3 bots from about 1440 to 1660.
+  \item \textbf{But the bots do not avoid bad moves the way strong humans do.} Their blunder rate barely changes with rating, while humans' falls threefold. Part of the excess is the tail of a softmax over all legal moves; the rest is positional and deep tactical judgement that a three-ply search over these principles does not have.
+  \item \textbf{Faithful models still need faithful sentences.} Both stages found explanation text that was wrong while the numbers behind it were right: merged signs, inverted phrases, dropped clauses. Explanation text needs its own review.
 \end{itemize}
 
-Because the model is linear, it produces exact contrastive explanations of rating gaps, which proved stable across posterior draws and refits. Building them also showed that a faithful model does not guarantee faithful sentences, and that explanation text needs its own verification. \Cref{tab:verdicts} summarises the outcome of every hypothesis.
+\Cref{tab:verdicts} summarises the outcome of every hypothesis.
 
 \begin{table}[htbp]
   \centering
-  \caption{Outcome of the hypotheses of \cref{tab:hypotheses}.}
+  \caption{Outcome of the hypotheses of \cref{tab:hypotheses,tab:hypotheses-v3}.}
   \label{tab:verdicts}
-  \small
+  \footnotesize
   \begin{tabularx}{\textwidth}{@{}lXl@{}}
     \toprule
     \textbf{ID} & \textbf{Hypothesis} & \textbf{Outcome} \\
@@ -40,39 +45,76 @@ Because the model is linear, it produces exact contrastive explanations of ratin
     H11 & The calculation weight rises with rating, more steeply when deeper & Mostly supported \\
     H12 & Bot blunder rates within 1.5 points of humans in every band & Mostly supported \\
     H13 & Calculation bots strengthen with band and depth; others do not & Supported \\
+    \midrule
+    H14 & Material-only search recovers half of Stockfish depth 1's gain & Rejected (14\%) \\
+    H15 & A's gain grows from depth 1 to 2, little after & Holds \\
+    H16 & A's aversion to material lost rises with rating & Holds broadly \\
+    H17 & Principle leaves beat material leaves & Holds (by 0.03 nats) \\
+    H18 & The softmin temperature falls with rating & Not supported \\
+    H19 & The depth profile shifts towards depth with rating & Holds \\
+    H20 & Two-stage loses under 0.02 nats against joint & Holds narrowly (0.019) \\
+    H21 & Candidates cost under 0.005 nats at depth 1 & Fails for the mixture (0.009) \\
+    H22 & A joint fit beats two-stage by more than 0.01 & Fails \\
+    H23 & The joint fit at least matches the current B & Holds only as a tie \\
+    H24 & The joint leaf weights move towards material and king safety & Partly (material yes) \\
+    H25 & Most of the pruning gap is on the opponent's side & Only nominally \\
+    H26, H27 & Policy ranking; plain reductions & Fail \\
+    H28 & Value-ranked follow-ups (six) pass the bar & Fails \\
+    H29 & Danger-ranked, calibrated replies close the opponent's side & Holds \\
+    H30 & The combined selection with six follow-ups passes & Fails \\
+    H31 & The combined selection with twelve follow-ups passes & Holds narrowly \\
+    H32 & Depth 3 beats depth 2 by more than 0.01 & Fails narrowly (0.009) \\
+    H33 & Depth 4 beats depth 3 by more than 0.005 & Not tested \\
+    H34 & Higher bands weight deeper components more & Holds \\
+    H35--H37 & Full width at depths 3--6 & \textbf{Pending} \\
+    H38 & A free latent gains 0.10--0.15 & Fails (0.078) \\
+    H39 & After B, a free latent adds under 0.03 & Fails (0.051) \\
+    H40 & Most of the remainder is looseness & Fails narrowly (46\%) \\
+    H41 & The top-move final bot strengthens with band & Holds \\
+    H42 & Lookahead adds playing strength & Holds (+245) \\
+    H43 & Sampling compresses ratings across bands & Fails \\
     \bottomrule
   \end{tabularx}
 \end{table}
+
+\section{Still Pending}
+\label{sec:pending}
+
+Two analyses were still running or queued when this report was written.
+\begin{itemize}
+  \item \textbf{Full width at depths 3--6} (\cref{sec:res-fullwidth}, H35--H37), on the cloud machine. TODO: fill in the results and verdicts, then delete the machine.
+  \item \textbf{Blunder rates by depth.} With the full-width searches, how much of the bots' excess blunder rate deeper principled search removes (\cref{sec:res-blunders-v3}). The blunder-type analysis suggests at most the ``material lost at ply 4 or later'' share. TODO.
+\end{itemize}
+Neither changes the final model, its test results or its playing strength.
 
 \section{Limitations}
 \label{sec:limitations}
 
 \begin{itemize}
-  \item \textbf{Sample.} The data cover six days of one month, mostly 10+0 rapid games. Games are split between training and test, but players are not, so some players appear in several splits. Bands are 200 points wide.
-  \item \textbf{Features.} The features are heuristics: ``en prise'' is approximate, threats and mobility use a null move, and some features are collinear. Weights are partial effects given the other features, not measures of importance. Some weights, such as the positive \feat{king_exposure} weight, are counter-intuitive and probably stand in for something else.
-  \item \textbf{Inference.} Mean-field SVI understates posterior uncertainty. Against NUTS on a reduced problem, the SVI posterior standard deviations are 0.82 times those of NUTS at the median and 0.46 times in the worst decile. The worst cases are correlated features such as mobility, checks and advance. Posterior means agree (median gap 0.30 standard deviations), and the step sizes $\tau_f$ correlate at 0.98. Widening all intervals by $1/0.82$ or $1/0.46$ lowers the share of credible contrast drivers from 99\% to 98\% or 94\%. The qualitative claims survive, but the intervals in \cref{fig:weights} are too narrow by roughly that factor. The check also used a simpler setup (one phase, the v1 prior, 3,000 SVI steps) than the full fit.
-  \item \textbf{Plausibility.} The explanations were checked for faithfulness and stability, and by reading examples, but not with a study of human players.
-  \item \textbf{Ceiling.} At about 36\% top-1 accuracy (39\% for the mixture), the model is far from Maia's roughly 50\%, measured on different data. Its value lies in interpretability, not accuracy.
-  \item \textbf{Latent styles.} Most mixture fits stopped at their 300-iteration cap, so their NLLs slightly understate what the models could reach, and $K$ was not pushed beyond 8. Style persistence was tested with only about five non-consecutive moves per player-game, and the class labels are interpretations.
-  \item \textbf{Lookahead.} The experiment used a 28,000/7,000-position subsample, one reply of full-width lookahead and weights per band only, and has not been evaluated on the test split. The control was added after seeing the main result. Some position features change meaning with the side to move, so comparisons of weights across depths are descriptive.
-  \item \textbf{Calculation and games.} The calculation module is Stockfish, a black box whose role, but not whose content, is interpretable, and Stockfish's ``depth'' is nominal. The fits use the 1,500-per-band scored subsample. Ratings are on Stockfish's nominal Elo scale at 0.1 seconds per move, not on the Lichess scale. The bots sample from fixed weights rather than posterior draws, and neither the lookahead nor the calculation models have been evaluated on the test split.
-  \item \textbf{A known feature bug.} The underpromotion artefact of \cref{sec:res-weights} affects 0.4\% of positions and about 0.004 nats. It is fixed in a side experiment but not in the reported models.
+  \item \textbf{Sample.} Both datasets cover one month of online rapid games, mostly 10+0. The first dataset split games but not players between training and test; the second fixed this. Bands are 200 points wide.
+  \item \textbf{Features.} The features are heuristics: ``en prise'' is approximate, threats and mobility use a null move, some features are collinear, and a few weights are counter-intuitive and probably stand in for something else (for example \feat{s_doubled} in middlegames). Weights are partial effects given the other features, not measures of importance. The popularity features are a lookup of opening knowledge, not principles.
+  \item \textbf{Inference.} Mean-field SVI understates posterior uncertainty. Against NUTS on a reduced first-stage problem, the SVI posterior standard deviations were 0.82 times those of NUTS at the median and 0.46 times in the worst decile, worst for correlated features. Posterior means agreed (median gap 0.30 standard deviations), and widening all intervals by $1/0.82$ or $1/0.46$ lowered the share of credible contrast drivers only from 99\% to 98\% or 94\%. The check was not repeated for the v3f model, so its intervals should be read as too narrow by a similar factor.
+  \item \textbf{Ceiling.} The final model trails Maia-1 by 0.46 nats and 9 points of top-1, in every band and phase, and Maia-2 is stronger still. Its value lies in interpretability, not accuracy.
+  \item \textbf{The search.} It was developed on 10,500 training and 7,000 validation positions of the first dataset and then refitted on the second. Its leaves resolve only captures and promotions and are scored with the same frozen weights as the root (two-stage); its pruning is within 0.01 nats of full width only at depth 2; and the final model looks at most three plies ahead. A checkmating move gets no credit from lookahead.
+  \item \textbf{Blunders.} The bots' blunder rate does not fall with rating as humans' does, which makes the sampling bots too weak at high ratings and the most-likely-move bots too strong at low ones.
+  \item \textbf{Ratings.} The Maia anchors span only 1533--1727, so ratings outside are extrapolated (the fixed-depth bots support the extrapolation down to about 1200). Maia's bots are assumed to play the one-node top policy move. Each bot played 60 games, so intervals are about $\pm 60$. The bots use fixed weights, not posterior draws.
+  \item \textbf{Test split.} The second test split was scored twice, for a preview and for the full fit, and the careless component was dropped after the preview, against its test numbers (\cref{sec:method-final}). The first stage's lookahead and calculation experiments were evaluated on validation only.
+  \item \textbf{Explanations.} They were checked for faithfulness and stability and by reading many examples, but not with a study of how players judge them.
+  \item \textbf{The demo} ships popularity counts trimmed to opening lines with at least 50 games, which costs 0.018 nats on validation against the exact feature.
 \end{itemize}
 
 \section*{Future Work and Recommendations}
 \addcontentsline{toc}{section}{Future Work and Recommendations}
 \markright{Future Work and Recommendations}
 
-Although the models gave promising results, several paths exist for further improvement and exploration:
 \begin{itemize}
-  \item \textbf{A demo bot with calculation:} The demo bot still plays without calculation. Shipping a WebAssembly build of Stockfish with the demo would let it use the calculation bots, and let the coach show refutation lines. This needs an engine build whose scores match those the weights were fitted on, and compliance with its licence.
-  \item \textbf{A transparent calculation module:} Replacing Stockfish with the project's own evaluator plus a selective search would show how much of the strength curve survives without a black box.
-  \item \textbf{Selective, human-like search:} Fitting a search depth that depends on the position, deeper in forcing lines, as van Opheusden et al.~\cite{vanopheusden2023} do with best-first search.
-  \item \textbf{Random-coefficients logit:} The posterior predictive and mixture results both point to continuous variation in how players weight features. A random-coefficients logit would model it directly, with explanations that account for the mixing.
-  \item \textbf{Denser data:} Consecutive moves per game would allow style persistence and plan dynamics to be tested with a hidden Markov model, and splitting by player over a longer time window would make the results more robust.
-  \item \textbf{Human anchors:} Rating the bots against human players or Lichess-rated bots would tie the Elo scale to Lichess ratings.
-  \item \textbf{What wins versus what players value:} Fitting the same position features to game results by rating, and contrasting that ``true'' value with the preferences revealed by choices.
-  \item \textbf{A revised feature set and evaluation:} An underpromotion indicator, SEE-aware promotion and a less ad-hoc king-safety measure; Maia-2 run on the same test split for a like-for-like ceiling; and a small study of how club players judge the explanations.
+  \item \textbf{Better leaf evaluation.} The comparisons with Stockfish point to evaluation, not depth, as the main gap. Positional judgement that survives a refutation (king safety, piece activity, endgame prospects) would need richer position features or a learned but inspectable evaluator.
+  \item \textbf{Selective, human-like search.} Deeper search in forcing lines and shallower elsewhere, with the number of candidates considered as a fitted parameter per band (``how many replies does a 1200 consider?'').
+  \item \textbf{Fewer obvious blunders.} A consideration set, so that obviously bad moves are not in the softmax at all, would address the sampling tail directly.
+  \item \textbf{Random-coefficients logit.} The posterior predictive, the mixtures and the free latent all point to continuous variation between decisions; a random-coefficients logit would model it directly.
+  \item \textbf{Denser data.} Consecutive moves per game would allow style persistence, tilt and plan dynamics to be tested.
+  \item \textbf{References and readers.} Maia-2 on the same test split, and a small study of how club players judge the explanations.
+  \item \textbf{The demo.} Popularity counts sharded by opening line (to ship lines with five or more games), and the features ported to Rust to remove the Python runtime from the browser.
 \end{itemize}
 
-In summary, this work shows that a small, interpretable probabilistic model can describe how human chess move choice changes with skill, and can state its explanations with honest uncertainty. The hierarchical prior earns its place where data are scarce and makes rating differences testable, and the extensions show both what the base model captures and what it leaves out, most clearly that rating-appropriate play needs calculation as well as judgement. With further refinement, this approach could form the basis of a coach that explains, at the player's own level, not only what a stronger player would do but why.
+In summary, this work shows that a small, interpretable probabilistic model can describe how human chess move choice changes with skill, state its explanations with honest uncertainty, and, given a transparent search over its own principles, find that stronger players look further ahead and play stronger for it. It also shows clearly what such a model leaves out: the deep and positional judgement that lets strong players avoid plausible-looking mistakes.

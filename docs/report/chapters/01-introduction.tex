@@ -27,12 +27,12 @@ Existing models of human chess play are either accurate but opaque (neural move 
 
 The problem addressed in this study is therefore the absence of an interpretable, probabilistic model of human move choice that can contrast players of different ratings. The desired outcome is a model that predicts which legal move a player of a given rating will choose, explains each prediction through a small set of named, human-style features, and quantifies how credible the difference between two ratings is.
 
-The scope is deliberately restricted. The base model's features are computed without search beyond static exchange evaluation and one-move mate checks; lookahead and calculation are added afterwards as extensions, so that their contribution can be measured against this baseline. The data are a sample of online rapid games from one week, and the model aims for interpretability rather than state-of-the-art accuracy. A simple model is not expected to match neural predictors; the purpose of this study is to establish what such a model can and cannot say about human choice.
+The scope is deliberately restricted. The base model's features are computed without search beyond static exchange evaluation and one-move mate checks. Lookahead is added afterwards, first with an engine and then with the model's own search, so that its contribution can be measured against this baseline. The model aims for interpretability rather than state-of-the-art accuracy. A simple model is not expected to match neural predictors; the purpose of this study is to establish how close such a model gets, and what it can and cannot say about human choice.
 
 \section{Research Questions and Hypotheses}
 \label{sec:rqs}
 
-The study is organised around seven research questions:
+The study is organised around nine research questions. The first seven were set for the first stage of the project (v1 and v2); the last two were added for the second stage (v3).
 
 \begin{enumerate}[label=\textbf{RQ\arabic*.},leftmargin=12mm]
   \item How much of human move choice can a small set of interpretable features explain?
@@ -42,13 +42,15 @@ The study is organised around seven research questions:
   \item Is there structure in choice beyond rating and phase (latent styles), and does it persist within a game?
   \item If the model is rewritten as a position evaluator, does letting it look one reply ahead predict human moves better, and more so for stronger players?
   \item How strong are the model's bots in actual games, and how much do calculation depth and rating-specific judgement each contribute?
+  \item Can a transparent search that scores positions with the model's own principles replace an engine's calculation, and how far ahead do players of each rating appear to look?
+  \item How does the final model compare with a neural predictor on the same positions, and how strong do its bots play on the Lichess rating scale?
 \end{enumerate}
 
-Hypotheses were recorded before the relevant results were seen, and are listed in \cref{tab:hypotheses}. H1--H3 were written in the original design. H4--H6, S1 and H7--H9, and H10--H13 were each added before fitting the corresponding extension. Whether each hypothesis held is summarised in \cref{ch:conclusion}.
+Hypotheses were recorded before the relevant results were seen. \Cref{tab:hypotheses} lists those of the first stage and \cref{tab:hypotheses-v3} those of the second. H1--H3 were written in the original design; every later group was added before fitting the experiment it concerns, and is dated in the design document of the repository. Whether each hypothesis held is summarised in \cref{ch:conclusion}.
 
 \begin{table}[htbp]
   \centering
-  \caption{Hypotheses, recorded before the corresponding fits.}
+  \caption{Hypotheses of the first stage (v1 and v2), recorded before the corresponding fits.}
   \label{tab:hypotheses}
   \small
   \begin{tabularx}{\textwidth}{@{}lXl@{}}
@@ -73,16 +75,49 @@ Hypotheses were recorded before the relevant results were seen, and are listed i
   \end{tabularx}
 \end{table}
 
+\begin{table}[htbp]
+  \centering
+  \caption{Hypotheses of the second stage (v3), recorded before the corresponding runs.}
+  \label{tab:hypotheses-v3}
+  \small
+  \begin{tabularx}{\textwidth}{@{}lXl@{}}
+    \toprule
+    \textbf{ID} & \textbf{Hypothesis} & \textbf{Section} \\
+    \midrule
+    H14 & A material-only search (A) at depth 1 recovers at least half of Stockfish depth 1's gain. & \ref{sec:res-search} \\
+    H15 & A's gain grows from depth 1 to 2, and little from 2 to 3. & \ref{sec:res-search} \\
+    H16 & A's per-band aversion to material lost rises with rating. & \ref{sec:res-search} \\
+    H17 & Principle-scored leaves (B) beat material-only leaves (A) at depth 1. & \ref{sec:res-search} \\
+    H18 & The softmin temperature falls with rating: stronger players expect stronger replies. & \ref{sec:res-search} \\
+    H19 & The depth profile shifts with rating: less play without lookahead, more at depth 2. & \ref{sec:res-search} \\
+    H20 & Fitting B in two stages loses under 0.02 nats against a joint fit at depth 1. & \ref{sec:res-search} \\
+    H21 & Candidate replies change depth-1 NLL by under 0.005 nats against full width. & \ref{sec:res-search} \\
+    H22--H24 & A joint fit of B with tied weights beats the two-stage fit by more than 0.01, at least matches the current B, and moves the leaf weights towards material and king safety. & \ref{sec:res-search} \\
+    H25--H31 & Hypotheses on where pruning loses information and which candidate selection closes the gap to full width at depth 2 (\cref{tab:selection}). & \ref{sec:res-selection} \\
+    H32, H33 & Depth 3 beats depth 2 by more than 0.01; depth 4 beats depth 3 by more than 0.005. & \ref{sec:res-ladder} \\
+    H34 & Higher bands put more weight on the deeper components of the depth mixture. & \ref{sec:res-ladder} \\
+    H35--H37 & Full width at depth 3 beats candidates by more than 0.005; full-width step gains keep shrinking to depth 6; the weight on deep components rises with rating. & \ref{sec:res-fullwidth} \\
+    H38--H40 & A free latent gains 0.10--0.15 over v3f; after B it adds under 0.03; most of what it adds is looseness. & \ref{sec:res-latent} \\
+    H41 & The final bot playing its most likely move gets stronger with the band it imitates. & \ref{sec:res-elo-final} \\
+    H42 & Lookahead adds playing strength, averaged over the bands. & \ref{sec:res-elo-final} \\
+    H43 & Sampling compresses the ratings across bands compared with playing the most likely move. & \ref{sec:res-elo-final} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
 \section{Overview of Project Design}
 \label{sec:overview}
 
-This section gives a high-level overview of the design and methodology of the project. The intention is not to give full theoretical or mathematical detail, but to clarify the logical sequence through which the models were built and assessed. \Cref{fig:pipeline} summarises the workflow.
+This section gives a high-level overview of the design and methodology of the project. The intention is not to give full theoretical or mathematical detail, but to clarify the logical sequence through which the models were built and assessed. \Cref{fig:pipeline} summarises the workflow, and \cref{app:timeline} gives a dated timeline.
 
-The study uses rated rapid and classical games played on Lichess between 1 and 6 November 2026~\cite{lichessdb}. Games were filtered so that both players fall in the same 200-point rating band, and up to ten positions were sampled from each game, giving 280,000 positions across seven bands from 1000 to 2399. Each legal move in each position was then described by 34 features computed with the python-chess library~\cite{pythonchess}. A stratified subsample of positions was also scored by Stockfish~19~\cite{stockfish}, which provides both an engine baseline and, later, an explicit calculation feature.
+\paragraph{First stage (v1 and v2)}
+The first stage used rated rapid and classical games played on Lichess between 1 and 6 November 2026~\cite{lichessdb}. Games were filtered so that both players fall in the same 200-point rating band, and up to ten positions were sampled from each game, giving 280,000 positions across seven bands from 1000 to 2399. Each legal move was described by 34 features computed with python-chess~\cite{pythonchess}, and a stratified subsample was scored by Stockfish~19~\cite{stockfish}. The core model is a conditional logit with separate weights for each band and phase, tied across bands by a hierarchical Gaussian random-walk prior and fitted with stochastic variational inference. Three extensions then probed what it leaves out: a mixture of latent decision styles, a rewrite as a position evaluator that looks one reply ahead, and the verdict of a depth-$k$ engine search as a named feature. The models were turned into bots and rated in games, and the base model was packaged into a first web demo.
 
-The core model is a conditional logit over legal moves with separate weights for each rating band and game phase. These weights are tied across bands by a hierarchical Gaussian random-walk prior, and the posterior is approximated with stochastic variational inference. The model is compared with simpler baselines and with a maximum likelihood fit, evaluated on a held-out test split, and decomposed into the contributions of tactical and principle features.
+\paragraph{Between the stages}
+A review of the features, a comparison with the neural predictor Maia-1 on the same test positions, and bot games against Maia's rated Lichess bots set the agenda for the second stage. The gap to Maia was large, the bots' strength did not track the band they imitated, and the strongest lever, calculation, came from a black-box engine.
 
-Three extensions then probe what the base model leaves out. The first is a mixture of latent decision styles. The second rewrites the model as a position evaluator, so that it can look one reply ahead. The third adds the verdict of a depth-$k$ engine search as a named feature. Each extended model is turned into a bot that samples moves as a player of a chosen rating would, and the bots are rated by playing 1,080 games against each other and against Stockfish anchors. Finally, the base model and its explanations are packaged into an interactive web demo.
+\paragraph{Second stage (v3)}
+The second stage rebuilt the data from a much larger scan of the same month (532,000 positions, with players rather than games split between training and test), revised the features (44, including the popularity of each move in the opening at the player's rating) and the phase structure (six cells). It then replaced the engine with the model's own search: the positions a few plies after each move are scored with the player's own principles, and a mixture over search depths per band decides how far ahead each decision looks. A compiled search core in Rust made this feasible, and a cloud machine ran the largest searches. After the model was frozen, the test split was scored once, the final bots were rated in games against Maia's bots, and the final model was rebuilt as an interactive browser demo that runs the same search compiled to WebAssembly.
 
 \begin{figure}[htbp]
   \centering
@@ -92,53 +127,58 @@ Three extensions then probe what the base model leaves out. The first is a mixtu
       main/.style={box, very thick, minimum width=30mm, minimum height=14mm, font=\scriptsize\sffamily\bfseries},
       outbox/.style={box, rounded corners=4pt},
       arr/.style={-{Stealth[length=2mm]}, thick}]
-    \node[box, minimum width=20mm] (games) {Lichess games\\(17.8M scanned)};
+    \node[box, minimum width=20mm] (games) {Lichess games\\(17.8M, then 95M\\scanned)};
     \node[box, right=of games, minimum width=22mm] (sample) {Filter by band\\+ sample\\positions};
-    \node[box, right=of sample, minimum width=22mm] (feats) {34 features\\per legal move\\(python-chess)};
-    \node[main, right=of feats] (model) {Hierarchical\\conditional logit\\(7 bands $\times$ 3 phases)};
-    \node[box, below=10mm of sample, minimum width=22mm] (sf) {Stockfish 19\\depth-$k$ scores};
+    \node[box, right=of sample, minimum width=22mm] (feats) {34 (v2) or\\44 (v3f) features\\per legal move};
+    \node[main, right=of feats] (model) {Hierarchical\\conditional logit\\(7 bands $\times$ 3 or 6 cells)};
+    \node[box, below=10mm of sample, minimum width=22mm] (sf) {Stockfish 19\\depth-$k$ scores\\(v1--v2)};
+    \node[box, below=10mm of feats, minimum width=22mm] (own) {Own search\\(Rust): leaves\\scored by $V_{b,c}$};
     \node[outbox, right=of model, yshift=12mm, minimum width=24mm] (pred) {Move probabilities\\and evaluation};
     \node[outbox, right=of model, minimum width=24mm] (expl) {Rating-contrast\\explanations};
-    \node[outbox, right=of model, yshift=-12mm, minimum width=24mm] (bots) {Bots, games\\and Elo};
-    \node[box, below=10mm of model, minimum width=30mm] (ext) {Extensions: styles,\\lookahead, calculation};
+    \node[outbox, right=of model, yshift=-12mm, minimum width=24mm] (bots) {Bots, games\\and Elo; demo};
+    \node[box, below=10mm of model, minimum width=30mm] (ext) {Extensions: styles,\\lookahead, calculation;\\v3: depth mixture B};
     \draw[arr] (games) -- (sample);
     \draw[arr] (sample) -- (feats);
     \draw[arr] (feats) -- (model);
     \draw[arr] (sample) -- (sf);
     \draw[arr] (sf) -- (ext);
+    \draw[arr] (model) -- (own);
+    \draw[arr] (own) -- (ext);
     \draw[arr] (model) -- (ext);
     \draw[arr] (model.east) -- (pred.west);
     \draw[arr] (model.east) -- (expl.west);
     \draw[arr] (ext.east) -| ($(bots.south)$);
   \end{tikzpicture}}
-  \caption{Schematic of the end-to-end project pipeline, from game data and feature extraction to the hierarchical model, its extensions and their outputs.}
+  \caption{Schematic of the end-to-end project pipeline, from game data and feature extraction to the hierarchical model, its extensions and their outputs. In v3 the model's own frozen position weights score the leaves of its search.}
   \label{fig:pipeline}
 \end{figure}
 
-Every modelling decision was made on a validation split, and the test split was used only for frozen models. Experiments use fixed seeds and save their configurations alongside the results, and a lab notebook in the repository records every decision, bug and negative result in the order it happened.
+Every modelling decision was made on validation data, and each test split was used only for frozen models. Experiments use fixed seeds and save their configurations alongside the results, and a lab notebook in the repository records every decision, bug and negative result in the order it happened.
 
 \section{Contributions}
 
-This project contributes to the modelling of human chess play in three ways.
+This project contributes to the modelling of human chess play in four ways.
 
 Firstly, it introduces an interpretable, rating-conditioned probabilistic model of move choice, with a hierarchical prior that ties ordered skill levels together. This offers an alternative to neural predictors, which lack interpretability, and to engine-based models, which do not describe the human player. The model gives an honest account of how much of human choice a small set of named features can explain, and of which rating differences are credible.
 
 Secondly, it uses the model to answer empirical questions about human play: where principles matter beyond tactics, how feature weights change with skill, whether there are latent decision styles, and whether stronger players look further ahead. Several of these answers were not the ones hypothesised, and they are reported as such.
 
-Finally, it connects the descriptive model to playing strength. By turning each model into a bot and rating the bots in games, the study shows that rating-specific judgement alone does not produce rating-appropriate play, and that calculation and judgement interact. The resulting model, explanations and bots are packaged into a browser demo that runs the same feature and explanation code used in the analysis.
+Thirdly, it adds lookahead without a black box. The leaves of a shallow search are scored with the player's own principles, and a mixture over depths, fitted per rating band, measures how often players look ahead and how far. Every prediction still splits exactly into a principles part and a lookahead part. On held-out data, lookahead improves the fit at every rating, more so for stronger players, and the fitted depth profile shifts towards deeper calculation with rating.
+
+Finally, it connects the descriptive model to playing strength and to a usable tool. The bots are rated in games against anchors on the Lichess scale, lookahead is shown to add about 245 Elo, and the final model, its explanations and its bots run in a browser demo that executes the same research code and search.
 
 \section{Report Outline}
 
 This report is organised into four main chapters following this introduction.
 
 \paragraph{Chapter 2: Literature Review and Theoretical Framework}
-This chapter reviews existing work on modelling human chess moves, engine-based models of human play, planning depth, discrete choice and faithful explanation. It then sets out the theory the study builds on: the conditional logit, Bayesian hierarchical models with random-walk priors, variational inference, finite mixtures and paired-comparison ratings.
+This chapter reviews existing work on modelling human chess moves, engine-based models of human play, planning depth, discrete choice and faithful explanation. It then sets out the theory the study builds on: the conditional logit, Bayesian hierarchical models with random-walk priors, variational inference, finite mixtures, game-tree search with a noisy opponent model, and paired-comparison ratings.
 
 \paragraph{Chapter 3: Methodology}
-Chapter 3 details the full pipeline, from data collection and feature design to model development and evaluation. It specifies the hierarchical model, its inference and the revision from the first to the second version of the prior, followed by the three extensions and the evaluation protocol. It concludes with the implementation.
+Chapter 3 details both stages of the pipeline: the two datasets, the two feature sets, the hierarchical model and its revisions, the extensions of the first stage, the model's own search in the second stage, the frozen final model, the evaluation protocol and the implementation.
 
 \paragraph{Chapter 4: Results}
-This chapter presents the outcomes of the experiments in the order of the research questions: predictive adequacy, principles versus tactics, how weights change with skill, partial pooling, explanations, latent styles, lookahead, and calculation and playing strength.
+This chapter presents the outcomes in the order in which they were obtained. The first part covers the base model and the first-stage extensions; the second covers the comparison with Maia, the v3 features, the model's own search, the final model on the test split, its blunders and its playing strength, and the explanations of the final model.
 
 \paragraph{Chapter 5: Summary and Conclusion}
-The final chapter summarises the main findings, states which hypotheses held, discusses the limitations of the study and proposes directions for future work.
+The final chapter summarises the main findings, states which hypotheses held, lists what is still pending, discusses the limitations of the study and proposes directions for future work. The appendices describe the demo, map every result to the script that produced it, and give a timeline of the project.

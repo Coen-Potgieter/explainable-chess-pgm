@@ -80,7 +80,7 @@ PHRASES = {
     "s_bishop_pair": "keeps the bishop pair",
     "s_king_pawn_dist_end": "leaves your king farther from the pawns than the opponent's",
     "s_rook_seventh_active": "puts an active rook on the seventh rank",
-    "s_king_engaged_end": "lets enemy pieces reach the king in the endgame",
+    "s_king_engaged_end": "brings the king into the fight in the endgame",
 }
 assert set(PHRASES) == set(V3F_FEATURES)
 
@@ -111,7 +111,7 @@ COMPARE = {
     "s_outposts": "leaves you better off for pieces on outposts", "s_bishop_pair": "leaves you better off for the bishop pair",
     "s_king_pawn_dist_end": "leaves your king farther from the pawns (relative to the opponent's)",
     "s_rook_seventh_active": "puts more active rooks on the seventh rank",
-    "s_king_engaged_end": "lets the enemy attack more squares around your king",
+    "s_king_engaged_end": "brings your king closer to the enemy pieces",
 }
 assert set(COMPARE) == set(V3F_FEATURES)
 

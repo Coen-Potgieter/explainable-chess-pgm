@@ -1,12 +1,91 @@
 \chapter{Interactive Demo}
 \label{app:demo}
 
-The repository's \texttt{web/} folder is a static website that runs the project's feature, explanation and interface code (\texttt{features.py}, \texttt{explain.py} and a thin \texttt{web\_api.py}) in the browser with Pyodide~\cite{pyodide}. It uses 100 posterior draws of the v2 weights, 0.29 MB in total. There is no JavaScript port of the model, so the demo computes exactly the features and explanations reported here. It has two modes.
+Both stages ended with a browser demo that runs the research code itself rather than a port of it, so the demo computes exactly the features, probabilities and explanations reported here.
 
-\paragraph{Explore}
-For any position, entered on the board, as a FEN string, or picked from a gallery of validation positions where the 1200 and 2000 bands disagree for a credible reason, the demo shows the likely moves at two chosen ratings, each move's probability across all ratings, and the rating contrast. Every term shows its 90\% interval, and is flagged when it is not credible or when its weight is set mostly by the prior. Clicking a move explains why the comparison rating ranks it above or below its top choice.
+\paragraph{First demo (v2)}
+The first demo ran the v2 feature, explanation and interface code in the browser with Pyodide~\cite{pyodide}, using 100 posterior draws of the v2 weights (0.29 MB). It had an \emph{Explore} mode, which showed the likely moves at two chosen ratings and the rating contrast for any position, and a \emph{Play} mode, in which a bot sampled moves as a player of a chosen rating would and a coach commented on the user's moves. Its first gallery pick exposed the underpromotion bug of \cref{sec:res-weights}, which no aggregate metric had flagged, and a 1200 player beating its ``2200'' bot led to the blunder analysis of \cref{sec:res-lookahead}.
 
-\paragraph{Play the model}
-A bot samples moves as a player of a chosen rating would: it draws weights from the posterior, then a move from the softmax, so it blunders as the model does. After each of the user's moves, a coach compares it with what the comparison rating would play, and says why.
+\paragraph{Second demo (final model)}
+The second demo (\texttt{web/} in the repository, published with GitHub Pages) runs the final model. Its parts are:
+\begin{itemize}
+  \item \textbf{Features and explanations:} the research modules \texttt{features.py}, \texttt{lookahead.py}, \texttt{v3features.py} and a JSON interface, \texttt{web\_v3.py}, copied at build time and run in Pyodide with numpy and python-chess.
+  \item \textbf{Search:} the Rust crate compiled to WebAssembly (136 KB), without threads. It matches the native search exactly on 30 test positions (82,494 leaf values) and takes about 1.3 seconds per position and band for depths 1--3.
+  \item \textbf{Model bundle:} the official v3f posterior-mean weights, B's parameters and one search evaluator per band and cell; 100 posterior draws for the explanation intervals (0.74 MB); opening popularity counts; and opening names from Lichess's \texttt{chess-openings} table~\cite{chessopenings}, keyed by position so that transpositions are named.
+  \item \textbf{Interface:} React with a chess board that supports dragging and clicking, legal-move hints, promotion, arrows, a move list, player bars with captured material, and a light and a dark theme.
+\end{itemize}
+The demo's Python interface matches the final evaluation to $9 \times 10^{-7}$ in log-probability on 20 test positions at all seven bands. The full popularity counts need every opening line of 10M games (about 800 MB), so the demo ships only lines with at least 50 games (2.8 MB compressed), which costs 0.018 nats on validation; lines with at least 5 games would cost 0.004 but need tens of megabytes.
 
-Building the demo was also a test of the model. Its first gallery pick exposed the underpromotion bug of \cref{sec:res-weights}, which no aggregate metric had flagged.
+It has three tabs.
+\begin{itemize}
+  \item \textbf{Explore.} For any position, played on the board or entered as a FEN string, it shows the most likely moves at two chosen ratings, an arrow for each rating's favourite, and the rating contrast: the principles the stronger rating weighs differently, with intervals, and how far each rating looks ahead, with the most dangerous line behind each move. Clicking a move explains why that rating prefers one move to another, with the reasons for each move in separate columns.
+  \item \textbf{Play a bot.} The user picks the rating the bot imitates, its style (most likely move, top three, or full sampling; each with its measured Lichess Elo), their colour and a coach rating. After each move, the panel reviews the last move on the board: the user's move against the coach's preferred move, with an optional arrow on the board, or the bot's move and why it chose it. Opening moves are labelled with the opening's name and how often players at that rating chose them. Reviews are cached per move. Leaving the game to explore a side line keeps a copy to return to.
+  \item \textbf{How players think.} The fitted depth mix by band and the Elo table.
+\end{itemize}
+
+Clicking through the demo found bugs that no automated check had: a stale analysis table that could play an illegal move, a coach request cancelled by the bot's reply, and several of the explanation problems of \cref{sec:res-explain-v3}.
+
+\chapter{Where Each Result Comes From}
+\label{app:repro}
+
+Every result in this report is produced by a script in the repository and written to a file under \texttt{results/}. Data go under \texttt{data/}, which is not committed, and are regenerable from the public Lichess dump. \Cref{tab:repro} maps the main results to their sources. The lab notebook (\texttt{docs/research-log.md}) and the design document (\texttt{docs/design.md}) record, in order, every decision and the hypotheses written before each run.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Main results and the scripts and files that produce them.}
+  \label{tab:repro}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{@{}p{45mm}p{42mm}X@{}}
+    \toprule
+    \textbf{Result} & \textbf{Script} & \textbf{Output} \\
+    \midrule
+    \multicolumn{3}{@{}l}{\textit{First stage}} \\
+    Data, features, Stockfish scores & \texttt{collect\_games}, \texttt{build\_features}, \texttt{engine\_evals} & \texttt{data/} \\
+    Baselines and flat logit & \texttt{run\_m2} & \texttt{results/m2/} \\
+    Hierarchical model, pooling & \texttt{run\_m3} & \texttt{results/m3/} \\
+    Principles vs tactics, engine baseline & \texttt{run\_m4} & \texttt{results/m4/} \\
+    Explanation checks & \texttt{run\_m5} & \texttt{results/m5/} \\
+    First test split & \texttt{run\_test\_eval}, \texttt{run\_test\_m7} & \texttt{results/test/} \\
+    Latent styles & \texttt{run\_m7}, \texttt{analyze\_m7} & \texttt{results/m7/} \\
+    Lookahead, blunders & \texttt{build\_lookahead}, \texttt{run\_m9}, \texttt{analyze\_m9\_blunders} & \texttt{results/m9/} \\
+    Calculation, games & \texttt{run\_m10}, \texttt{play\_m10} & \texttt{results/m10/} \\
+    \midrule
+    \multicolumn{3}{@{}l}{\textit{Between the stages}} \\
+    Maia on the first test split & \texttt{run\_maia} & \texttt{results/maia/summary.md} \\
+    Lichess-scale Elo & \texttt{play\_maia} & \texttt{results/maia/elo.md}, \texttt{top.md} \\
+    \midrule
+    \multicolumn{3}{@{}l}{\textit{Second stage}} \\
+    Data and popularity tables & \texttt{collect\_v3}, \texttt{build\_v3} & \texttt{data/v3/} \\
+    Phase cells, feature lift, data lift, ablation & \texttt{run\_v3} (\texttt{phase}, \texttt{compare}, \texttt{datalift}, \texttt{ablate}) & \texttt{results/v3/phase\_*.md}, \texttt{compare\_*.md}, \texttt{datalift\_six.md}, \texttt{ablate\_*.md} \\
+    v3 against Stockfish calculation & \texttt{compare\_calc\_v3} & \texttt{results/v3/calc\_m10.md} \\
+    Variant A & \texttt{own\_search}, \texttt{compare\_search} & \texttt{results/v3/search\_A.md} \\
+    Variant B, controls & \texttt{b\_search}, \texttt{fit\_b}, \texttt{fit\_controls} & \texttt{search\_B.md}, \texttt{search\_controls.md}, \texttt{search\_B\_d2full.md} \\
+    Two-stage and joint fits & \texttt{fit\_joint} & \texttt{m9\_twostage.md}, \texttt{search\_joint.md} \\
+    Candidate selection & \texttt{compare\_sel}, \texttt{diag\_sel} & \texttt{search\_sel.md}, \texttt{search\_sel\_diag.md} \\
+    Depth ladder, top-$k$ & \texttt{report\_ladder}, \texttt{topk\_b} & \texttt{search\_ladder3.md}, \texttt{search\_B\_topk.md} \\
+    Free latent & \texttt{fit\_latent} & \texttt{results/v3/latent.md} \\
+    Blunders & \texttt{blunders\_final}, \texttt{diag\_blunders}, \texttt{cluster\_blunders}, \texttt{blunder\_types} & \texttt{blunders\_*.md}, \texttt{cluster\_blunders.md}, \texttt{blunder\_types.md} \\
+    Final model, test split & \texttt{fit\_final\_full}, \texttt{final\_eval} & \texttt{final\_full\_check.md}, \texttt{final\_full\_test.md} (preview: \texttt{final\_test.md}) \\
+    Elo of the final bots & \texttt{play\_final} & \texttt{results/v3/elo.md}, \texttt{elo.csv} \\
+    Popularity trimming for the demo & \texttt{pop\_trim} & \texttt{results/v3/pop\_trim.md} \\
+    Rust parity, alpha-beta checks & \texttt{check\_rust\_parity}, \texttt{check\_ab} & \texttt{rust\_parity*.md}, \texttt{data/v3/check\_ab.log} \\
+    Figures of Part II & \texttt{report\_figures\_v3} & \texttt{docs/report/figures/v3\_*.png} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\chapter{Timeline}
+\label{app:timeline}
+
+All dates are in December 2026.
+\begin{description}[leftmargin=18mm,style=nextline]
+  \item[15] Design and research questions; first dataset; baselines; the hierarchical model, its failure on sparse endgame cells and the revision from v1 to v2; principles against tactics; explanation checks and the wording bug; the first test-split evaluation; SVI against NUTS; latent styles; the first demo and the underpromotion bug.
+  \item[16] Lookahead as an evaluator (M9); why the ``2200'' bot lost to a 1200 (blunders); calculation features and the first 1,080 games (M10).
+  \item[19] A review of the features, with a drop-one ablation.
+  \item[21] The first version of this report.
+  \item[22] Maia-1 on the first test split; bots rated against Maia's Lichess bots.
+  \item[23] The second dataset, six phase cells, twelve new features, the feature and data lifts, and the first ablation round.
+  \item[24] The second pruning round and the frozen v3f feature set; variant A against Stockfish; the decision to build a Rust search core.
+  \item[25] Variant B at depths 1 and 2; the Rust core (200 times faster, identical output); controls; full width at depth 2; the joint fit, tested and dropped; three rounds of candidate selection; the depth ladder to depth 3; depth 4 stopped; full width at depths 3--6 started on the cloud; the free-latent yardstick; the candidate final model.
+  \item[26] The preview test evaluation; the final model decided (fixed weights, no careless component); B fitted on all 420,000 training positions on the cloud and the test split scored; 3,540 Elo games for the final bots; the second demo, its click-through, iterations and explanation review; this revision of the report.
+\end{description}

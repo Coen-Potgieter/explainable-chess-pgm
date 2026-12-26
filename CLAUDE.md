@@ -9,7 +9,9 @@ Core model (tentative): a hierarchical Bayesian conditional logit over legal mov
 interpretable principle features plus cheap tactical features, and weights partially pooled
 across rating bands. Stretch goal: latent plans.
 
-- Design: `docs/design.md`; lab notebook: `docs/research-log.md`; report: `docs/report.md`
+- Design: `docs/design.md`; lab notebook: `docs/research-log.md`; report: `docs/report/` (LaTeX,
+  build with `latexmk -pdf main.tex` there; `main.pdf` is committed; figures of Part II from
+  `scripts/report_figures_v3.py`). `docs/report.md` is an outdated first-stage summary.
 - Reading list: `docs/reading-list.md`
 
 ## Working style

@@ -1,7 +1,14 @@
 \chapter{Results}
 \label{ch:results}
 
-This chapter presents the results in the order of the research questions. It begins with how well the base model predicts human moves and where its explanatory power comes from (\cref{sec:res-predictive,sec:res-principles}). It then turns to how the weights change with skill, what partial pooling contributes, and how reliable the explanations are (\cref{sec:res-weights,sec:res-pooling,sec:res-explanations}). The final three sections cover the extensions: latent styles, lookahead, and calculation with playing strength (\cref{sec:res-styles,sec:res-lookahead,sec:res-calc}).
+This chapter presents the results in the order in which they were obtained, in two parts.
+
+The first part covers the first stage (v1 and v2, on the first dataset). It begins with how well the base model predicts human moves and where its explanatory power comes from (\cref{sec:res-predictive,sec:res-principles}). It then turns to how the weights change with skill, what partial pooling contributes, and how reliable the explanations are (\cref{sec:res-weights,sec:res-pooling,sec:res-explanations}), and ends with the three extensions: latent styles, lookahead, and calculation with playing strength (\cref{sec:res-styles,sec:res-lookahead,sec:res-calc}).
+
+The second part covers the second stage (v3). It starts with the comparison with Maia that set its agenda (\cref{sec:res-maia}), then the new data and features (\cref{sec:res-v3features}), the model's own search (\cref{sec:res-search,sec:res-selection,sec:res-ladder,sec:res-fullwidth,sec:res-latent}), the final model on the test split (\cref{sec:res-final}), its blunders (\cref{sec:res-blunders-v3}), its playing strength (\cref{sec:res-elo-final}), and its explanations (\cref{sec:res-explain-v3}).
+
+\section*{Part I: The First Stage (v1 and v2)}
+\addcontentsline{toc}{section}{Part I: The First Stage (v1 and v2)}
 
 \section{Predictive Adequacy}
 \label{sec:res-predictive}
@@ -376,3 +383,426 @@ The data therefore support the reading that stronger players behave more like on
   \item \textbf{Calculation and judgement interact.} With a 1000 player's weights, going from depth 1 to depth 10 is worth about 70 Elo; with a 2200 player's weights it is worth about 330. Conversely, at depth 10, moving from 1000 to 2200 weights is worth about 480 Elo. A deep search helps only a player who acts on it, which here means a fitted, rating-specific weight on its verdict.
   \item \textbf{Still short of the label.} The ``2200'' bot rates about 1560 on Stockfish's nominal scale, although its per-move quality is close to that of a 2200 human. Two explanations remain, and the data cannot separate them. Lichess rapid ratings sit well above engine-calibrated Elo at these levels, and anchor ratings at 0.1 seconds per move are nominal. Also, a per-move model treats mistakes as independent, while human errors cluster.
 \end{itemize}
+
+\section*{Part II: The Second Stage (v3)}
+\addcontentsline{toc}{section}{Part II: The Second Stage (v3)}
+
+\section{Between the Stages: Maia and the Lichess Scale}
+\label{sec:res-maia}
+
+Two questions were left open at the end of the first stage: how far the model is from a neural predictor on the \emph{same} positions, and what the bots' Elo means on the scale players know. \Cref{tab:maia-v2} answers the first on the first test split.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Maia-1 against the first-stage models.]{Maia-1 against the first-stage models on the first test split ($n = 26{,}890$).}
+  \label{tab:maia-v2}
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    \textbf{Model} & \textbf{NLL} & \textbf{Top-1} & \textbf{Top-3} \\
+    \midrule
+    Maia-1, matched networks & \textbf{1.509} & \textbf{51.7\%} & \textbf{79.7\%} \\
+    Hybrid mixture, $K = 8$ (\cref{sec:res-styles}) & 2.065 & 38.8\% & 65.8\% \\
+    Hierarchical v2 & 2.186 & 36.0\% & 63.9\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The gap was large: 13--16 points of top-1 and 0.56--0.68 nats, so Maia gave the played move about twice the probability. It was largest in openings (top-1 51.4\% against 31.3\%), where Maia can memorise rating-typical theory, and smaller in middlegames (51.3\% against 38.1\%) and endgames (55.8\% against 42.6\%).
+
+For the second question, the first-stage bots and Stockfish's levels were rated again against Maia's Lichess bots (\cref{sec:evaluation-v3}). Stockfish's nominal levels at 0.1 seconds per move come out at 1465, 1747 and 1995 on the Lichess rapid scale for nominal 1320, 1600 and 2000, so the first-stage ratings were about 150 points too low at the bottom and about right at the top. On the Lichess scale, the bots without calculation play at 1060--1210 whatever band they imitate, and the depth-10 calculation bots at 1267, 1585 and 1693 for the 1000, 1600 and 2200 bands: still compressed, too strong for the 1000 band and about 600 points too weak for the 2200 band. Playing the most likely move instead of sampling, as Maia's bots do, adds 177 to 423 Elo to every bot; the depth-10 bots then reach 1718, 1916 and 1927.
+
+These results set the agenda of the second stage: more and better-split data, better features (above all for openings, where the gap was widest), and calculation that does not come from a black box.
+
+\section{The Second Dataset and the v3f Features}
+\label{sec:res-v3features}
+
+\paragraph{Phase cells}
+Six phase cells beat three on both datasets (\cref{tab:cells}). The gain is in middlegames (validation NLL 2.151 $\to$ 2.140) and endgames (1.764 $\to$ 1.748). A single cell, ignoring phase, is clearly worse.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Phase cells: one and six against three.]{Change in validation NLL against three phase cells, with 90\% game-clustered intervals (negative is better).}
+  \label{tab:cells}
+  \small
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    \textbf{Data and features} & \textbf{One cell} & \textbf{Six cells} \\
+    \midrule
+    First dataset, v2 features & $+0.048$ \ci{0.044}{0.051} & $-0.0058$ \ci{-0.0073}{-0.0040} \\
+    Second dataset, v3 features & $+0.029$ \ci{0.027}{0.030} & $-0.0080$ \ci{-0.0090}{-0.0070} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Features matter more than data}
+\Cref{tab:lift} compares the feature sets on the second dataset's validation split. Rewriting the v2 features in the evaluator's vocabulary costs 0.014 nats, as it did on the first dataset; the twelve new features gain 0.12 over that, most of it in openings (2.325 $\to$ 1.978), with 0.025--0.026 in middlegames and endgames. Data, by contrast, barely matter: fitting the same features on the first dataset's 225,000 training positions instead of the new 420,000 costs only 0.002 (v2 features) or 0.006 nats (v3 features). The model is limited by what it can express, not by data.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Feature sets on the second dataset.]{Feature sets on the second dataset (six cells, validation; change in NLL against v2 with 90\% interval).}
+  \label{tab:lift}
+  \small
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    \textbf{Set} & \textbf{Features} & \textbf{NLL} & \textbf{Top-1} & \textbf{Top-3} & \textbf{Change} \\
+    \midrule
+    v2 (move-model features) & 34 & 2.151 & 36.6\% & 65.0\% & -- \\
+    v3base (evaluator vocabulary) & 35 & 2.165 & 36.6\% & 64.6\% & $+0.014$ \ci{0.011}{0.016} \\
+    v3 (v3base and 12 new) & 47 & \textbf{2.045} & \textbf{40.2\%} & \textbf{67.6\%} & $-0.106$ \ci{-0.111}{-0.102} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+An ablation that drops one group at a time shows where the gain comes from. Dropping both popularity features costs 0.090 nats, and the band share alone carries it (0.034 when dropped on its own; the 2200+ share alone adds nothing on top). The reactive features (\feat{m_responds_last}, \feat{m_is_recapture}) are worth 0.018, own and opponent mobility 0.015, king safety 0.008 and \feat{m_knight_rim} 0.006; several others are worth 0.001 or less. On the Stockfish-scored subsample, 0.076 of v3's 0.100 gain over v2 is popularity, and only 0.024 comes from the other new features. Depth-10 Stockfish calculation adds 0.195 to v2 and 0.169 to v3, so the two are mostly additive (v3 with calculation: NLL 1.980, top-1 43.0\%): popularity helps in openings and calculation in middlegames and endgames.
+
+The second round of pruning and redefinition (\cref{sec:features-v3}) gave v3f, which ties v3 ($+0.0007$ \ci{0.0003}{0.0012} nats) with three fewer features. It was frozen as the feature set.
+
+\paragraph{How the v3f weights change with rating}
+\Cref{fig:v3-weights} shows a selection of the official v3f weights by band in three cells. The first-stage finding repeats more cleanly. The material weight rises steadily with rating in every cell (opening 3.7 $\to$ 5.3 per standard deviation), and so does the weight on not leaving material to capture (\feat{s_swing}, opening 2.8 $\to$ 4.3). Stronger players follow their own band's opening book more closely (\feat{m_pop_band} 1.72 $\to$ 2.64 in the opening), and value centre control and king cover more in the opening and middlegame. Not everything rises: own threats lose weight in the opening (0.30 $\to$ 0.21), as checks and premature attacks did in v2.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{v3_weights.png}
+  \caption[Official v3f weights by rating band.]{Posterior median and 90\% interval of selected weights of the official v3f model, by band, in the opening, the middlegame with queens and rook endgames. Popularity exists only in the first 16 plies, so it is shown for the opening only.}
+  \label{fig:v3-weights}
+\end{figure}
+
+A few weights still point the ``wrong'' way, and they matter for the explanations (\cref{sec:res-explain-v3}). \feat{s_doubled} is positive in middlegames (+0.04 to +0.09), where doubled pawns usually come from a recapture towards the centre, and it also moves when a capture removes one of the opponent's doubled pawns. The gap in popularity between 2200+ players and one's own band has a \emph{negative} weight in the opening at every band ($-0.04$ at 1000 to $-0.26$ at 2000, intervals excluding zero): among moves equally popular at one's own rating, a move that strong players favour more is slightly \emph{less} likely. Players copy their peers, not masters. The v2 underpromotion bug is gone: \feat{m_underpromotes} is negative in 34 of the 42 band--cell combinations.
+
+\section{The Model's Own Search}
+\label{sec:res-search}
+
+All results in this section and the next three are on the development subsample (7,000 validation positions of the first dataset, re-featurised with v3f), as gains in validation NLL over v3f alone (2.1467). \Cref{tab:search} collects the main comparison.
+
+\begin{table}[htbp]
+  \centering
+  \caption[The model's own search against Stockfish.]{Gain in validation NLL over v3f for each kind of lookahead, fitted additively (as more features in one logit) or as a mixture over depths (\cref{eq:b-mixture}). Candidates are the first, habit-ranked selection. Intervals for the main comparisons are in the text.}
+  \label{tab:search}
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Lookahead} & \textbf{Depth 1} & \textbf{Depth 2} & \textbf{Depth 3} & \textbf{Depth 10} \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textit{Additive}} \\
+    A, material only & $+0.019$ & $+0.039$ & $+0.045$ & \\
+    Stockfish & $+0.137$ & $+0.169$ & & $+0.169$ \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textit{Mixture}} \\
+    Control (no lookahead)$^a$ & $+0.022$ & $+0.026$ & & \\
+    A, material only & $+0.065$ & $+0.082$ & $+0.095$ & \\
+    B, candidates & $+0.088$ & $+0.109$ & & \\
+    B, full width & $+0.097$ & $+0.134$ & & \\
+    B, depths 1 and 2, full width & & $+0.137$ & & \\
+    Stockfish & $+0.180$ & $+0.199$ & & $+0.218$ \\
+    \bottomrule
+    \multicolumn{5}{@{}l}{\footnotesize $^a$ v3f mixed with flattened copies of itself: two components, then three.} \\
+  \end{tabular}
+\end{table}
+
+\paragraph{Material alone is not enough}
+Fitted additively, the material-only search recovers only 14\% of Stockfish depth 1's gain (28\% by depth 3), so \textbf{H14 is rejected}. Its gain grows from depth 1 to 2 and little from 2 to 3, as Stockfish's does (\textbf{H15 holds}), and its aversion per pawn lost rises with rating, from about $-0.3$ at 1000 to $-1.2$ at 2200, noisily in the middle bands (\textbf{H16 holds broadly}). Stockfish's own gain is mostly its evaluation rather than its depth: depth 1 already gives 80\% of depth 10's gain when fitted additively.
+
+\paragraph{The mixture form matters, and a correction}
+The mixture beats the additive form at every depth, by 0.024--0.036 nats. That changed an early conclusion. A was first fitted only additively, which made B's lead over A look like 0.08 nats; fitted as a mixture, A gains 0.065 at depth 1 and 0.095 at depth 3. At equal depth B still wins, by 0.032 \ci{0.020}{0.043} at depth 1 and 0.027 \ci{0.017}{0.039} at depth 2, so \textbf{H17 holds}, but the advantage of principles over material at the leaves is about 0.03 nats, not 0.08. A mixture with no lookahead at all gains 0.022--0.026, so most of B's gain is lookahead, not the extra flexibility of a mixture (B beats this control by 0.075 \ci{0.064}{0.086} at depth 1).
+
+\paragraph{Full width beats candidates beyond depth 1}
+Pruning to forcing moves plus the six quiet moves with the highest habit utility, at both the opponent's replies and the player's follow-ups, costs 0.009 nats at depth 1 for the mixture (\textbf{H21 fails} for the mixture, against a bar of 0.005; it holds for the additive form) and 0.026 at depth 2. Full width at depth 2 adds 0.037 over depth 1, most of it in middlegames (2.037 $\to$ 1.993). The search for a selection that does not lose this is the subject of \cref{sec:res-selection}.
+
+\paragraph{The depth profile shifts with rating}
+In the mixture over depths 0--2 (candidates), the share of decisions with no lookahead falls from 0.58 at 1000 to 0.25 at 2200, and the depth-2 share rises from 0.32 to 0.54 (\textbf{H19 holds}, with noise in the middle bands). The softmin temperature, by contrast, shows no trend with rating (0.6--1.4; \textbf{H18 is not supported}): stronger players do not appear to expect better replies, they look ahead more often.
+
+\paragraph{Two stages rather than a joint fit}
+On the first stage's lookahead data, fitting the evaluator first and the search afterwards loses 0.019 nats against a joint fit for the mixture (\textbf{H20 holds narrowly}, against a bar of 0.02), though 0.065 for a pure depth-1 model. A joint fit of B with one set of weights at the root and at every leaf was then built, alternating fits and re-searches until the training NLL settled (\cref{tab:joint}). It beat a fair two-stage baseline by only 0.004 and 0.009 nats (\textbf{H22 fails}) and tied the existing B (\textbf{H23 holds only as a tie}). The jointly fitted leaf evaluator did become more materialist, as expected: the material weight rose by 0.74--0.99 per standard deviation and passed pawns by 0.23--0.36, but king safety only a little (\textbf{H24 partly holds}). The joint fit was dropped and B stayed two-stage.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Joint and two-stage fits of B.]{Joint and two-stage fits of B (validation NLL; mixtures at full width).}
+  \label{tab:joint}
+  \small
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    \textbf{Model} & \textbf{Depth 1} & \textbf{Depths 1 and 2} \\
+    \midrule
+    Current B (frozen full-data evaluator, six cells) & 2.0499 & \textbf{2.0100} \\
+    Two-stage, evaluator from the subsample's own fit & 2.0559 & 2.0226 \\
+    Joint (root and leaf weights, $T$ and $\rho$ together) & 2.0520 & 2.0137 \\
+    Joint, with a free scale $\beta$ & 2.0538 & 2.0131 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The comparison with Stockfish is the sobering part. B's best mixture at depths 1 and 2 reaches about 63\% of the gain of Stockfish's depth-10 mixture ($+0.218$), and at depth 1 Stockfish's mixture beats B's by 0.083. The gap is mainly evaluation: what Stockfish sees at the leaves, not how deep it looks.
+
+\section{Pruning the Search}
+\label{sec:res-selection}
+
+The habit-ranked candidates missed full width at depth 2 by 0.026 nats, so they could not stand in for full width in a depth ladder. Three rounds of selections were tried (\cref{tab:selection}), each specified before running, against a bar of 0.01.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Candidate selections at depth 2.]{Candidate selections at depth 2: gap to full width in validation NLL (90\% interval) and search time for 17,500 positions on 8 threads. Every selection keeps all forcing moves. Danger: lowest depth-1 value for the player; value: highest static value after the move; habit: highest habit utility.}
+  \label{tab:selection}
+  \small
+  \begin{tabular}{@{}llllr@{}}
+    \toprule
+    \textbf{Run} & \textbf{Replies} & \textbf{Follow-ups} & \textbf{Gap} & \textbf{Time (s)} \\
+    \midrule
+    Full width & all & all & 0 & 651 \\
+    \multicolumn{5}{@{}l}{\textit{Round 1}} \\
+    E1 & all & habit 6 & 0.019 & 172 \\
+    E2 & habit 6 & all & 0.023 & 146 \\
+    E3 & policy 6 & policy 6 & 0.025 & 70 \\
+    E4 & habit 6, reductions & habit 6 & 0.025 & 55 \\
+    E5 & habit 12 & habit 12 & 0.025 & 115 \\
+    \multicolumn{5}{@{}l}{\textit{Round 2}} \\
+    F1 & all & value 6 & 0.013 \ci{0.007}{0.018} & 264 \\
+    F2 & danger 6 & all & 0.006 \ci{0.002}{0.010} & 163 \\
+    F3 & danger 6, calibrated & all & \textbf{0.004} \ci{0.002}{0.007} & 181 \\
+    F4 & danger 6, calibrated & value 6 & 0.018 & 92 \\
+    F5 & danger 6, calibrated & value 3 & 0.025 & 80 \\
+    \multicolumn{5}{@{}l}{\textit{Round 3}} \\
+    F6 & all & value 12 & 0.005 \ci{0.001}{0.010} & 357 \\
+    F7 & danger 6, calibrated & value 12 & \textbf{0.009} \ci{0.005}{0.014} & 133 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Round 1, with variants of habit ranking, failed everywhere. Most of the gap was expected to come from the opponent's side; it was only nominally larger there (0.023 against 0.019, overlapping intervals; \textbf{H25 holds only nominally}). Ranking by the full policy utility did not help (\textbf{H26 fails}), nor did plain reductions (\textbf{H27 fails}).
+
+A diagnostic on 400 positions, with every move searched, explained why. Habits rank the player's best quiet follow-up near the middle (median rank 17 of 29, in the top six only 18\% of the time), while the static value after the move ranks it first (top six: 83\%). For the opponent, ranking quiet replies by their depth-1 value captures 71\% of the softmin's weight, against 54\% for habits. Depth-1 values track depth-2 values closely within a move ($r = 0.93$) but sit 0.65 lower, so plain reductions made the unsearched replies look too good for the opponent.
+
+Round 2 solved the opponent's side: ranking replies by danger passes the bar, and calibrating the reductions by the searched replies' mean shift does better still (\textbf{H29 holds}). The player's own side was harder. Value ranking finds the same best follow-up for 90\% of replies, yet still costs 0.013 (\textbf{H28 fails}), and combined with the opponent-side fix, 0.018 (\textbf{H30 fails}). The hard maximum over follow-ups is sensitive to the last 10\% of misses. Round 3 widened the follow-ups to twelve, which passed narrowly (\textbf{H31 holds}). F7 became the selection for the depth ladder and the final model: within 0.009 of full width at a fifth of its time.
+
+\section{The Depth Ladder}
+\label{sec:res-ladder}
+
+With F7 at every depth, \cref{tab:ladder} shows what each further ply adds. Gains with candidates are a lower bound on those of full width, which searches a superset.
+
+\begin{table}[htbp]
+  \centering
+  \caption[The depth ladder with candidate search.]{The depth ladder with the F7 selection (validation NLL; each depth as a mixture with depth 0, and one mixture over all depths).}
+  \label{tab:ladder}
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    \textbf{Model} & \textbf{NLL} & \textbf{Gain over v3f} & \textbf{Gain over previous} \\
+    \midrule
+    Depth 1 (equal to full width) & 2.0499 & $+0.097$ & \\
+    Depth 2 & 2.0217 & $+0.125$ & $+0.028$ \ci{0.020}{0.036} \\
+    Depth 3 & 2.0126 & $+0.134$ & $+0.009$ \ci{0.004}{0.015} \\
+    Depths 0--3 in one mixture & \textbf{2.0007} & $+0.146$ \ci{0.133}{0.158} & $+0.012$ over depth 3 \\
+    \midrule
+    Full width, depth 2 (reference) & 2.0124 & $+0.134$ & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Depth 3 beats depth 2 by 0.009, just under the pre-set 0.01, so \textbf{H32 fails narrowly}, but the gain is clearly above zero: depth still pays, with diminishing returns. Mixing all depths is better than any single depth, by 0.012. In that mixture, the share with no lookahead falls from 0.51 at 1000 to 0.12 at 2200, and the depth-3 share rises from 0.16 to 0.54, with the 1600 band an outlier at 0.56 (\textbf{H34 holds}). Stronger players look like they calculate deeper.
+
+Lookahead adds 3.5 points of top-1 accuracy (37.5\% $\to$ 41.0\%) and 4 of top-3 (65.2\% $\to$ 69.2\%); most of the NLL gain is better calibrated probabilities rather than more first-choice hits.
+
+Depth 4 was started and stopped. It needed about seven hours on the laptop, and it died at 5,100 of 17,500 positions in the rare memory fault described in \cref{ch:method}. The ladder had answered its question, and the browser demo could not afford depth 4 anyway, so it was not rerun and \textbf{H33 was not tested}.
+
+\section{Full Width at Depths 3--6 (Pending)}
+\label{sec:res-fullwidth}
+
+The candidate ladder bounds the full-width gains from below. To measure them, the full-width tree was searched by exact alpha-beta (\cref{sec:method-ladder}) on the cloud machine at depths 3 to 6. Before the run, alpha-beta was checked to be bit-identical to the plain search at depths 2 and 3 on 30 positions and at depth 4 on 4, each under four move orderings, and the cloud machine reproduced local outputs bit for bit. The measured cost per position on the cloud machine was 0.33 seconds at depth 4, 1.3 at depth 5 and 13.6 at depth 6, so about 66 hours for depth 6 on the 17,500 positions. The hypotheses, fixed before the run:
+\begin{itemize}
+  \item \textbf{H35.} Full width at depth 3 beats candidates at depth 3 (2.0126) by more than 0.005.
+  \item \textbf{H36.} Full-width step gains keep shrinking: depth 2 $\to$ 3 gains less than depth 1 $\to$ 2 (+0.038), depth 3 $\to$ 4 less than depth 2 $\to$ 3, and so on to depth 6.
+  \item \textbf{H37} (descriptive). In the mixture over full-width depths 0--6, the weight on deeper components rises with rating.
+\end{itemize}
+
+\begin{center}
+\fbox{\parbox{0.9\textwidth}{\textbf{TODO (pending results).} The depth 3--6 full-width runs are still on the cloud machine. When they finish: fit each depth as a mixture with depth 0 and one mixture over depths 0--6 (as \cref{tab:ladder}); report the gains with 90\% intervals; state the verdicts on H35--H37; and add the blunder rate per depth, to see how much of the excess of \cref{sec:res-blunders-v3} deeper principled search removes. Source: \texttt{results/v3/search\_ladder\_full.md} (to be written).}}
+\end{center}
+
+\section{A Free Latent as a Yardstick}
+\label{sec:res-latent}
+
+\Cref{tab:latent} measures B against an unnamed latent variable on the same subsample.
+
+\begin{table}[htbp]
+  \centering
+  \caption[A free latent against variant B.]{A free latent (K = 8 classes of shared weight offsets, mean of two seeds) and a temperature-mixture control, alone and on top of B (validation).}
+  \label{tab:latent}
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    \textbf{Model} & \textbf{NLL} & \textbf{Gain over v3f} & \textbf{Top-1} \\
+    \midrule
+    v3f & 2.1467 & -- & 37.5\% \\
+    Temperature mixture (control) & 2.122 & $+0.025$ & 38.2\% \\
+    Free latent & 2.069 & $+0.078$ & 39.0\% \\
+    B (named: depths 0--3) & 2.0007 & $+0.146$ & 41.0\% \\
+    B and temperature mixture & 1.977 & $+0.169$ & 41.1\% \\
+    B and free latent & \textbf{1.950} & $+0.197$ & \textbf{42.0\%} \\
+    \midrule
+    Stockfish depth-10 mixture (reference) & 1.9286 & $+0.218$ & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The named mechanism is worth about twice what an unnamed latent finds (0.146 against 0.078), and the two overlap only a little. The free latent gained less than the 0.10--0.15 predicted from M7 (\textbf{H38 fails}; 0.073 and 0.083 for the two seeds, still rising with $K$). After B, it still adds 0.051 \ci{0.041}{0.060}, more than the predicted 0.03 (\textbf{H39 fails}), and the temperature control recovers 46\% of that, just short of the predicted half (\textbf{H40 fails narrowly}). So within a linear model on these principles, a named lookahead mechanism explains 0.146 nats, and an unnamed latent adds about 0.05 more, half of it plain carefulness and half a reweighting of principles from decision to decision that has no name. For scale, B is 0.072 behind Stockfish's depth-10 verdict fitted as a mixture, and B with the free latent still 0.021 behind.
+
+\section{The Final Model on the Test Split}
+\label{sec:res-final}
+
+\paragraph{Selection and gate}
+On the 7,000 validation positions, refitting the root weights together with B gained only $+0.0025$ \ci{-0.0061}{0.0111} nats over the fixed-weights model, under the pre-set bar of 0.01, so the final model kept the official v3f weights fixed. It beat the official v3f model by 0.090 nats on those positions, passing the gate of 0.05.
+
+\paragraph{Test results}
+\Cref{tab:final} shows the test split. The final model improves on the official v3f model by \textbf{0.101 nats} \ci{0.098}{0.106} and 2.8 points of top-1 accuracy. The gain grows steadily with rating, from 0.057 nats at 1000 through 0.073, 0.085, 0.101, 0.118 and 0.124 to 0.152 at 2200 (\cref{fig:depth-mix}, right). It is largest in endgames (1.762 $\to$ 1.643) and middlegames (2.145 $\to$ 2.020) and smallest in openings (1.981 $\to$ 1.933), where popularity already does much of the work.
+
+\begin{table}[htbp]
+  \centering
+  \caption[The final model on the test split.]{The final model on the second test split (56,000 positions; weighted by $w$). All models fitted on the 420,000 training positions. Ablations below the final model.}
+  \label{tab:final}
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    \textbf{Model} & \textbf{NLL} & \textbf{Top-1} & \textbf{Top-3} \\
+    \midrule
+    v3f, weights per band (maximum likelihood) & 2.0837 & 39.1\% & 66.5\% \\
+    Official v3f (hierarchical, six cells) & 2.0502 & 39.9\% & 67.4\% \\
+    \textbf{Final: official v3f fixed and B} & \textbf{1.9487} & \textbf{42.7\%} & \textbf{70.6\%} \\
+    \midrule
+    Ablation: root weights refitted with B & 1.9406 & 42.2\% & 70.3\% \\
+    Ablation: final model and careless component & 1.9347 & 42.8\% & 70.5\% \\
+    Ablation: refitted weights, B and careless & 1.9169 & 42.7\% & 70.5\% \\
+    \midrule
+    Maia-1, matched networks (reference) & 1.4875 & 51.9\% & 80.1\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{The depth mix tracks rating}
+\Cref{fig:depth-mix} shows the fitted depth shares of the final model. The share of decisions with no lookahead falls from 0.75 at 1000 to 0.51 at 2200, and the depth-3 share rises from 0.12 to 0.34, almost monotonically. Nothing in the model forces this ordering: the shares are free per band apart from the random-walk prior that ties neighbours together. With the root weights refitted, the same pattern is stronger (depth 3 from 0.20 to 0.49), because refitted weights leave less of the work to the depth-0 component. The softmin temperature falls slightly with rating (0.52 to 0.47), and the scale $\beta_b$ from 2.7 to 1.9.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{v3_depth_mix.png}
+  \caption[Depth mix and lookahead gain of the final model.]{Left: fitted share of decisions at each search depth, by band, in the final model. Right: test-split NLL gain of the final model over the official v3f model, by band.}
+  \label{fig:depth-mix}
+\end{figure}
+
+\paragraph{Ablations}
+The 20,000-position preview was already right for the final model (1.9496 against 1.9487 with all the data): with about 40 parameters, B is saturated long before 420,000 positions. Refitting the root weights gains 0.008 nats on test but loses 0.5 points of top-1 and the official hierarchical weights the explanations use. The careless component adds 0.014 (fixed weights) to 0.024 nats (refitted weights). Its meaning depends on the weights: with refitted weights it is careless (utilities scaled by $\kappa = 0.26$, a share falling from 16\% at 1000 to 9\% at 2200), but with the fixed official weights it fits as a \emph{sharper} copy ($\kappa = 3.16$, a share rising from 17\% to 23\%), correcting a temperature that the official weights, fitted without lookahead, get slightly wrong once lookahead is added.
+
+\paragraph{Maia}
+Maia-1 stays far ahead, by 0.46 nats and 9 points of top-1, in every band and phase. By phase, the NLL gap is 0.43 in openings, 0.48 in middlegames and 0.43 in endgames; the top-1 gap is 7, 10 and 11 points. Measured from a uniform guess over the legal moves (about 3.3 nats on the first test split; not recomputed on the second), the final model covers roughly three quarters of the distance Maia covers.
+
+\section{Blunders}
+\label{sec:res-blunders-v3}
+
+The first stage found that the bots blundered far more than humans at high ratings. \Cref{tab:blunders-v3} repeats the question for the second-stage models with Lichess's rule.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Blunder rates of humans and v3 models.]{Blunder rate (a drop of at least 0.3 in winning chance from the best move) of humans and of bots sampling from each model (7,000 validation positions).}
+  \label{tab:blunders-v3}
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Band} & \textbf{Humans} & \textbf{v3f} & \textbf{B} & \textbf{B and careless} \\
+    \midrule
+    1000 & 10.4\% & 17.0\% & 14.7\% & 14.2\% \\
+    1600 & 6.9\% & 16.0\% & 12.5\% & 12.3\% \\
+    2200 & 3.3\% & 17.7\% & 12.4\% & 12.2\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Lookahead removes about a quarter of the excess, but the bots' blunder rate stays nearly flat across ratings while the humans' falls threefold: a 2200 bot sampling from B blunders almost four times as often as a 2200 human. A diagnosis separated two causes.
+\begin{itemize}
+  \item \textbf{A sampling tail.} About half of the excess comes from many obvious blunders that each get a little probability: of the sampling bot's 12.9\% blunders over all bands, 2.2 points come from about twelve blunders per position at under 1\% each and 4.4 from about two per position at 1--5\%. A softmax over all legal moves gives each a little mass; humans do not consider them. Playing the most likely move removes most of this (blunder rate 6.1\% against 6.8\% for humans over all bands), and choosing among the top three leaves 8.1\%.
+  \item \textbf{A flat skill gradient.} Even the bot that plays its most likely move blunders at 5.3\% at 1000 (humans 10.4\%) and 6.2\% at 2200 (humans 3.3\%): too careful at the bottom and still twice too careless at the top. Blunder moves get a mean probability of 0.9\% and are played 0.5\% of the time, and the overweight grows with rating (1000: 1.0\% against 0.7\%; 2200: 0.8\% against 0.2\%). The model's avoidance of bad moves barely improves with rating, while humans' improves fourfold.
+\end{itemize}
+
+What kind of blunders does the model find plausible? Forty ``excess'' blunders per band (blunder moves the model rated at 5\% or more where the human played a sound move) were analysed with Stockfish at depth 16, alongside forty human blunders per band (\cref{tab:blunder-types}). No single motif dominates; forks, for example, are about 10\% of both. At 1800--2200, only about 11\% of the model's excess blunders lose material within three plies, where its search looks. Forty percent lose material later, and 44\% lose no material at all along the refutation: they are positional or long-term mistakes that Stockfish's judgement sees and a materialistic three-ply search over these principles does not.
+
+\begin{table}[htbp]
+  \centering
+  \caption[How the punishment for a blunder arrives.]{How the punishment for a blunder arrives, along Stockfish's refutation (depth 16): the model's excess blunders against humans' own blunders.}
+  \label{tab:blunder-types}
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+     & \multicolumn{2}{c}{\textbf{Model, excess}} & \multicolumn{2}{c}{\textbf{Human}} \\
+    \cmidrule(lr){2-3}\cmidrule(l){4-5}
+    \textbf{Punishment} & \textbf{1000--1600} & \textbf{1800--2200} & \textbf{1000--1600} & \textbf{1800--2200} \\
+    \midrule
+    Material lost at ply 1 (the reply) & 15\% & 9\% & 14\% & 4\% \\
+    Material lost at plies 2--3 & 5\% & 2\% & 11\% & 4\% \\
+    Material lost at ply 4 or later & 28\% & 40\% & 28\% & 34\% \\
+    Mate & 1\% & 5\% & 2\% & 3\% \\
+    No lasting material loss & 51\% & 44\% & 44\% & 55\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Clustered errors were checked as well: among players with at least two sampled positions in a game, a blunder is 1.55 \ci{1.2}{1.9} times as likely when another of their positions in that game was a blunder, suggestively at 1000--1600 and not from 1800 up. But game history is the same for every legal move of a position, so in a softmax it can only change how careless a decision is, not which moves are bad, and it cannot fix the flat gradient. The verdict, pending the blunder rates of the deeper full-width searches, is a stated limitation of the model.
+
+\section{Playing Strength of the Final Model}
+\label{sec:res-elo-final}
+
+\Cref{tab:elo-final} and \cref{fig:elo-final} give the Lichess rapid ratings of the 35 final bots from 3,540 games against the Maia networks.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Lichess rapid Elo of the final bots.]{Lichess rapid Elo of the final bots, anchored on Maia's bots (60 games each; 90\% intervals about $\pm 60$).}
+  \label{tab:elo-final}
+  \small
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+     & \multicolumn{3}{c}{\textbf{Final model}} & \multicolumn{2}{c}{\textbf{v3f alone}} \\
+    \cmidrule(lr){2-4}\cmidrule(l){5-6}
+    \textbf{Band} & \textbf{Most likely} & \textbf{Top 3} & \textbf{Sampling} & \textbf{Most likely} & \textbf{Sampling} \\
+    \midrule
+    1000 & 1613 & 1436 & 1144 & 1355 & 1089 \\
+    1200 & 1576 & 1483 & 1196 & 1374 & 1138 \\
+    1400 & 1607 & 1524 & 1268 & 1365 & 1155 \\
+    1600 & 1668 & 1531 & 1276 & 1457 & 1196 \\
+    1800 & 1758 & 1599 & 1407 & 1519 & 1224 \\
+    2000 & 1765 & 1591 & 1359 & 1464 & 1220 \\
+    2200 & 1725 & 1656 & 1407 & 1464 & 1155 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{v3_elo.png}
+  \caption[Elo of the final bots by imitated band.]{Lichess rapid Elo of the final bots and of v3f alone, by the band they imitate, with 90\% intervals. The dotted line marks the imitated rating; the grey lines are the Maia anchors.}
+  \label{fig:elo-final}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{H41 holds.} The final bot playing its most likely move is rated 112 \ci{27}{181} points higher at 2200 than at 1000. The rise is mostly from 1600 upwards; the 1000--1400 bots are flat at about 1600.
+  \item \textbf{H42 holds, strongly.} Lookahead adds 245 \ci{208}{286} Elo in this mode, averaged over the bands, and 200--300 in every band (1000 $+258$, 1200 $+202$, 1400 $+242$, 1600 $+211$, 1800 $+239$, 2000 $+301$, 2200 $+261$). v3f alone is nearly flat across bands (about 1360--1520).
+  \item \textbf{H43 fails.} Sampling does not compress the ratings: the sampling bots spread 263 points from 1000 to 2200, against 112 for the most likely move. Unlike the first stage, where sampling bots were flat, the bots that play their most likely move here are all near Maia's strength, so band differences show more under sampling.
+  \item \textbf{Top 3}, the demo's default opponent, sits in between, from 1436 at 1000 to 1656 at 2200.
+  \item \textbf{Sampling bots play below their band from 1400 up} (1268 at 1400, 1407 at 2200), in line with the flat blunder rate, and about at their label at 1000--1200.
+\end{itemize}
+
+For comparison, the first stage's depth-10 Stockfish calculation bots, playing their most likely move, rated 1718, 1916 and 1927 for the 1000, 1600 and 2200 bands. The model's own three-ply search, with no engine, reaches 1613, 1668 and 1725 for the same bands.
+
+\paragraph{Anchor check}
+The fixed-depth bots, rated as free players in the Maia-anchored fit, land at 1243 (sargon at one ply; Lichess 1246), 1399 (turochamp at one ply; 1370) and 1280 (bernstein at two plies; 1184), all within 100 points of their Lichess ratings. This supports the extrapolation below Maia's lowest anchor (1533). Fixing them at their Lichess ratings as well moves our bots by $-15$ on average and at most $-35$.
+
+\section{Explanations of the Final Model}
+\label{sec:res-explain-v3}
+
+The final model keeps the exact split of \cref{sec:res-explanations}: for two moves at one band, the log-odds divide into a principles part, a sum of per-feature terms with intervals over the 200 posterior draws, and a lookahead part. Between two bands, the principles part splits by feature over the weight differences. The lookahead part is shown per depth: the share of the band's decisions taken at that depth, the line behind the move's most dangerous reply, and what that line adds to the move's first-sight value, converted to pawns through the band's material weight.
+
+For example, in the Two Knights Defence after 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6, a 1200 player most likely plays 4.Ng5 (36\%, against 22\% for 4.d3), and a 2000 player prefers 4.d3 (49\%, against 20\% for 4.Ng5). The model attributes the difference almost entirely to principles (a factor of about 3.8 towards d3) rather than lookahead (about 1.1). The largest terms are that the 2000 band is less drawn to moving a knight (a habit term), gives more weight to d3 being the more common choice at its own rating in this line, and values the centre control d3 keeps.
+
+Building the second demo was again a test of the explanations, and it found three kinds of problem.
+\begin{itemize}
+  \item \textbf{Phrases that were simply wrong.} \feat{s_swing} is minus the best capture the opponent has, but was phrased as ``leaves bigger captures available''. \feat{s_mate_threat} is $-1$ when the opponent has mate in one, but was phrased as ``threatens mate''. \feat{s_king_pawn_dist_end} is the king's distance to the pawns, so a higher value is \emph{farther}, but was phrased as ``closer''. None of these affect the model, only the sentences; all were found by reading explanations.
+  \item \textbf{Lost signs.} When the reasons were split into columns ``for X'' and ``for Y'', the clause that carried the weight's sign (``players avoid this'') was dropped, so a property that counts \emph{against} a move read as a reason for it. A reason now says when it counts against the move it names. Own-minus-opponent features are phrased as ``leaves you better or worse off for\ldots'', because either side can move them.
+  \item \textbf{Habits are not reasons.} ``Ne8 moves a knight; Rae8 does not'' is a true statement of a piece-type term but explains nothing. The five piece-type features are base rates of moving each kind of piece, so they are merged into one ``habit'' line (summed per posterior draw, so that the parts still add up), shown last.
+\end{itemize}
+
+Two properties of the model, rather than its wording, also surface in explanations. A checkmating move has no replies, so lookahead sees nothing to add to it, while a quiet alternative can look slightly better than at first sight after its worst reply; the lookahead part can therefore count \emph{against} a mate that the principles rate overwhelmingly. And the counter-intuitive weights of \cref{sec:res-v3features}, such as \feat{s_doubled} in middlegames and the negative popularity gap, appear faithfully in explanations and read oddly. The lesson of the first stage holds: a faithful model does not guarantee faithful or helpful sentences, and the text needs its own review.
