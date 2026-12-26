@@ -98,6 +98,38 @@ equal `b_values_sel`'s exactly (`rust/ecp_core/tests/lines.rs`).
   "Bb2 reaches the Nimzo-Larsen Attack: Modern Variation (A01)" when the move lands on a named
   position.
 
+## Explanation review (2026-12-26)
+
+Rendered the reasons for 40 test-game positions (`analyse` + `why`, top two moves, mixed ratings)
+and read every phrase. Changed:
+
+- **Habit line.** The five piece-type features are base rates (how often each kind of piece is moved,
+  all else equal), not reasons. They are merged into one term per explanation (summed per posterior
+  draw, so the parts still add up exactly), shown last and muted: "Habit: at 2200, knight moves are
+  more common than pawn moves, all else equal."
+- **A wrong phrase:** `s_king_pawn_dist_end` is your king's mean distance to the pawns minus the
+  opponent's, so higher is *farther*. It read "brings the king closer to the pawns".
+- **Own-minus-opponent balances** (isolated, doubled and passed pawns, pawn cover, bishop pair,
+  outposts, rooks on open files, king centralisation) read "leaves you better/worse off for ...",
+  because the difference can come from either side (capturing an opponent's passed pawn changes it too).
+- **`s_simplify`** flips sign with the material balance; the phrase now follows it ("trades down more
+  while ahead" or "keeps more pieces on while behind").
+- **`m_responds_last`:** "captures or attacks the piece the opponent just moved".
+- **Lookahead values** are the line's value relative to the move's static value, not pawns won. They
+  read "looks about 0.4 pawns worse than at first sight" instead of "loses about 0.4 pawns".
+
+Still rough (left as they are; they come from the frozen model, not the wording):
+
+- **Counter-intuitive signs.** Some fitted weights point the "wrong" way in places, e.g. `s_doubled`
+  with a positive weight, so "Nxd4 leaves you worse off for doubled pawns" appears as a reason *for*
+  Nxd4. Usually the balance moved because the move captured an opponent's doubled pawn, so the feature
+  is partly a capture proxy. The text is faithful to the model, but a reader will find it odd.
+- **Small terms.** Many reasons are worth under 0.1 nats (e.g. a 0.1 difference in opponent mobility).
+  They are shown when they are in the top eight; a cut-off would shorten cards but hide part of the
+  exact split.
+- **Popularity gap.** The negative `m_pop_gap` weight ("players copy their peers, not masters") is
+  correct but takes a sentence to understand.
+
 ## Open decisions
 
 1. **Opening popularity.** The exact feature needs counts for every opening line in 10M games (an

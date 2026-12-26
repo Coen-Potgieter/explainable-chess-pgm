@@ -5,7 +5,7 @@ export type BandAnalysis = { moves: MoveInfo[]; n_moves: number };
 export type Analysis = { status: string; cell: string; bands: Record<string, BandAnalysis> };
 export type Term = {
   feature: string; phrase: string; compare: string; binary: boolean; value: number; lo: number; hi: number; credible: boolean;
-  x_a: number; x_c: number; dw: number;
+  x_a: number; x_c: number; dw: number; piece_a?: string; piece_c?: string; // piece_*: only for feature "habit"
 };
 export type DepthLook = { depth: number; share: number; drop_a: number; drop_c: number; line_a: string[]; line_c: string[]; end_a: string | null; end_c: string | null };
 export type Look = { share_none: number; depths: DepthLook[] };

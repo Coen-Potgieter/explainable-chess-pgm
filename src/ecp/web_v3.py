@@ -54,7 +54,7 @@ PHRASES = {
     "m_piece_queen": "moves the queen",
     "m_piece_king": "moves the king",
     "m_pins": "pins an enemy piece",
-    "m_responds_last": "answers the opponent's last move",
+    "m_responds_last": "captures or attacks the piece the opponent just moved",
     "m_knight_rim": "puts a knight on the rim",
     "m_pop_band": "is popular at this rating in this opening",
     "m_pop_gap": "is favoured more by 2200+ players than by this rating",
@@ -78,7 +78,7 @@ PHRASES = {
     "s_simplify": "trades pieces when ahead",
     "s_outposts": "places pieces on outposts",
     "s_bishop_pair": "keeps the bishop pair",
-    "s_king_pawn_dist_end": "brings the king close to the pawns",
+    "s_king_pawn_dist_end": "leaves your king farther from the pawns than the opponent's",
     "s_rook_seventh_active": "puts an active rook on the seventh rank",
     "s_king_engaged_end": "lets enemy pieces reach the king in the endgame",
 }
@@ -89,24 +89,29 @@ COMPARE = {
     "m_is_capture": "captures more", "m_is_check": "checks more", "m_is_recapture": "recaptures more",
     "m_promotes": "promotes more", "m_underpromotes": "underpromotes more", "m_castles": "castles more",
     "m_forfeits_castling": "gives up more castling rights", "m_early_queen": "brings the queen out earlier",
-    "m_retreat": "retreats further", "m_advance": "advances further", "m_center_pawn": "puts more pawns in the centre",
+    "m_retreat": "retreats further", "m_advance": "moves a piece further forward",
+    "m_center_pawn": "puts more pawns in the centre",
     "m_piece_knight": "moves a knight more", "m_piece_bishop": "moves a bishop more", "m_piece_rook": "moves a rook more",
     "m_piece_queen": "moves the queen more", "m_piece_king": "moves the king more", "m_pins": "pins more enemy pieces",
-    "m_responds_last": "answers the opponent's last move more directly", "m_knight_rim": "puts a knight nearer the rim",
+    "m_responds_last": "deals more directly with the piece the opponent just moved",
+    "m_knight_rim": "puts a knight nearer the rim",
     "m_pop_band": "is a more common choice at this rating in this opening",
     "m_pop_gap": "is more of a 2200+ favourite, relative to this rating,",
-    "s_material": "keeps more material", "s_swing": "leaves less for the opponent to win by capturing",
+    # position after the move; most are your side minus the opponent's, hence "better/worse off for"
+    "s_material": "leaves you with more material", "s_swing": "leaves less for the opponent to win by capturing",
     "s_threat": "creates bigger threats", "s_mate_threat": "avoids allowing a mate in one", "s_mated": "delivers checkmate",
     "s_center_control": "controls the centre more", "s_mobility": "gives your pieces more moves",
-    "s_opp_mobility": "gives the opponent more moves", "s_king_shield": "keeps more of the king's pawn shield",
-    "s_king_pressure": "puts more pressure on the enemy king", "s_isolated": "leaves more isolated pawns",
-    "s_doubled": "leaves more doubled pawns", "s_passed": "has more advanced passed pawns",
-    "s_undeveloped": "leaves more minor pieces undeveloped", "s_rook_files": "puts more rooks on open files",
-    "s_king_centre_end": "centralises the king more", "s_king_centre_mid": "brings the king nearer the centre",
-    "s_simplify": "trades more pieces while ahead", "s_outposts": "places more pieces on outposts",
-    "s_bishop_pair": "keeps the bishop pair more", "s_king_pawn_dist_end": "brings the king closer to the pawns",
-    "s_rook_seventh_active": "puts a more active rook on the seventh rank",
-    "s_king_engaged_end": "lets more enemy pieces near the king",
+    "s_opp_mobility": "gives the opponent more moves", "s_king_shield": "leaves you better off for pawn cover around the king",
+    "s_king_pressure": "puts more pressure on the enemy king", "s_isolated": "leaves you worse off for isolated pawns",
+    "s_doubled": "leaves you worse off for doubled pawns", "s_passed": "leaves you better off for passed pawns",
+    "s_undeveloped": "leaves you further behind in development", "s_rook_files": "leaves you better off for rooks on open files",
+    "s_king_centre_end": "leaves you better off for king centralisation",
+    "s_king_centre_mid": "brings your king nearer the centre (relative to the opponent's)",
+    "s_simplify": "trades down more while ahead",  # or "keeps more pieces on while behind": see _principle_terms
+    "s_outposts": "leaves you better off for pieces on outposts", "s_bishop_pair": "leaves you better off for the bishop pair",
+    "s_king_pawn_dist_end": "leaves your king farther from the pawns (relative to the opponent's)",
+    "s_rook_seventh_active": "puts more active rooks on the seventh rank",
+    "s_king_engaged_end": "lets the enemy attack more squares around your king",
 }
 assert set(COMPARE) == set(V3F_FEATURES)
 
@@ -333,21 +338,43 @@ def _bv(fen: str, history_json: str, band: int) -> BandView:
 
 # --------------------------------------------------------------------------- explanations
 
+PIECE_FEATURES = ["m_piece_knight", "m_piece_bishop", "m_piece_rook", "m_piece_queen", "m_piece_king"]
+PIECE_NAMES = {chess.PAWN: "pawn", chess.KNIGHT: "knight", chess.BISHOP: "bishop", chess.ROOK: "rook",
+               chess.QUEEN: "queen", chess.KING: "king"}
+
+
 def _principle_terms(view: BandView, a: int, c: int, W: np.ndarray, top: int) -> list[dict]:
-    """Per-feature terms of Σ_f W_f (x_a - x_c)_f with 90% intervals over posterior draws W (S, F)."""
+    """Per-feature terms of Σ_f W_f (x_a - x_c)_f with 90% intervals over posterior draws W (S, F).
+
+    The piece-type features are base rates (how often each kind of piece is moved, all else equal),
+    not reasons, so they are merged into one "habit" term (summed per draw, so the terms still add up)."""
     dx = view.X[a] - view.X[c]
     contrib = W * dx
-    mean = contrib.mean(0)
-    lo, hi = np.percentile(contrib, [5, 95], axis=0)
+    pidx = [V3F_FEATURES.index(f) for f in PIECE_FEATURES]
+    habit = contrib[:, pidx].sum(1)
+    contrib = contrib.copy()
+    contrib[:, pidx] = 0.0
+    cols = np.c_[contrib, habit]  # last column = habit
+    mean = cols.mean(0)
+    lo, hi = np.percentile(cols, [5, 95], axis=0)
+    board = view.pos.board
     out = []
     for i in np.argsort(-np.abs(mean))[:top]:
         if abs(mean[i]) < 0.01:
             break
+        base = {"value": float(mean[i]), "lo": float(lo[i]), "hi": float(hi[i]), "credible": bool(lo[i] > 0 or hi[i] < 0)}
+        if i == len(V3F_FEATURES):
+            out.append({**base, "feature": "habit", "phrase": "", "compare": "", "binary": False, "x_a": 0.0, "x_c": 0.0,
+                        "dw": 0.0,
+                        "piece_a": PIECE_NAMES[board.piece_type_at(view.pos.moves[a].from_square)],
+                        "piece_c": PIECE_NAMES[board.piece_type_at(view.pos.moves[c].from_square)]})
+            continue
         f = V3F_FEATURES[i]
-        out.append({"feature": f, "phrase": PHRASES[f], "compare": COMPARE[f],
-                    "binary": f in BINARY, "value": float(mean[i]), "lo": float(lo[i]), "hi": float(hi[i]),
-                    "credible": bool(lo[i] > 0 or hi[i] < 0), "x_a": float(view.raw[a, i]), "x_c": float(view.raw[c, i]),
-                    "dw": float(W[:, i].mean())})
+        compare = COMPARE[f]
+        if f == "s_simplify" and material(board, board.turn) < material(board, not board.turn):
+            compare = "keeps more pieces on while behind"  # the feature flips sign with the material balance
+        out.append({**base, "feature": f, "phrase": PHRASES[f], "compare": compare, "binary": f in BINARY,
+                    "x_a": float(view.raw[a, i]), "x_c": float(view.raw[c, i]), "dw": float(W[:, i].mean())})
     return out
 
 
