@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Arrow } from "react-chessboard";
 import { BANDS, Superseded, type Book, type Engine, type Profile, type Review } from "../engine";
 import type { Game } from "../App";
+import type { Opening } from "../openings";
 import { WhyCard, pct } from "./Explain";
 
 export type Side = "w" | "b";
@@ -15,7 +16,7 @@ type Props = {
   view: { fen: string; turn: string; over: boolean; result: string | null };
   ended: string | null; profile: Profile | null; paused: boolean;
   onBotMove: (uci: string) => void; onStart: (side: Side) => void; onThinking: (t: boolean) => void;
-  onArrows: (a: Arrow[]) => void;
+  onArrows: (a: Arrow[]) => void; openingAfter: (ply: number) => Opening | null;
 };
 
 export const MODES: { key: PlaySettings["mode"]; label: string; elo: string; text: string }[] = [
@@ -34,23 +35,24 @@ function lastBy(start: string, p: number, side: Side) {
 }
 
 /** "A book move: 92% of 1400 players chose it here (3,412 games)." */
-function BookLine({ san, books, why }: { san: string; books: [string, Book][]; why: Review["why"] }) {
+function BookLine({ san, books, why, opening }: { san: string; books: [string, Book][]; why: Review["why"]; opening: Opening | null }) {
   const parts = books.filter(([, b]) => b && b.games >= 5) as [string, NonNullable<Book>][];
-  if (!parts.length) return null;
+  if (!parts.length && !opening) return null;
   const main = parts.some(([, b]) => b.share >= 0.25);
   return (
     <p className="book">
-      <span className="tag">{main ? "Book move" : "Known line"}</span>
+      <span className="tag">{main || opening ? "Book move" : "Known line"}</span>
+      {opening && <> {san} reaches the <b>{opening.name}</b> ({opening.eco}).</>}
       {" "}{parts.map(([who, b], i) => (
         <span key={who}>{i > 0 && "; "}{pct(b.share)} of {who} players chose {san} here ({b.games.toLocaleString()} games)</span>
-      ))}.
-      {why?.terms[0]?.feature === "m_pop_band" && " Popularity in this opening is the biggest single reason in the explanation below."}
+      ))}{parts.length > 0 && "."}
+      {parts.length > 0 && why?.terms[0]?.feature === "m_pop_band" && " Popularity in this opening is the biggest single reason in the explanation below."}
     </p>
   );
 }
 
 /** Play against the model at a chosen rating, with a coach commenting on your moves. */
-export function Play({ engine, settings, setSettings, game, view, ended, profile, paused, onBotMove, onStart, onThinking, onArrows }: Props) {
+export function Play({ engine, settings, setSettings, game, view, ended, profile, paused, onBotMove, onStart, onThinking, onArrows, openingAfter }: Props) {
   const [, setTick] = useState(0);
   const cache = useRef(new Map<string, Review>());
   const [err, setErr] = useState<string | null>(null);
@@ -230,7 +232,7 @@ export function Play({ engine, settings, setSettings, game, view, ended, profile
                     </div>
                   )}
                 </div>
-                <BookLine san={r.played.san} why={r.why} books={[[you, r.book_mover], ...(settings.you !== settings.coach ? [[coach, r.book_ref] as [string, Book]] : [])]} />
+                <BookLine san={r.played.san} why={r.why} opening={openingAfter(userPly)} books={[[you, r.book_mover], ...(settings.you !== settings.coach ? [[coach, r.book_ref] as [string, Book]] : [])]} />
                 {!top && (
                   <label className="toggle">
                     <input type="checkbox" checked={settings.showCoachArrow} onChange={(e) => set({ showCoachArrow: e.target.checked })} />
@@ -263,7 +265,7 @@ export function Play({ engine, settings, setSettings, game, view, ended, profile
                     <span className="stat">{pct(r.played.p)} of {bot} players; {top ? "their most likely move" : `their #${r.rank_ref} choice after ${r.top_ref.san} (${pct(r.top_ref.p)})`}</span>
                   </div>
                 </div>
-                <BookLine san={r.played.san} why={r.why} books={[[bot, r.book_mover]]} />
+                <BookLine san={r.played.san} why={r.why} opening={openingAfter(botPly)} books={[[bot, r.book_mover]]} />
                 {r.why && (
                   <details className="why-more">
                     <summary>{top ? `Why ${r.played.san} rather than ${r.why.c.san}?` : `Why ${r.top_ref.san} was likelier`}</summary>

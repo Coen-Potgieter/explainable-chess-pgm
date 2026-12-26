@@ -268,3 +268,5 @@ td.san { font-weight: 600; width: 4.5rem; }
 .sideline .primary { padding: 0.35rem 0.8rem; }
 .stale { opacity: 0.45; pointer-events: none; transition: opacity 0.15s; }
 .error-box { border: 1px solid var(--neg); border-radius: var(--radius); padding: 0.7rem; }
+.opening { margin: 0 0 0.25rem; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opening .eco { font-size: 0.75rem; font-weight: 600; padding: 0.05rem 0.35rem; border-radius: 3px; background: var(--tint); color: var(--strong); margin-right: 0.2rem; }

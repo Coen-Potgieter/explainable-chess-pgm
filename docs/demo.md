@@ -90,9 +90,13 @@ equal `b_values_sel`'s exactly (`rust/ecp_core/tests/lines.rs`).
 - **Why some moves had no explanation:** the coach only explained when you did not play its top
   choice, and the bot's moves were never explained. Both are covered now.
 
-Still open: **opening names** ("the Nimzo-Larsen Attack"). The local data has ECO codes but no names
-or defining move sequences. Lichess's `chess-openings` table (CC0, about 3,500 named lines, ~0.4 MB)
-would give them; downloading it needs your go-ahead.
+- **Opening names.** `scripts/build_openings.py` turns Lichess's `chess-openings` table (CC0,
+  commit 48a8c0e, 3,865 named lines, downloaded to `data/external/chess-openings/`) into
+  `web/public/model/openings.json` (3,864 positions, 456 kB, about 71 kB gzipped). It is keyed by
+  position (placement, side to move, castling), so transpositions get their name. The current
+  opening shows above the move list (the latest named position in the game), and a review says
+  "Bb2 reaches the Nimzo-Larsen Attack: Modern Variation (A01)" when the move lands on a named
+  position.
 
 ## Open decisions
 

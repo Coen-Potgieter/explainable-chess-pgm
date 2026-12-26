@@ -7,6 +7,7 @@ import { MODES, Play, type PlaySettings, type Side } from "./components/Play";
 import { PlayerBar } from "./components/PlayerBar";
 import { Players } from "./components/Players";
 import { BANDS, getEngine, type Profile } from "./engine";
+import { openingAt, openingOf, useOpenings } from "./openings";
 import type { Arrow } from "react-chessboard";
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -18,15 +19,17 @@ export type Game = { start: string; moves: string[]; ply: number };
 export function replay(g: Game) {
   const c = new Chess(g.start);
   const sans: string[] = [];
+  const fens = [c.fen()];
   let fen = c.fen();
   g.moves.forEach((u, i) => {
     const m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
     sans.push(m.san);
+    fens.push(c.fen());
     if (i + 1 === g.ply) fen = c.fen();
   });
   if (g.ply === 0) fen = new Chess(g.start).fen();
   const at = new Chess(fen);
-  return { fen, sans, over: at.isGameOver(), turn: at.turn(), result: at.isCheckmate() ? "checkmate" : at.isStalemate() ? "stalemate" : at.isDraw() ? "draw" : null };
+  return { fen, sans, fens, over: at.isGameOver(), turn: at.turn(), result: at.isCheckmate() ? "checkmate" : at.isStalemate() ? "stalemate" : at.isDraw() ? "draw" : null };
 }
 
 export default function App() {
@@ -43,6 +46,7 @@ export default function App() {
   // the game you left to explore a side line (restored by "Back to the game")
   const [saved, setSaved] = useState<Game | null>(null);
   const [theme, setTheme] = useTheme();
+  const openings = useOpenings();
   const [ended, setEnded] = useState<string | null>(null);
   const [thinking, setThinking] = useState(false);
   const ready = status === "ready";
@@ -142,6 +146,8 @@ export default function App() {
     return { name: side === "w" ? "White" : "Black", detail: undefined, thinking: false };
   };
   const live = !view.over && !ended;
+  const opening = openingAt(openings, view.fens, game.ply);
+  const openingAfter = useCallback((ply: number) => openingOf(openings, view.fens[ply] ?? ""), [openings, view.fens]);
 
   return (
     <div className="app">
@@ -195,7 +201,7 @@ export default function App() {
                        onArrows={setArrows} onLoadFen={(f) => leaveFor(f)} onPlay={userMove} popLoaded={popLoaded} />
             )}
             {ready && tab === "play" && (
-              <Play engine={engine} settings={play} setSettings={setPlay} game={game} view={view} ended={ended} profile={profile} paused={paused} onArrows={setPlayArrows}
+              <Play engine={engine} settings={play} setSettings={setPlay} game={game} view={view} ended={ended} profile={profile} paused={paused} onArrows={setPlayArrows} openingAfter={openingAfter}
                     onBotMove={pushMove} onThinking={setThinking}
                     onStart={(side) => { setSaved(null); newGame(); setOrientation(side === "w" ? "white" : "black"); }} />
             )}
@@ -203,6 +209,11 @@ export default function App() {
             </Boundary>
           </div>
           {!(tab === "play" && !play.running) && <div className="side-foot">
+            {opening && (
+              <p className="opening" title={opening.ply < game.ply ? `Named after move ${Math.ceil(opening.ply / 2)}` : undefined}>
+                <span className="eco">{opening.eco}</span> {opening.name}
+              </p>
+            )}
             <MoveList sans={view.sans} ply={game.ply} startFen={game.start} onSelect={goTo} />
             <div className="board-bar">
               <div className="nav" aria-label="Browse the game">
