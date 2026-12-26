@@ -773,6 +773,65 @@ B's own parameters are fitted on all 420,000 training positions (searches and fi
 **One run.** Whatever comes out is reported. Elo games for the final bot follow separately; they
 do not use the test split.
 
+### 3.15 Elo of the final bot (v3, specified 2026-12-26 before any game)
+
+**Question.** How strong does the final model play, and how much does lookahead add, on the
+Lichess scale?
+
+**Bots.** At each of the 7 bands: the final model (official v3f weights fixed + B, parameters from
+`data/v3/final/params_full.npz`) and the official v3f alone (no lookahead). Each plays in two
+modes: *top move* (its most likely move, as Maia's bots play) and *sampling* (a move drawn from its
+distribution, as a human of that band would according to the model). Plus, for the final model only,
+*top-3*: a move drawn from its three most likely moves in proportion to their probabilities (the demo's
+default opponent, agreed with the user). 35 bots in all.
+
+**Per move,** the bot computes exactly what the final evaluation scored: the 44 v3f features of
+every legal move (with the move history for the reactive features), the official weights of its
+band and phase cell, and the three searches (`d1/d2/d3_rd6c_fv12`, Rust) feeding B's mixture.
+Popularity features: the stored tables only hold the opening lines of the sampled positions, so
+the counts are recomputed on demand from the same 10M opening games (a sorted prefix index), with
+the same definition (no leave-one-out: the bot's game is not in the counts).
+
+**Parity before any game:** on 50 random test positions, replayed from their games, the bot's
+features must match the stored ones and its log-probability of the played move must match
+`results/v3/final_full_test` (to 1e-3, float32 vs float64), for both models.
+
+**Protocol (as `scripts/play_maia.py play-top`).** Each bot plays the three Maia-1 nets (1100, 1500,
+1900; lc0 0.32.1, one node, top policy move) from the same 10 human openings
+(`results/maia/openings.json`), each with both colours: 60 games per bot, 2,100 games. Ratings: one
+joint Bradley-Terry fit with all earlier games (M10, Maia, top-move), Maia fixed at the Lichess
+rapid ratings of Maia's bots (1533, 1617, 1727), weak prior as before, 90% bootstrap over games.
+Run on the cloud VM (the depth-6 full-width run pauses meanwhile).
+
+**Anchor sensitivity (added 2026-12-26 before any game, after checking the live Lichess bot list).**
+The Maia anchors stop at 1533, so weak bots are extrapolated. Three more Lichess bots are open source
+and hardware-independent (fixed-ply search; `github.com/herohde/morlock`), rated on many games with a
+large share of human opponents (last 300 rated rapid games, 2026-12-26): sargon-1ply (rapid 1246,
+58k games, 78% human), bernstein-2ply (1184, 21k, 50%), turochamp-1ply (1370, 20k, 46%). Run with
+the flags their names and the source defaults imply (`sargon --ply 1`, `bernstein --ply 2`,
+`turochamp --ply 1`; default noise), an assumption since their Lichess flags are not published.
+- Games: the 21 sampling and top-3 bots play each of the three (10 openings × 2 colours): 1,260
+  games. Consistency: each of the three plays each Maia net over the same openings: 180 games.
+- Primary ratings stay Maia-anchored (the three are free players in that fit). Sensitivity: the same
+  fit with the three also fixed at their Lichess rapid ratings; reported side by side.
+- Consistency check: their Maia-anchored ratings against their Lichess ratings. Agreement within
+  about 100 points supports the extrapolation below 1533; a larger gap is reported as such.
+- Caveat: part of their ratings comes from bot opponents (the author notes ratings dropped once bots
+  were allowed), and our builds are the current source, not necessarily the deployed versions.
+
+**Hypotheses.**
+- **H41.** The top-move final bot gets stronger with band: its 2200 bot is rated above its 1000 bot,
+  with the 90% interval of the difference above zero.
+- **H42.** Lookahead adds strength: averaged over the 7 bands, the final bot is rated above v3f
+  alone in top-move mode, interval above zero.
+- **H43 (descriptive).** Sampling compresses the ratings: the 1000-to-2200 spread of the sampling
+  final bots is smaller than that of the top-move ones (M10 saw the same).
+
+The top-3 bots are reported descriptively (no hypothesis): their ratings label the demo's opponents.
+
+Caveats carried over: the Maia anchors span only 1533–1727, so ratings far outside are
+extrapolated; Maia's Lichess bots are assumed to play the one-node top policy move as replayed.
+
 ## 4. Features (initial set)
 
 All features are computed with python-chess, with no search beyond 1-ply checks. The
