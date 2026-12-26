@@ -24,15 +24,19 @@ function Bar({ value, max, side }: { value: number; max: number; side: "a" | "c"
   return <span className={`wbar ${side}`} aria-hidden="true"><span style={{ width: `${w}%` }} /></span>;
 }
 
-/** One reason, phrased with the move that has more of the property as the subject. */
-function reason(t: Term, a: string, c: string) {
+/** One reason, phrased with the move that has more of the property as the subject. In the column of
+ *  the move it favours: when that move is not the subject, the property counts against the subject. */
+function reason(t: Term, a: string, c: string, favoured: string, against: (m: string) => string) {
   const aMore = t.x_a > t.x_c;
   const [more, less] = aMore ? [a, c] : [c, a];
-  return t.binary ? <><b>{more}</b> {t.phrase}; {less} does not</> : <><b>{more}</b> {t.compare} than {less}</>;
+  const text = t.binary ? <><b>{more}</b> {t.phrase}; {less} does not</> : <><b>{more}</b> {t.compare} than {less}</>;
+  return more === favoured ? text : <>{text}, {against(more)}</>;
 }
 
 /** Principle terms split by which move they favour: positive values favour a. */
-function Reasons({ terms, a, c, heads }: { terms: Term[]; a: string; c: string; heads: [string, string] }) {
+function Reasons({ terms, a, c, heads, against }: {
+  terms: Term[]; a: string; c: string; heads: [string, string]; against: (m: string) => string;
+}) {
   if (!terms.length) return <p className="hint">No principle separates these two moves by much.</p>;
   const max = Math.max(...terms.map((t) => Math.abs(t.value)), 0.1);
   const forA = terms.filter((t) => t.value > 0), forC = terms.filter((t) => t.value < 0);
@@ -44,7 +48,7 @@ function Reasons({ terms, a, c, heads }: { terms: Term[]; a: string; c: string; 
           {list.map((t) => (
             <li key={t.feature} className={t.credible ? "" : "weak"}>
               <Bar value={t.value} max={max} side={side} />
-              <span>{reason(t, a, c)}.{!t.credible && <span className="hedge"> Uncertain (90% interval includes zero).</span>}</span>
+              <span>{reason(t, a, c, side === "a" ? a : c, against)}.{!t.credible && <span className="hedge"> Uncertain (90% interval includes zero).</span>}</span>
             </li>
           ))}
         </ul>
@@ -85,7 +89,8 @@ export function WhyCard({ w, title }: { w: Why; title?: string }) {
       </div>
       <h4>Principles</h4>
       <p className="hint">The reasons on each side. Together they make {a} {factor(w.principles)}.</p>
-      <Reasons terms={w.terms} a={a} c={c} heads={[`For ${a}`, `For ${c}`]} />
+      <Reasons terms={w.terms} a={a} c={c} heads={[`For ${a}`, `For ${c}`]}
+               against={(m) => `which counts against ${m} at ${BANDS[w.band]}`} />
       <h4>Looking ahead</h4>
       <LookRows look={w.look} a={a} c={c} band={w.band} />
       <p className="hint">
@@ -119,7 +124,8 @@ export function ContrastCard({ x }: { x: Contrast }) {
       </div>
       <h4>Principles the {strong} weighs differently</h4>
       <p className="hint">What pulls the {strong} towards each move more than it pulls the {weak}.</p>
-      <Reasons terms={x.terms!} a={a} c={c} heads={[`Towards ${a}`, `Towards ${c}`]} />
+      <Reasons terms={x.terms!} a={a} c={c} heads={[`Towards ${a}`, `Towards ${c}`]}
+               against={(m) => `which the ${strong} holds against ${m} more than the ${weak} does`} />
       <h4>How far each looks ahead</h4>
       <div className="two">
         <div><h5>{weak}</h5><LookRows look={x.look_weak!} a={a} c={c} band={x.weak} /></div>

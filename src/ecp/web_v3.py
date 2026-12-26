@@ -94,7 +94,7 @@ COMPARE = {
     "m_piece_queen": "moves the queen more", "m_piece_king": "moves the king more", "m_pins": "pins more enemy pieces",
     "m_responds_last": "answers the opponent's last move more directly", "m_knight_rim": "puts a knight nearer the rim",
     "m_pop_band": "is a more common choice at this rating in this opening",
-    "m_pop_gap": "is favoured more by 2200+ players than at this rating",
+    "m_pop_gap": "is more of a 2200+ favourite, relative to this rating,",
     "s_material": "keeps more material", "s_swing": "leaves less for the opponent to win by capturing",
     "s_threat": "creates bigger threats", "s_mate_threat": "avoids allowing a mate in one", "s_mated": "delivers checkmate",
     "s_center_control": "controls the centre more", "s_mobility": "gives your pieces more moves",
