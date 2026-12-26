@@ -124,7 +124,7 @@ def score_all(d, sc, base, fits, official) -> dict[str, pd.DataFrame]:
     return res
 
 
-def report(d, res: dict, role: str, params: pd.DataFrame | None) -> pd.DataFrame:
+def report(d, res: dict, role: str, params: pd.DataFrame | None, note: str | None = None) -> pd.DataFrame:
     w = d.pos.w.to_numpy()
     g = d.pos.game_id.to_numpy()
     base = res["v3f"].nll.to_numpy()
@@ -152,7 +152,7 @@ def report(d, res: dict, role: str, params: pd.DataFrame | None) -> pd.DataFrame
                                              for b in range(N_BANDS)}} for n, m in res.items()])
     df.to_csv(OUT / f"final_{role}.csv", index=False)
     md = [f"# Final evaluation, {role} positions (docs/design.md §3.14)\n",
-          f"{d.n_pos:,} positions, new data. FINAL = official v3f weights (full training split, hierarchical, six cells) "
+          note.format(n=d.n_pos) if note else f"{d.n_pos:,} positions, new data. FINAL = official v3f weights (full training split, hierarchical, six cells) "
           "held fixed + B + careless, B's parameters fitted on 20,000 new training positions. Rows without 'official' refit "
           "their weights on those 20,000 (the B development recipe). Maia: pretrained. NLL / top-k weighted by `w` (v3 "
           "protocol) unless marked; gain = NLL improvement over v3f refit on 20k, 90% intervals resampling games.\n",
@@ -213,6 +213,56 @@ def run(dry: bool, tag: str) -> None:
     print("FINAL EVAL DONE", flush=True)
 
 
+class _Base:
+    """Per-band weights with the clogit fit's utilities() interface."""
+    def __init__(self, W):
+        self.W = W
+
+    def utilities(self, X, g):
+        return np.sum(self.W[g] * X, axis=1)
+
+
+FULL_NOTE = ("{n:,} positions, new data. Every model fitted on the whole training split (420,000 positions; "
+             "B searches on the cloud). joint: weights per band refitted together with B (+ careless), the B "
+             "development recipe. fixed: the official v3f weights (hierarchical, six cells) held fixed, only B's "
+             "parameters fitted. v3f = weights per band, maximum likelihood, on the training split. NLL / top-k "
+             "weighted by `w` unless marked; gain = NLL improvement over v3f, 90% intervals resampling games.\n")
+
+
+def score_full(roles: list[str], params_file: str) -> None:
+    """Score the check / test positions with the parameters fitted on the cloud (fit_final_full.py)."""
+    import jax
+    import jax.numpy as jnp
+    fit_b.SUFFIX = "_rs_final"
+    z = np.load(params_file)
+    sc = Standardizer(z["sc_mean"], z["sc_std"])
+    base = _Base(z["base_W"])
+    fits, params = {}, None
+    for variant in ("joint", "fixed"):
+        for kind, label in (("B", "B"), ("B+temp", "B + careless")):
+            spec = fl.Spec(kind, 2 if kind == "B+temp" else 1, len(V3F_FEATURES))
+            if f"{variant}|{kind}|w" not in z.files:
+                continue
+            p = {k: jnp.asarray(z[f"{variant}|{kind}|{k}"]) for k in spec.shapes}
+            name = f"{variant}: {'official ' if variant == 'fixed' else ''}v3f + {label}"
+            fits[name] = (spec, p, variant == "fixed")
+            if kind == "B+temp":
+                pi = np.asarray(jax.nn.softmax(np.c_[np.zeros(N_BANDS), np.asarray(p["logit_pi"])], axis=1))
+                rho = np.asarray(jax.nn.softmax(np.c_[np.zeros(N_BANDS), np.asarray(p["logit_rho"])], axis=1))
+                kap = float(np.exp(np.asarray(p["log_kappa"])[0]))
+                df = pd.DataFrame({"variant": variant, "band": BAND_EDGES[:N_BANDS], "second component share": pi[:, 1],
+                                   "its scale kappa": kap, "no lookahead": rho[:, 0], "depth 1": rho[:, 1],
+                                   "depth 2": rho[:, 2], "depth 3": rho[:, 3], "tau": np.exp(np.asarray(p["log_tau"])),
+                                   "beta": np.asarray(p["beta"])})
+                params = df if params is None else pd.concat([params, df], ignore_index=True)
+    zo = np.load(OFFICIAL)
+    official = (zo["W_draws"].mean(axis=0), zo["mean"], zo["std"])
+    ids = pd.read_parquet(FINAL / "ids.parquet")
+    for role in roles:
+        d = load_role(ids, role, False)
+        report(d, score_all(d, sc, base, fits, official), f"full_{role}", params, FULL_NOTE)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -221,8 +271,13 @@ def main() -> None:
     r = sub.add_parser("run")
     r.add_argument("--dry", action="store_true")
     r.add_argument("--tag", default="_final")
+    sc_ = sub.add_parser("score", help="score check/test with the cloud fit (params_full.npz)")
+    sc_.add_argument("--roles", nargs="+", default=["check"])
+    sc_.add_argument("--params", default=str(FINAL / "params_full.npz"))
     a = ap.parse_args()
-    if a.cmd == "ids":
+    if a.cmd == "score":
+        score_full(a.roles, a.params)
+    elif a.cmd == "ids":
         make_ids(a.dry)
     else:
         run(a.dry, a.tag)

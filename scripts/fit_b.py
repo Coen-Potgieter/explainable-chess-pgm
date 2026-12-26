@@ -54,7 +54,8 @@ def load_b(d, mode: str):
     idx = idx.astype(np.int64)
     start = np.r_[0, np.cumsum(z["n"])[:-1]]
     n = z["n"][idx]
-    leaf_src = np.concatenate([np.arange(start[i], start[i] + c) for i, c in zip(idx, n)]) if n.sum() else np.zeros(0, int)
+    # leaf indices of each aligned row, in row order (vectorised: one arange per row is too slow at 13M rows)
+    leaf_src = np.repeat(start[idx] - np.r_[0, np.cumsum(n)[:-1]], n) + np.arange(n.sum())
     return z["v0"][idx].astype(np.float32), z["vals"][leaf_src].astype(np.float32), np.repeat(np.arange(len(idx)), n), n
 
 
