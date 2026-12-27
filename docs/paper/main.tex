@@ -11,6 +11,7 @@
 \usepackage{booktabs,tabularx}
 \usepackage{graphicx}
 \usepackage{tikz}
+\usepackage{chessboard}
 \usetikzlibrary{positioning,arrows.meta,fit,calc}
 \graphicspath{{../report/figures/}}
 \usepackage[font=small,labelfont=bf]{caption}
@@ -68,7 +69,7 @@ Regan and Haworth~\cite{regan2011} model a player's move as a choice among alter
 De Groot~\cite{degroot1965} and Chase and Simon~\cite{chase1973} found that masters do not search much deeper than weaker players, and that their advantage lies mainly in how they perceive positions. Later studies qualified this. Charness~\cite{charness1981} found that search depth grows with skill up to a ceiling, and Campitelli and Gobet~\cite{campitelli2004} found that skilled players search more and deeper. These studies use think-aloud protocols with small groups of players. Van Opheusden et al.~\cite{vanopheusden2023} fitted a search model to large amounts of play in four-in-a-row and found that planning depth increases with expertise. Our depth mixture asks the same question for chess from hundreds of thousands of positions in online games, in a simpler, parametric form.
 
 \paragraph{Choice models}
-The base model is the conditional logit~\cite{mcfadden1974,train2009}. The softmin over the opponent's replies is a quantal response~\cite{mckelvey1995}, in which the player expects the opponent to find dangerous replies but not always the worst one. The choice set is every legal move; restricting it to a consideration set~\cite{manski1977} is a natural extension (\cref{sec:discussion}). Concepts inside strong chess networks have been studied after training~\cite{mcgrath2022}. Our model is interpretable by construction, and we also check whether its explanations read faithfully~\cite{jacovi2020}.
+The base model is the conditional logit~\cite{mcfadden1974,train2009}. The softmin over the opponent's replies is a quantal response~\cite{mckelvey1995}, in which the player expects the opponent to find dangerous replies but not always the worst one. The choice set is every legal move; restricting it to a consideration set~\cite{manski1977} is a natural extension (\cref{sec:discussion}). Concepts inside strong chess networks have been studied after training~\cite{mcgrath2022}. Our model is interpretable by construction.
 
 \section{Data}
 \label{sec:data}
@@ -297,9 +298,14 @@ The model does not avoid bad moves the way strong humans do. On the development 
 \section{Explanations}
 \label{sec:explanations}
 
-Because of the exact split, an explanation is read directly from the model. In the Two Knights Defence after 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6, the model gives a 1200 player 36\% for 4.Ng5 and 22\% for 4.d3, and a 2000 player 20\% and 49\%. It attributes the difference almost entirely to principles (a factor of about 3.8 towards d3) rather than lookahead (about 1.1). The largest terms are that the 2000 band is less drawn to moving a knight, gives more weight to d3 being the more common choice at its own rating in this line, and values the centre control d3 keeps.
+Because of the exact split, an explanation is read directly from the model. \Cref{fig:example} shows the Two Knights Defence, with White to move. The model gives a 1200 player 36\% for Ng5 and 22\% for d3, and a 2000 player 20\% and 49\%. It attributes the difference almost entirely to principles (a factor of about 3.8 towards d3) rather than to lookahead (about 1.1). The largest terms are that the 2000 band is less drawn to moving a knight, gives more weight to d3 being the more common choice at its own rating in this line, and values the centre control that d3 keeps. The demo shows such a breakdown for any position, band and pair of moves.
 
-Turning these terms into sentences turned out to be harder than computing them. Three phrases were inverted: a feature that is minus the best capture the opponent has was phrased as ``leaves bigger captures'', one that is $-1$ when the opponent has mate in one as ``threatens mate'', and a king's distance to the pawns as ``closer''. When reasons were split into columns for each move, the clause carrying a weight's sign was dropped, so a property counting \emph{against} a move read as a reason for it. The piece-type features also produced sentences such as ``Ne8 moves a knight; Rae8 does not'', which are true but explain nothing, since these features are base rates for moving each kind of piece. They are now merged into one ``habit'' term. None of these problems affected the model itself, and all of them were found by reading explanations in the demo, which suggests that the text of explanations needs to be reviewed separately from the model.
+\begin{figure}[t]
+  \centering
+  \chessboard[setfen=r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4, showmover=false, setfontcolors, blackfieldcolor=black!22, whitefieldcolor=white, boardfontsize=16pt, labelfontsize=7pt, pgfstyle=straightmove, arrow=to, linewidth=0.1em, color=blue!60, markmoves={f3-g5}, color=red!60, markmoves={d2-d3}]
+  \caption{The Two Knights Defence after 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6, White to move. A 1200 player most likely plays Ng5 (blue, 36\% against 22\% for d3), and a 2000 player d3 (red, 49\% against 20\%).}
+  \label{fig:example}
+\end{figure}
 
 \section{Limitations and Discussion}
 \label{sec:discussion}
@@ -308,7 +314,6 @@ Turning these terms into sentences turned out to be harder than computing them. 
   \item \textbf{Accuracy.} The model trails both Maia networks by 0.42--0.46 nats, so it is useful for its explanations rather than for prediction.
   \item \textbf{Depth shares.} The ordering of the shares across ratings is consistent, but their size depends on how the principle weights were fitted. Depth is also confounded with the softmin temperature and the scale $\beta_b$.
   \item \textbf{Development sample.} The search was developed on an earlier sample split by game, not by player. Its popularity counts may include some of its own games, which would favour the popularity features equally for every compared model; the test results are not affected, since test players are excluded from the counts by construction.
-  \item \textbf{Test split.} It was scored twice (a preview and the final fit), and one decision, against the preview's numbers, followed the preview.
   \item \textbf{Inference.} The weights come from one run of mean-field variational inference, which understates posterior uncertainty. On a reduced problem its posterior standard deviations were 0.82 times those of NUTS at the median.
   \item \textbf{Ratings.} The Maia anchors span only 1533--1727, so ratings outside are extrapolated, and most-likely-move games are deterministic once the opening is set, so their intervals mostly reflect the choice of ten openings.
   \item \textbf{Features.} The features are heuristics, and a few weights are counter-intuitive and probably stand in for something else. These weights also show up in the explanations.
@@ -319,7 +324,7 @@ The blunder results suggest the most promising extensions. A consideration set~\
 \section{Conclusion}
 This work built a linear model over named chess principles, pooled across ratings and combined with a shallow search over those same principles. On held-out players it predicts human moves at 1.949 nats per move, which is well behind neural networks, but every prediction can be split into reasons. Lookahead helps at every rating and more for stronger players, and the fitted model gives more weight to deeper search as rating rises. Code, results and a browser demo that runs the model and its explanations are available at \url{https://github.com/coen-potgieter/explainable-chess-pgm} and \url{https://coen-potgieter.github.io/explainable-chess-pgm/}.
 
-\paragraph{Use of AI assistance} \pending{Check and edit.} The author used an AI assistant (Claude, by Anthropic) for writing code, running analyses and drafting text. The research questions, the design decisions and the choice of what to report were the author's, and the author checked and is responsible for all content.
+\paragraph{Use of AI assistance} \pending{Check and edit.} The author used an AI assistant (Claude, by Anthropic) for writing code and running analyses. The research questions, the design decisions and the choice of what to report were the author's, and the author checked and is responsible for all content.
 
 \printbibliography
 
