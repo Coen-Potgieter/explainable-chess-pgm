@@ -83,21 +83,26 @@ The search was built on a separate, earlier and smaller sample of the same month
 \label{sec:model}
 
 \subsection{Principles}
-Consider a position $s$ whose mover is in band $b$ and whose phase falls in cell $c$. Each legal move $a$ is described by a vector $\x(s,a)$ of 44 feature values, each computed by hand-written code from the position and the move, for example the material balance after the move, or whether the move castles. The utility of the move is a weighted sum of these values, with weights for band $b$ and cell $c$, and a softmax over all legal moves $A(s)$ gives the probabilities:
+Consider a position $s$ whose mover is in rating band $b$ and whose phase falls in cell $c$. Each legal move $a$ is described by a vector $\x(s,a)$ of 44 feature values, each computed by hand-written code from the position and the move, for example the material balance after the move, or whether the move castles. The utility of the move is a weighted sum of these values, with weights for band $b$ and cell $c$, and a softmax over all legal moves $A(s)$ gives the probabilities:
 \begin{equation}
   U(a) = \w_{b,c} \cdot \x(s,a), \qquad P(a \mid s) = \frac{\exp U(a)}{\sum_{a' \in A(s)} \exp U(a')}.
   \label{eq:clogit}
 \end{equation}
 Features are standardised on the training split, so each weight is the value players of that band and phase place on one standard deviation of a principle, given the other principles.
 
-The features are of two kinds; \cref{tab:features} in the appendix lists all 44. The 21 \emph{move features} describe the move itself, such as captures, checks, castling, which piece moves and moves that respond to the opponent's last move, along with the two popularity features. The 23 \emph{position features} describe the position after the move, own side minus opponent, such as material, mobility, king safety, pawn structure, development and centre control. Three of them are simple tactical features: what the opponent can win by a capture, what the mover threatens to win next, and mate threats. The six phase cells are the opening (moves 1--10), middlegames with and without queens, and queen, rook and minor-piece endgames.
+The features are of two kinds; \cref{tab:features} in the appendix lists all 44. The 21 \emph{move features} describe the move itself, such as captures, checks and castling, along with the two popularity features. The 23 \emph{position features} describe the position after the move, such as material, king safety and centre control. The six phase cells divide the game into the opening (moves 1--10), two middlegame cells (with queens on the board and without) and three endgame cells (queen, rook and minor-piece endgames).
 
 \subsection{Hierarchical prior}
-Weights are partially pooled across bands and cells. For feature $f$ and cell $c$,
+Weights are partially pooled across bands and cells (\cref{fig:hier}). For feature $f$ and cell $c$,
+\begin{align}
+  w_{0,c,f} &= \mu_f + \sigma_f \, z_{c,f}, & z_{c,f} &\sim \mathcal{N}(0, 1), \\
+  w_{b,c,f} &= w_{b-1,c,f} + \tau_f \, \epsilon_{b,c,f}, & \epsilon_{b,c,f} &\sim \mathcal{N}(0, 1), \quad b = 1, \ldots, 6,
+\end{align}
+with hyperpriors
 \begin{equation}
-  w_{0,c,f} = \mu_f + \sigma_f z_{c,f}, \qquad w_{b,c,f} = w_{b-1,c,f} + \tau_f \epsilon_{b,c,f}, \qquad z, \epsilon \sim \mathcal{N}(0,1),
+  \mu_f \sim \mathcal{N}(0, 2^2), \qquad \sigma_f \sim \mathrm{HalfNormal}(0.5), \qquad \tau_f \sim \mathrm{HalfNormal}(0.5).
 \end{equation}
-with $\mu_f \sim \mathcal{N}(0, 2^2)$ and $\sigma_f, \tau_f \sim \text{HalfNormal}(0.5)$ (\cref{fig:hier}). The six cells of the lowest band share a mean, and each cell's weights follow a Gaussian random walk over the seven bands, so neighbouring ratings borrow strength and the step size $\tau_f$ says how much feature $f$ changes with skill.
+The six cells of the lowest band share a mean, and each cell's weights follow a Gaussian random walk over the seven bands, so neighbouring ratings borrow strength and the step size $\tau_f$ says how much feature $f$ changes with skill.
 
 \begin{figure}[t]
   \centering
@@ -135,27 +140,26 @@ with $\mu_f \sim \mathcal{N}(0, 2^2)$ and $\sigma_f, \tau_f \sim \text{HalfNorma
 
 \subsection{Lookahead with the player's own principles}
 \paragraph{Two stages}
-The model is fitted in two stages. The first stage fits the principle model of \cref{eq:clogit} under the prior above, without any search. Its weights are then frozen, and the weights of its position features become the player's own way of judging any position the search reaches. The second stage fits only the parameters of the search, described below. This assumes that a player judges a position a few moves ahead in the same way as the position in front of them. Fitting the evaluator jointly with the search was tested on the development sample and gained at most 0.009 nats, so the model stays two-stage.
+The model is fitted in two stages. The first stage fits the principle model of \cref{eq:clogit} under the prior above, without any search. Its weights are then frozen, and the weights of its position features become the player's own way of judging any position the search reaches. The second stage fits only the parameters of the search, described below. This assumes that a player judges a position a few moves ahead in the same way as the position in front of them. Fitting the evaluator jointly with the search was tested on the development sample and gained at most 0.009 nats, so the simpler two-stage fit was kept.
 
 \paragraph{Scoring a position}
 For any position $t$ reached in the search, its value for a player of band $b$ is
 \begin{equation}
   V(t) = \mathbf{v}_{b,c} \cdot \tilde{\bm\phi}(t),
 \end{equation}
-where $\tilde{\bm\phi}(t)$ are 20 of the 23 position features of $t$, and $\mathbf{v}_{b,c}$ are their first-stage weights (posterior means) for band $b$ and the cell $c$ of the position being decided. The three tactical features are left out, because they already anticipate the next move and would count it twice at the end of a search.\footnote{Instead, captures and promotions still pending at a leaf are played out by a short material-only search (at most six plies) before the leaf is scored.}
+where $\tilde{\bm\phi}(t)$ are 20 of the 23 position features of $t$, and $\mathbf{v}_{b,c}$ are their first-stage weights (posterior means) for band $b$ and the cell $c$ of the position being decided. The three left out are simple tactical features: what the opponent can win by a capture, what the player threatens to win next move, and whether the opponent threatens mate in one. They already anticipate the next move, so at the end of a search they would count it twice. Instead, captures and promotions still pending at a leaf are played out before it is scored (Appendix~\ref{app:search}).
 
 \paragraph{The search}
-For each legal move $a$, leading to position $s_a$, the search builds a tree of the opponent's replies $r$, the player's follow-ups, the opponent's next replies, and so on, to a depth of $k$ plies after $a$. The positions at the bottom of the tree, the leaves, are scored by $V$, and the values are passed up the tree. At the player's own follow-ups the search takes the best value (the maximum), and at the opponent's replies deeper in the tree the worst value for the player (the minimum). The result is a value $Q_k(r)$ for each reply $r$ to $a$, which is simply $V(s_{ar})$ when $k = 1$.
+For each legal move $a$, leading to position $s_a$, the search builds a tree of the opponent's replies $r$, the player's follow-ups, the opponent's next replies, and so on, to a depth of $k$ plies after $a$. The positions at the leaves of the tree are scored by $V$, and the values are passed up the tree. At the player's own follow-ups the search takes the best value (the maximum), and at the opponent's replies deeper in the tree the worst value for the player (the minimum). The result is a value $Q_k(r)$ for each reply $r$ to $a$, which is simply $V(s_{ar})$ when $k = 1$.
 
 The first layer of replies is treated differently. Instead of assuming that the opponent always finds the best reply, the replies are combined by a softmin with temperature $T$,
 \begin{equation}
   \softmin_T(x_1, \ldots, x_n) = -T \log \frac{1}{n} \sum_{i=1}^{n} \exp(-x_i / T).
 \end{equation}
-With a small temperature the softmin is close to the value of the worst reply for the player, as if the player expects the opponent to find the strongest reply every time. With a large temperature it approaches the average over all replies, as if the opponent replied at random. In between, dangerous replies count more than harmless ones, but not exclusively. The temperature $T_b$ is fitted per band, so it measures how much players of that band expect the opponent to find the strongest reply. The \emph{lookahead term} is how much better or worse the move looks after looking $k$ plies ahead than it looks on the board after the move:
+With a small temperature the softmin is close to the value of the worst reply for the player, as if the player expects the opponent to find the strongest reply every time. With a large temperature it approaches the average over all replies, as if the opponent replied at random. In between, dangerous replies count more than harmless ones, but not exclusively. The temperature $T_b$ is fitted per band, so it measures how much players of that band expect the opponent to find the strongest reply. The \emph{lookahead term} $\Delta_k(a)$ is how much better or worse the move looks after looking $k$ plies ahead than it looks on the board after the move:
 \begin{equation}
   \Delta_k(a) = \softmin_{T_b}\big\{Q_k(r) : r \in A(s_a)\big\} - V(s_a).
 \end{equation}
-A move that wins material by force has a positive lookahead term, and a move that walks into a tactic a negative one.
 
 \paragraph{A mixture over depths}
 How far a player looks ahead is not observed, and it may change from move to move. The depth $k$ is therefore treated as a latent choice for each decision, and the model averages over depths 0 to 3:
@@ -163,16 +167,16 @@ How far a player looks ahead is not observed, and it may change from move to mov
   P(a \mid s) = \sum_{k=0}^{3} \rho_{b,k}\, \softmax_a\big(U(a) + \beta_b \Delta_k(a)\big), \qquad \Delta_0 \equiv 0.
   \label{eq:mixture}
 \end{equation}
-The search has three kinds of parameter per band, which do different jobs:
+\noindent where $\sum_k \rho_{b,k} = 1$ and
 \begin{itemize}
-  \item $\rho_{b,k}$ is the probability that a player of band $b$ looks $k$ plies ahead on a given move, with the four shares summing to one. Depth 0 means no lookahead, which is the principle model alone.
-  \item $\beta_b$ is how strongly what the player sees ahead changes a move's utility, relative to the principles. It is the same at every depth.
+  \item $\rho_{b,k}$ is the probability that a player of band $b$ looks $k$ plies ahead on a given move. Depth 0 means no lookahead, which is the principle model alone.
+  \item $\beta_b$ scales the lookahead term before it is added to the utility. The larger $\beta_b$, the more what the player sees ahead counts against the principles when choosing a move. One $\beta_b$ per band is used at every depth.
   \item $T_b$ is the temperature of the softmin over replies, as above.
 \end{itemize}
 These 35 numbers are fitted by maximum likelihood with the principle weights held fixed. The principle weights are shared by all components, so the mixture only moves probability between depths.
 
 \paragraph{Which moves are searched}
-At full width, depth 2 already has about 30,000 leaves per position, so the final model searches a selection of moves. Every legal move $a$ of the player is scored, since it is one of the choices. Below it, at each layer of the opponent's replies the search keeps all forcing replies (captures, promotions and checks) and the six quiet replies, meaning those that are not forcing, that are most dangerous for the player by their one-ply value $V(s_{ar})$. At each layer of the player's follow-ups it keeps all forcing moves and the twelve quiet moves with the highest static value. At depth 3, for example, each move $a$ has its forcing and six quiet replies, each of these has its forcing and twelve quiet follow-ups, and each of those has its forcing and six quiet replies again. Quiet replies that are not searched are not dropped. They enter the softmin or minimum at their one-ply value, shifted by the average amount by which the searched replies at the same node changed when searched deeper, with no fitted parameter. Depth 1 is therefore exactly full width. The selection was chosen in three pre-registered rounds against full width at depth 2, with a bar of 0.01 nats. A Rust implementation of the features and search, about 200 times faster than the Python reference and identical to it, made the searches feasible, and the same code compiles to WebAssembly for the demo.
+Searching every legal move at every layer is too costly beyond depth 1, since depth 2 already has about 30,000 leaves per position. The final model therefore uses a selective search, in the sense of Shannon's ``type B'' strategy~\cite{shannon1950}, which follows forcing lines and only the plausible quiet moves. Every legal move of the player is scored, since each is one of the choices. Below it, the search follows all forcing moves (captures, checks and promotions), but of the quiet moves only the six replies most dangerous to the player and the twelve follow-ups that look best for the player. Quiet replies that are not searched are kept at an estimate of their value rather than dropped, so depth 1 is exactly full width. The selection was chosen against full width at depth 2 in pre-registered rounds, and \cref{sec:fullwidth} measures what it costs at greater depths. Appendix~\ref{app:search} gives the details.
 
 \paragraph{An exact split}
 For two moves at one band, $\log P(a) - \log P(a') = [U(a) - U(a')] + R(a,a')$. The first term comes from the principles, as a sum of per-feature terms with posterior intervals. The remainder $R$ is the contribution of looking ahead, which can be shown per depth together with the line behind the move's most dangerous reply.
@@ -229,7 +233,7 @@ The gain from lookahead grows steadily with rating, from 0.057 through 0.073, 0.
 
 The depth shares are free to vary per band. The only constraint is the random-walk prior, which ties neighbouring bands together without favouring any direction. Even so, the share of decisions with no lookahead falls from 0.75 at 1000 to 0.51 at 2200, and the depth-3 share rises from 0.12 to 0.34, steadily from band to band (\cref{fig:depth}, left). This ordering holds across every setup we fitted, but the sizes of the shares do not. With the principle weights refitted, the depth-3 share at 2200 is 0.49, and on the development sample it is 0.54, because weights fitted without lookahead leave less work for the search. The shares are therefore best read as the weight the model gives to deeper search, rather than as how often players actually calculate.
 
-\paragraph{Deeper search, at full width}
+\paragraph{Deeper search, at full width}\label{sec:fullwidth}
 The final model searches a selection to depth 3. To measure what the selection costs, and whether searching deeper keeps helping, the same tree was searched at full width on the development sample on a 32-core cloud machine, by exact alpha-beta below the first layer of replies (bit-identical to plain minimax). \Cref{tab:ladder} compares the two. \pending{Depth 6 is still running.} The selection costs more as depth grows (0.009 nats at depth 2, 0.015 \ci{0.010}{0.019} at depth 3), and searching deeper keeps helping up to depth 5, although the gains do not shrink steadily. Steps that end on the player's own move (depths 2 and 4) gain more than those that end on the opponent's reply. The mixture over full-width depths 1--5 gains 0.181 nats, against 0.218 for Stockfish's depth-10 evaluation fitted the same way, so the deeper search closes about half of the gap that the selection leaves to Stockfish. The same ordering by rating appears here as well. The share with no lookahead falls from 0.50 at 1000 to 0.09 at 2200 and the share at depth 3 or more rises from 0.38 to 0.85, with the 1600 band an outlier in both ladders. The final model keeps the depth-3 selection, since it is cheap enough to run in a browser.
 
 Deeper search improves top-1 accuracy as well as NLL, and the two improve together. At full width, top-1 accuracy rises from 37.5\% without lookahead to 39.7\% at depth 1, 41.1\% at depth 3, 41.6\% at depth 5 and 41.8\% for the mixture over depths 1--5. Each point of top-1 accuracy comes with about 0.04 nats of NLL at every depth (0.036 on the test split), and depth 1 already gives about half of both final gains. Lookahead therefore does not only redistribute probability among the moves the principles already favour; it often changes which move is the most likely. The blunder results below point the same way, since the blunder rate of a bot playing the most likely move falls from 10.0\% without lookahead to 5.1\% with the mixture over full-width depths 1--5.
@@ -363,4 +367,13 @@ This work built a linear model over named chess principles, pooled across rating
     \bottomrule
   \end{tabularx}
 \end{table}
+\section{Search details}
+\label{app:search}
+
+\paragraph{Selection} At each layer of the opponent's replies, the search keeps all forcing replies and the six quiet replies with the lowest one-ply value $V(s_{ar})$ for the player. At each layer of the player's follow-ups, it keeps all forcing moves and the twelve quiet moves with the highest static value after the move. At depth 3, for example, each move $a$ has its forcing and six quiet replies, each of these has its forcing and twelve quiet follow-ups, and each of those has its forcing and six quiet replies again. A quiet reply that is not searched enters the softmin (or the minimum, deeper in the tree) at its one-ply value, plus the average change in value of the searched replies at the same node when they were searched deeper. This is a reduction in the spirit of engines' late move reductions, with no fitted parameter. Three rounds of selections were compared with full width at depth 2 on the development sample, with a bar of 0.01 nats set in advance; this selection lost 0.009.
+
+\paragraph{Leaf resolution} The tactical features are not used at the leaves. Instead, captures and promotions still pending at a leaf are played out by a short material-only search (at most six plies, with check evasions in the first two), in the spirit of a quiescence search~\cite{shannon1950}, and the leaf is scored at the quiet position at the end of the best material line. Because this depends only on material, the search runs once and each band's leaf values are one dot product per leaf.
+
+\paragraph{Implementation} The features and the search were written in Rust, about 200 times faster than the Python reference and identical to it on every position tested. The same code compiles to WebAssembly for the demo.
+
 \end{document}
