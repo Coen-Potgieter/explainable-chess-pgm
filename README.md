@@ -6,6 +6,13 @@ An interpretable model of how chess players at different ratings choose their mo
 a 2000 would play in any position, or play a bot that imitates a rating while a coach explains each
 move. Everything runs in your browser.
 
+**[Read the paper](docs/paper/main.pdf)** (14 pages). The full write-up, with every experiment, is the
+[report](docs/report/main.pdf).
+
+<!-- Demo GIF: save it as docs/demo.gif and uncomment the line below.
+![The demo comparing what a 1200 and a 2000 would play](docs/demo.gif)
+-->
+
 ## The idea
 
 Each legal move is scored by a weighted sum of named chess principles: material, king safety,
@@ -40,12 +47,13 @@ On 56,000 held-out positions from Lichess rapid games (players never seen in tra
 - **Honest limits.** The model trails Maia-1 by 0.46 nats (Maia-2 is no closer), and its bots don't avoid bad moves the way
   strong humans do: their blunder rate barely falls with rating, while humans' falls threefold.
 
-The full write-up is the report: [`docs/report/main.pdf`](docs/report/main.pdf).
+More in the [paper](docs/paper/main.pdf); the full write-up is the [report](docs/report/main.pdf).
 
 ## Repository
 
 | Path | What |
 |:--|:--|
+| [`docs/paper/`](docs/paper/) | The paper (LaTeX; `main.pdf` is built) |
 | [`docs/report/`](docs/report/) | The report (LaTeX; `main.pdf` is built) |
 | [`docs/research-log.md`](docs/research-log.md) | Lab notebook: every decision, bug and negative result, in order |
 | [`docs/design.md`](docs/design.md) | Design, with every hypothesis written down before its run |
@@ -112,3 +120,20 @@ curl -s https://database.lichess.org/standard/lichess_db_standard_rated_2026-11.
 .venv/bin/python scripts/play_final.py ...                # Elo of the final bots
 .venv/bin/python scripts/build_web_v3.py && bash scripts/build_wasm.sh   # demo bundle
 ```
+
+## Citation
+
+If you use this work, please cite the paper:
+
+```bibtex
+@misc{potgieter2026interpretable,
+  title  = {An Interpretable, Rating-Conditioned Model of Human Chess Moves with Shallow Lookahead},
+  author = {Potgieter, Gerhardus Coenraad},
+  year   = {2026},
+  url    = {https://github.com/coen-potgieter/explainable-chess-pgm}
+}
+```
+
+## Licence
+
+The code is released under the [MIT licence](LICENSE).

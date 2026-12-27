@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "An Interpretable, Rating-Conditioned Model of Human Chess Moves with Shallow Lookahead"
+type: software
+authors:
+  - family-names: Potgieter
+    given-names: Gerhardus Coenraad
+repository-code: "https://github.com/coen-potgieter/explainable-chess-pgm"
+url: "https://coen-potgieter.github.io/explainable-chess-pgm/"
+license: MIT
+date-released: "2026-12-27"
+preferred-citation:
+  type: article
+  title: "An Interpretable, Rating-Conditioned Model of Human Chess Moves with Shallow Lookahead"
+  authors:
+    - family-names: Potgieter
+      given-names: Gerhardus Coenraad
+  year: 2026
+  url: "https://github.com/coen-potgieter/explainable-chess-pgm"
