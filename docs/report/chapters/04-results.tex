@@ -604,19 +604,74 @@ Lookahead adds 3.5 points of top-1 accuracy (37.5\% $\to$ 41.0\%) and 4 of top-3
 
 Depth 4 was started and stopped. It needed about seven hours on the laptop, and it died at 5,100 of 17,500 positions in the rare memory fault described in \cref{ch:method}. The ladder had answered its question, and the browser demo could not afford depth 4 anyway, so it was not rerun and \textbf{H33 was not tested}.
 
-\section{Full Width at Depths 3--6 (Pending)}
+\section{Full Width at Depths 3--6}
 \label{sec:res-fullwidth}
 
-The candidate ladder bounds the full-width gains from below. To measure them, the full-width tree was searched by exact alpha-beta (\cref{sec:method-ladder}) on the cloud machine at depths 3 to 6. Before the run, alpha-beta was checked to be bit-identical to the plain search at depths 2 and 3 on 30 positions and at depth 4 on 4, each under four move orderings, and the cloud machine reproduced local outputs bit for bit. The measured cost per position on the cloud machine was 0.33 seconds at depth 4, 1.3 at depth 5 and 13.6 at depth 6, so about 66 hours for depth 6 on the 17,500 positions. The hypotheses, fixed before the run:
+The candidate ladder only estimated the full-width gains. To measure them, the full-width tree was searched by exact alpha-beta (\cref{sec:method-ladder}) on the cloud machine at depths 3 to 6. Before the run, alpha-beta was checked to be bit-identical to the plain search at depths 2 and 3 on 30 positions and at depth 4 on 4, each under four move orderings, and the cloud machine reproduced local outputs bit for bit. The measured cost per position on the cloud machine was 0.33 seconds at depth 4, 1.3 at depth 5 and 13.6 at depth 6, so about 66 hours for depth 6 on the 17,500 positions. The hypotheses, fixed before the run:
 \begin{itemize}
   \item \textbf{H35.} Full width at depth 3 beats candidates at depth 3 (2.0126) by more than 0.005.
   \item \textbf{H36.} Full-width step gains keep shrinking: depth 2 $\to$ 3 gains less than depth 1 $\to$ 2 (+0.038), depth 3 $\to$ 4 less than depth 2 $\to$ 3, and so on to depth 6.
   \item \textbf{H37} (descriptive). In the mixture over full-width depths 0--6, the weight on deeper components rises with rating.
 \end{itemize}
 
-\begin{center}
-\fbox{\parbox{0.9\textwidth}{\textbf{TODO (pending results).} The depth 3--6 full-width runs are still on the cloud machine. When they finish: fit each depth as a mixture with depth 0 and one mixture over depths 0--6 (as \cref{tab:ladder}); report the gains with 90\% intervals; state the verdicts on H35--H37; and add the blunder rate per depth, to see how much of the excess of \cref{sec:res-blunders-v3} deeper principled search removes. Source: \texttt{results/v3/search\_ladder\_full.md} (to be written).}}
-\end{center}
+Depths 3, 4 and 5 finished, each with five random positions recomputed alone and identical; depth 6 is still running. \Cref{tab:fullwidth} gives the results, fitted exactly as the candidate ladder (\texttt{fit\_b.py}, mixtures with depth 0; \texttt{results/v3/search\_fullwidth.md}).
+
+\begin{table}[htbp]
+  \centering
+  \caption[Full width at depths 1--5.]{Full width at depths 1--5 on the development subsample (7,000 validation positions): gain in NLL over v3f (2.1467) and over the previous depth (step), with 90\% intervals. Each depth is mixed with depth 0.}
+  \label{tab:fullwidth}
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    \textbf{Model} & \textbf{NLL} & \textbf{Gain over v3f} & \textbf{Step} \\
+    \midrule
+    Depth 1 & 2.0499 & $+0.097$ & \\
+    Depth 2 & 2.0124 & $+0.134$ & $+0.038$ \ci{0.030}{0.045} \\
+    Depth 3 & 1.9979 & $+0.149$ & $+0.015$ \ci{0.008}{0.021} \\
+    Depth 4 & 1.9801 & $+0.167$ & $+0.018$ \ci{0.012}{0.024} \\
+    Depth 5 & 1.9704 & $+0.176$ & $+0.010$ \ci{0.005}{0.015} \\
+    Depths 1--5, one mixture$^a$ & \textbf{1.9653} & $\mathbf{+0.181}$ \ci{0.167}{0.196} & $+0.005$ \ci{0.001}{0.009} \\
+    \midrule
+    Candidates, depth 3 (\cref{tab:ladder}) & 2.0126 & $+0.134$ & \\
+    Candidates, depths 1--3, one mixture & 2.0007 & $+0.146$ & \\
+    \bottomrule
+    \multicolumn{4}{@{}l}{\footnotesize $^a$ Last column: gain over depth 5 alone.} \\
+  \end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{H35 holds.} Full width at depth 3 beats candidates at depth 3 by 0.015 \ci{0.010}{0.019}, three times the bar of 0.005. The selection costs more with depth: 0 at depth 1, 0.009 at depth 2, 0.015 at depth 3.
+  \item \textbf{H36 fails.} The step gains do not shrink steadily: depth 3 $\to$ 4 gains 0.018, more than depth 2 $\to$ 3 (0.015), and depth 4 $\to$ 5 gains 0.010. Steps that end on the player's own move (depths 2 and 4) gain more than those that end on the opponent's reply, the odd--even pattern familiar from minimax search. Depth still pays at depth 5.
+  \item \textbf{H37 holds, with the same outlier.} In the mixture over depths 0--5, the share with no lookahead falls from 0.50 at 1000 to 0.09 at 2200, and the share at depth 3 or more rises from 0.38 to 0.85. The 1600 band is again an outlier (0.10 and 0.83), as in the candidate ladder. The shares of individual depths are noisy, since neighbouring depths make similar predictions; their sum over the deeper depths is the stable quantity.
+\end{itemize}
+
+Full width at depth 5 alone beats the final model's candidate mixture by 0.030 nats, and the mixture over depths 1--5 reaches $+0.181$, against $+0.218$ for Stockfish's depth-10 verdict fitted the same way: deeper principled search closes about half of the gap that the candidate ladder left to Stockfish. The final model keeps the depth-3 candidate search, which the browser demo can afford (about 1.3 seconds per position and band); depth 5 at full width takes about 1.3 seconds per position on 32 cores.
+
+\paragraph{Blunders by depth}
+Deeper search removes about half of the bots' excess blunders and starts a gradient with rating (\cref{tab:blunders-depth}; \texttt{scripts/blunders\_depth.py}). Over all bands, a bot sampling from v3f blunders on 16.8\% of moves, from depth 3 at full width 13.0\%, and from the mixture over depths 1--5 11.9\%, against 6.8\% for humans: the excess falls from 10.0 to 5.1 points. With all depths the rate falls from 13.9\% at 1000 to 9.8\% at 2200, a factor of 1.4, where v3f's stays flat; humans' falls by a factor of 3.2. Playing the most likely move, the all-depths bot blunders at 5.1\% at 1000 and 4.2\% at 2200 (humans 10.4\% and 3.3\%), while v3f's top move gets \emph{worse} with rating (8.7\% to 11.9\%). So deeper principled search fixes part of the blunder problem, mostly at high ratings, but not the gradient: the residual is the softmax tail and judgement the principles lack (\cref{sec:res-blunders-v3}).
+
+\begin{table}[htbp]
+  \centering
+  \caption[Blunder rate by full-width depth.]{Blunder rate (Lichess's rule) of bots built from full-width mixtures on the development subsample (7,000 validation positions), against humans.}
+  \label{tab:blunders-depth}
+  \small
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+     & \multicolumn{3}{c}{\textbf{Sampling}} & \multicolumn{3}{c}{\textbf{Most likely move}} \\
+    \cmidrule(lr){2-4}\cmidrule(l){5-7}
+    \textbf{Model} & \textbf{1000} & \textbf{2200} & \textbf{All} & \textbf{1000} & \textbf{2200} & \textbf{All} \\
+    \midrule
+    Humans & 10.4\% & 3.3\% & 6.8\% & & & \\
+    v3f & 17.0\% & 17.7\% & 16.8\% & 8.7\% & 11.9\% & 10.0\% \\
+    Depth 1 & 15.6\% & 14.6\% & 14.8\% & 7.7\% & 7.9\% & 7.5\% \\
+    Depth 3 & 14.5\% & 11.8\% & 13.0\% & 5.4\% & 5.7\% & 5.8\% \\
+    Depth 5 & 13.9\% & 10.0\% & 12.1\% & 4.8\% & 4.5\% & 5.0\% \\
+    Depths 1--5, one mixture & 13.9\% & 9.8\% & 11.9\% & 5.1\% & 4.2\% & 5.1\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Depth 6 is pending (\cref{sec:pending}).
 
 \section{A Free Latent as a Yardstick}
 \label{sec:res-latent}
@@ -692,7 +747,7 @@ On the 7,000 validation positions, refitting the root weights together with B ga
 The 20,000-position preview was already right for the final model (1.9496 against 1.9487 with all the data): with about 40 parameters, B is saturated long before 420,000 positions. Refitting the root weights gains 0.008 nats on test but loses 0.5 points of top-1 and the official hierarchical weights the explanations use. The careless component adds 0.014 (fixed weights) to 0.024 nats (refitted weights). Its meaning depends on the weights: with refitted weights it is careless (utilities scaled by $\kappa = 0.26$, a share falling from 16\% at 1000 to 9\% at 2200), but with the fixed official weights it fits as a \emph{sharper} copy ($\kappa = 3.16$, a share rising from 17\% to 23\%), correcting a temperature that the official weights, fitted without lookahead, get slightly wrong once lookahead is added.
 
 \paragraph{Maia}
-Maia-1 stays far ahead, by 0.46 nats and 9 points of top-1, in every band and phase. By phase, the NLL gap is 0.43 in openings, 0.48 in middlegames and 0.43 in endgames; the top-1 gap is 7, 10 and 11 points. Measured from a uniform guess over the legal moves (about 3.3 nats on the first test split; not recomputed on the second), the final model covers roughly three quarters of the distance Maia covers.
+Maia-1 stays far ahead, by 0.46 nats and 9 points of top-1, in every band and phase. By phase, the NLL gap is 0.43 in openings, 0.48 in middlegames and 0.43 in endgames; the top-1 gap is 7, 10 and 11 points. Measured from a uniform guess over the legal moves (3.271 nats on this test split), the final model covers 74\% of the distance Maia-1 covers.
 
 Maia-2~\cite{tang2024}, a single network conditioned on both players' ratings, was scored the same way: the rapid model, its raw policy masked to the legal moves, on the same positions and weights (\texttt{scripts/run\_maia2.py}). With the players' real ratings it scores 1.526 nats, 50.5\% top-1 and 78.9\% top-3, slightly \emph{behind} Maia-1 (by 0.039 \ci{0.034}{0.044} nats), and 0.423 \ci{0.414}{0.430} ahead of the final model. Given only the band centre for both players, the information our model gets, it scores the same (1.526). A likely reason it trails Maia-1 is that it sees only the board, while Maia-1 also sees the previous positions of the game. So the gap to a neural predictor is not an artefact of an old baseline: the newer network is no closer.
 
@@ -745,7 +800,7 @@ What kind of blunders does the model find plausible? Forty ``excess'' blunders p
   \end{tabular}
 \end{table}
 
-Clustered errors were checked as well: among players with at least two sampled positions in a game, a blunder is 1.55 \ci{1.2}{1.9} times as likely when another of their positions in that game was a blunder, suggestively at 1000--1600 and not from 1800 up. But game history is the same for every legal move of a position, so in a softmax it can only change how careless a decision is, not which moves are bad, and it cannot fix the flat gradient. The verdict, pending the blunder rates of the deeper full-width searches, is a stated limitation of the model.
+Clustered errors were checked as well: among players with at least two sampled positions in a game, a blunder is 1.55 \ci{1.2}{1.9} times as likely when another of their positions in that game was a blunder, suggestively at 1000--1600 and not from 1800 up. But game history is the same for every legal move of a position, so in a softmax it can only change how careless a decision is, not which moves are bad, and it cannot fix the flat gradient. Deeper full-width search removes about half of the excess but not the flat gradient (\cref{sec:res-fullwidth}), so the verdict is a stated limitation of the model.
 
 \section{Playing Strength of the Final Model}
 \label{sec:res-elo-final}

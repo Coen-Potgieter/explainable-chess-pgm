@@ -11,7 +11,8 @@ across rating bands. Stretch goal: latent plans.
 
 - Design: `docs/design.md`; lab notebook: `docs/research-log.md`; report: `docs/report/` (LaTeX,
   build with `latexmk -pdf main.tex` there; `main.pdf` is committed; figures of Part II from
-  `scripts/report_figures_v3.py`). `docs/report.md` is an outdated first-stage summary.
+  `scripts/report_figures_v3.py`); short paper draft: `docs/paper/` (same build; reuses the report's
+  figures); plan: `docs/publication-plan.md`. `docs/report.md` is an outdated first-stage summary.
 - Reading list: `docs/reading-list.md`
 
 ## Working style

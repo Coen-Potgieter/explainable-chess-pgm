@@ -1,0 +1,247 @@
+% Short paper from Part II of docs/report. Build: latexmk -pdf main.tex (from docs/paper/).
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[british]{babel}
+\usepackage{csquotes}
+\usepackage{microtype}
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,tabularx}
+\usepackage{graphicx}
+\graphicspath{{../report/figures/}}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{enumitem}
+\setlist{itemsep=1pt,topsep=3pt}
+\usepackage{xcolor}
+\usepackage[backend=biber,style=ieee,maxnames=4]{biblatex}
+\addbibresource{references.bib}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\newcommand{\w}{\mathbf{w}}
+\newcommand{\x}{\mathbf{x}}
+\newcommand{\feat}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\ci}[2]{[#1,\,#2]}
+\DeclareMathOperator{\softmin}{softmin}
+\DeclareMathOperator{\softmax}{softmax}
+\newcommand{\pending}[1]{\textcolor{red}{[#1]}}
+
+\title{Stronger Players Look Further Ahead:\\An Interpretable, Rating-Conditioned Model of Human Chess Moves}
+\author{Gerhardus Coenraad Potgieter\\\small Independent researcher \pending{email}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Neural networks such as Maia predict which move a human of a given rating will play, but they do not say why. We build a model that does: a hierarchical Bayesian conditional logit over 44 named chess principles, with weights that follow a random walk across seven rating bands (1000--2399) and six game phases, plus a shallow search that scores the positions a few plies ahead with the player's own principles. A mixture over search depths, fitted per band, decides how often a player looks ahead and how far. Every prediction splits exactly into a principles part and a lookahead part. On 56,000 held-out positions from Lichess rapid games, by players not seen in training, the model reaches 1.949 nats per move and 42.7\% top-1 accuracy, against 2.050 without the search and 1.488 and 1.526 for Maia-1 and Maia-2. The gain from lookahead grows steadily with rating (0.057 nats at 1000, 0.152 at 2200), and, without being told to, the model gives more weight to deeper search for stronger players: the share of decisions looking three plies ahead rises from 12\% to 34\%. Bots that play the model's most likely move gain about 245 Elo from the search. The model does not capture how strong players avoid bad moves: bots sampling from it blunder at nearly the same rate at every rating, while humans' blunder rate falls threefold. We release the code and a browser demo that runs the model and its explanations.
+\end{abstract}
+
+\section{Introduction}
+
+Chess engines play far beyond any human, and neural networks trained on online games now predict human moves well: Maia~\cite{mcilroyyoung2020} and Maia-2~\cite{tang2024} give the move a player of a given rating actually chose about half of the time. Neither explains a prediction. An engine's evaluation is not a human's, and a policy network's reasons are spread across millions of parameters. For a player who wants to know what a stronger player would do in their position, and why, a prediction without reasons is of limited use.
+
+We ask how far an interpretable model can go. Each legal move is scored by a weighted sum of named principles (material, king safety, centre control, development, what players at one's rating usually play in this opening), and a softmax over the legal moves gives the probability of each. The weights vary with rating under a hierarchical random-walk prior, so that ``a 2000 plays d3 here because they weigh the centre more'' is a statement about fitted parameters with intervals. On top, a shallow search plays out the opponent's replies and the player's follow-ups, and scores the resulting positions with the player's own principles. How far a player looks is not observed, so the search depth is a latent variable per decision, with shares fitted per rating.
+
+The contributions are:
+\begin{itemize}
+  \item \textbf{A model} that combines a hierarchical conditional logit over 44 principles (1,848 weights over seven bands and six phase cells) with a depth mixture over a search scored by those same principles, and keeps an exact split of every prediction into principles and lookahead (\cref{sec:model}).
+  \item \textbf{A measurement of what interpretability costs and what search adds}, on held-out players: lookahead improves the fit at every rating and more for stronger players, and the model stays 0.42--0.46 nats behind two generations of Maia (\cref{sec:results}).
+  \item \textbf{Evidence from chess that stronger players plan deeper.} The depth shares are free per band, yet the weight on deeper search rises with rating, as van Opheusden et al.~\cite{vanopheusden2023} found for a simpler game.
+  \item \textbf{Negative results} reported as such: a flat blunder gradient, and explanation text that was wrong while the numbers behind it were right (\cref{sec:explanations}).
+\end{itemize}
+
+\section{Related Work}
+
+\paragraph{Predicting human moves}
+Maia~\cite{mcilroyyoung2020} trained one network per rating level on Lichess games to predict the human move rather than the best one; Maia-2~\cite{tang2024} replaced these with a single network conditioned on both players' ratings. Individual players can be modelled by fine-tuning~\cite{mcilroyyoung2022}, and Allie~\cite{zhang2025} adds a time-adaptive search to a model trained on human games. These models are accurate and opaque; ours is the reverse, and we use Maia as the reference for what is lost.
+
+\paragraph{Engine-based models of human play}
+Regan and Haworth~\cite{regan2011} model a player's move as a choice among engine-evaluated alternatives with a sensitivity parameter, which yields an ``intrinsic'' rating. Guid and Bratko~\cite{guid2006} rate players by the engine-measured quality of their moves, and Anderson et al.~\cite{anderson2017} show that the difficulty of a position predicts errors better than skill or time does. These models explain moves through an engine's evaluation; ours explains them through named principles and a search over those principles. We use Stockfish only as a reference.
+
+\paragraph{Planning depth}
+De Groot~\cite{degroot1965} and Chase and Simon~\cite{chase1973} found that masters do not search much deeper than weaker players but perceive positions better. Van Opheusden et al.~\cite{vanopheusden2023} fitted a best-first search model to human play in four-in-a-row and found that planning depth does increase with expertise. Our depth mixture is a simpler, parametric version of that question for chess.
+
+\paragraph{Choice models}
+The conditional logit~\cite{mcfadden1974,train2009} is the base model, and the softmin over the opponent's replies is a quantal response~\cite{mckelvey1995}: the player expects dangerous replies but not always the worst one. The choice set is all legal moves; a consideration set~\cite{manski1977} is the natural extension (\cref{sec:discussion}). Concepts in strong chess networks have been probed after the fact~\cite{mcgrath2022}; our model is interpretable by construction, and we test whether its explanations read faithfully~\cite{jacovi2020}.
+
+\section{Data}
+\label{sec:data}
+
+All games are from the Lichess database~\cite{lichessdb} for November 2026. Of 95M games scanned, we kept rated rapid games at 10+0 and 10+5 with both players in the same rating band (seven bands of 200 points from 1000 to 2399). Players, not games, are split 80/10/10 into training, validation and test by a hash of the username; validation and test positions are moves by validation or test players only, so no player's moves appear in two splits. Per band we sampled 15,000 training, 2,000 validation and 2,000 test games and four positions per game, with endgames oversampled ten times; each position carries a weight $w$ that restores the natural phase mix in every reported metric. This gives 532,000 positions: 420,000 for training and 56,000 each for validation and test (8,000 per band).
+
+Two features need the moves other players chose in the same opening line: the share of players in the mover's band, and of players rated 2200 or more, who chose each move. These counts come from the first 16 plies of 9.7M training-split games of the month, with leave-one-out for training positions.
+
+The search was developed on an earlier, smaller sample of the same month that has Stockfish scores for every legal move (10,500 training and 7,000 validation positions), so that it could be compared with Stockfish. Its games were split by game rather than by player.
+
+\section{Model}
+\label{sec:model}
+
+\subsection{Principles}
+For a position $s$ whose mover is in band $b$, with phase cell $c$, each legal move $a$ has utility $U(a) = \w_{b,c} \cdot \x(s,a)$ and probability $P(a \mid s) = \exp U(a) / \sum_{a'} \exp U(a')$. The 44 features are of two kinds. \emph{Move features} describe the move itself: what it captures by static exchange, whether it develops a piece, castles, recaptures or responds to the opponent's last move, which piece type moves, and the two popularity shares. \emph{Position features} describe the position after the move, own side minus opponent: material, mobility, king safety and cover, pawn structure, centre control, threats and what the opponent can win by capturing, and in endgames king activity and passed pawns. The six cells are the opening (moves 1--10), middlegames with and without queens, and queen, rook and minor-piece endgames.
+
+\subsection{Hierarchical prior}
+Weights are partially pooled across bands and cells. For feature $f$ and cell $c$,
+\begin{equation}
+  w_{0,c,f} = \mu_f + \sigma_f z_{c,f}, \qquad w_{b,c,f} = w_{b-1,c,f} + \tau_f \epsilon_{b,c,f}, \qquad z, \epsilon \sim \mathcal{N}(0,1),
+\end{equation}
+with $\mu_f \sim \mathcal{N}(0, 2^2)$ and $\sigma_f, \tau_f \sim \text{HalfNormal}(0.5)$. The six cells of the lowest band share a mean, and each cell's weights follow a Gaussian random walk over the seven bands, so neighbouring ratings borrow strength and the step size $\tau_f$ says how much feature $f$ changes with skill. We fit the posterior by mean-field stochastic variational inference in NumPyro~\cite{phan2019} on the 420,000 training positions (800 Adam steps) and use the posterior mean weights below, with 200 posterior draws for intervals.
+
+\subsection{Lookahead with the player's own principles}
+For a move $a$ leading to $s_a$, the search alternates the opponent's replies and the player's follow-ups to depth $k$ (plies after the move). Leaves are scored by the position part of the model itself, $V(t) = \mathbf{v}_{b,c} \cdot \tilde{\bm\phi}(t)$, with the frozen posterior mean weights of the 20 position features that do not themselves anticipate the next move; captures and promotions at a leaf are first played out by a short material-only resolution. Below the first layer of replies, follow-ups take the maximum and later replies the minimum. The first layer is soft: the player expects the opponent to find dangerous replies but not always the worst, through a softmin with temperature $T_b$. The lookahead term is what the search adds to the static value of the move,
+\begin{equation}
+  \Delta_k(a) = \softmin_{T_b}\big\{\text{leaf}_k(s_{ar}) : r\big\} - V(s_a).
+\end{equation}
+Depth is a latent choice per decision, with shares $\rho_{b,k}$ per band:
+\begin{equation}
+  P(a \mid s) = \sum_{k=0}^{3} \rho_{b,k}\, \softmax_a\big(U(a) + \beta_b \Delta_k(a)\big), \qquad \Delta_0 \equiv 0.
+  \label{eq:mixture}
+\end{equation}
+The principle weights are shared by all components, so the mixture trades only probability mass between depths. The search's own parameters, $\rho_{b,k}$, $T_b$ and a scale $\beta_b$ per band (about 40 numbers), are fitted by maximum likelihood with the principle weights held fixed. Fitting the leaf evaluator jointly with the search was tested on the development sample and gained at most 0.009 nats, so the model stays two-stage.
+
+\paragraph{Pruning}
+At full width, depth 2 already has about 30,000 leaves per position. The final model therefore searches a selection: all forcing moves (captures, promotions, checks), plus the six quiet replies that are most dangerous after a one-ply check and the twelve quiet follow-ups with the highest static value. Quiet replies that are not searched enter the softmin at their one-ply value shifted by the mean deepening shift of the searched replies, with no fitted parameter. The selection was chosen in three pre-registered rounds against full width at depth 2 (within 0.01 nats). A Rust implementation of the features and search, about 200 times faster than the Python reference and identical to it, made the searches feasible; the same code compiles to WebAssembly for the demo.
+
+\paragraph{An exact split}
+For two moves at one band, $\log P(a) - \log P(a') = [U(a) - U(a')] + R(a,a')$: a principles part, which is a sum of per-feature terms with posterior intervals, and a lookahead remainder $R$, which can be shown per depth with the line behind the move's most dangerous reply.
+
+\section{Evaluation Protocol}
+
+\paragraph{Metrics} Negative log-likelihood (NLL, nats per move) of the played move, top-1 and top-3 accuracy, all weighted by $w$. Intervals on differences are paired, resampling games (90\%). A uniform guess over the legal moves scores 3.271 nats on the test split.
+
+\paragraph{Development and the test split} Features, phase cells, search variants, pruning and depths were chosen on validation data, each step with hypotheses and bars written down before running. The test split was scored twice. A preview, with the search fitted on 20,000 training positions, scored the candidate model at the time (with an extra ``careless'' mixture component) at 1.9356 nats. Two decisions followed: to fit the search on the whole training split, and to drop the careless component (it improves NLL by 0.014 but has no explanatory role and an unstable meaning). Both are disclosed here; the final model scores within 0.001 nats of its own preview (1.9487 against 1.9496).
+
+\paragraph{References} Maia-1 is scored with the network nearest each band's centre (capped at 1900), with the game history, one node, policy temperature 1; Maia-2 with its rapid model and raw policy. Neither was tuned. Maia was trained on games up to 2019 and our test games are from 2026.
+
+\paragraph{Playing strength} Bots play the model's most likely move, sample from it, or sample among its top three. They are rated by a Bradley--Terry fit against Maia-1's networks at 1100, 1500 and 1900 playing their top policy move, anchored at the Lichess rapid ratings of the corresponding Lichess bots (1533, 1617, 1727), from ten fixed openings with both colours; three fixed-depth open-source Lichess bots~\cite{morlock} check the extrapolation below the anchors.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Prediction on held-out players}
+
+\begin{table}[t]
+  \centering
+  \caption{Test split (56,000 positions, held-out players; weighted). Our models are fitted on the 420,000 training positions; the Maia networks are pretrained. Ablations are fitted the same way.}
+  \label{tab:main}
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    \textbf{Model} & \textbf{NLL} & \textbf{Top-1} & \textbf{Top-3} \\
+    \midrule
+    Uniform over legal moves & 3.271 & 5.4\% & -- \\
+    Principles, weights per band (maximum likelihood) & 2.084 & 39.1\% & 66.5\% \\
+    Principles, hierarchical, six cells & 2.050 & 39.9\% & 67.4\% \\
+    \textbf{Principles and lookahead (final)} & \textbf{1.949} & \textbf{42.7\%} & \textbf{70.6\%} \\
+    \midrule
+    Ablation: principle weights refitted with the search & 1.941 & 42.2\% & 70.3\% \\
+    Ablation: final and a temperature-mixture component & 1.935 & 42.8\% & 70.5\% \\
+    \midrule
+    Maia-2, rapid, real ratings of both players & 1.526 & 50.5\% & 78.9\% \\
+    Maia-1, matched network & 1.488 & 51.9\% & 80.1\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\Cref{tab:main} gives the main result. Lookahead improves on the principles alone by 0.101 nats \ci{0.098}{0.106} and 2.8 points of top-1. Refitting the principle weights together with the search gains another 0.008 nats but loses half a point of top-1 and the hierarchical weights the explanations use, so the final model keeps them fixed. Measured from the uniform guess, the final model covers 74\% of the distance Maia-1 covers. Maia-2 scores slightly behind Maia-1 here (by 0.039 \ci{0.034}{0.044} nats, in every band), and the same with band-centre ratings in place of the real ones; a likely reason is that it sees only the board while Maia-1 also sees the game's previous positions. The gap of 0.42--0.46 nats to both is the price of the interpretable form, and it is largest in middlegames.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{v3_depth_mix.png}
+  \caption{Left: fitted share of decisions at each search depth, by band. Right: test-split NLL gain of the final model over the principles alone, by band.}
+  \label{fig:depth}
+\end{figure}
+
+\subsection{Stronger players look further ahead}
+The gain from lookahead grows steadily with rating: 0.057, 0.073, 0.085, 0.101, 0.118, 0.124 and 0.152 nats from the 1000 to the 2200 band (\cref{fig:depth}, right). It is largest in endgames (1.762 $\to$ 1.643) and middlegames (2.145 $\to$ 2.020) and smallest in openings (1.981 $\to$ 1.933), where the popularity features already do much of the work.
+
+The depth shares are free per band apart from the random-walk prior, which ties neighbouring bands together without favouring any direction. Yet the share of decisions with no lookahead falls from 0.75 at 1000 to 0.51 at 2200, and the depth-3 share rises from 0.12 to 0.34, steadily from band to band (\cref{fig:depth}, left). The ordering is robust; the magnitudes are not. With the principle weights refitted, the depth-3 share at 2200 is 0.49, and on the development sample 0.54, because weights fitted without lookahead leave less work to the search. We read the shares as the weight the model gives to deeper components, not as how often players calculate.
+
+\paragraph{Deeper search, at full width}
+The final model searches a selection to depth 3. To see what the selection costs and whether depth keeps paying, the same tree was searched at full width on the development sample on a 32-core cloud machine, by exact alpha-beta below the first layer of replies (bit-identical to plain minimax). \Cref{tab:ladder} compares the two. \pending{Depth 6 is still running.} The selection costs more as depth grows (0.009 nats at depth 2, 0.015 \ci{0.010}{0.019} at depth 3), and depth keeps paying to depth 5, though not with steadily shrinking steps: steps that end on the player's own move (depths 2 and 4) gain more than those ending on the opponent's reply. The mixture over full-width depths 1--5 gains 0.181 nats, against 0.218 for Stockfish's depth-10 evaluation fitted the same way, so deeper principled search closes about half of the gap the selection leaves. The same ordering by rating appears: the share with no lookahead falls from 0.50 at 1000 to 0.09 at 2200 and the share at depth 3 or more rises from 0.38 to 0.85, with the 1600 band an outlier in both ladders. The final model keeps the depth-3 selection, which a browser can afford.
+
+\begin{table}[t]
+  \centering
+  \caption{Depth ladder on the development sample (7,000 validation positions): each depth mixed with depth 0, as \cref{eq:mixture}. Gain over the principles alone (2.147); step = gain over the previous depth, 90\% intervals.}
+  \label{tab:ladder}
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{\textbf{Selection (final model)}} & \multicolumn{2}{c}{\textbf{Full width}} \\
+    \cmidrule(lr){2-3}\cmidrule(l){4-5}
+    \textbf{Depth} & \textbf{Gain} & \textbf{Step} & \textbf{Gain} & \textbf{Step} \\
+    \midrule
+    1 & 0.097 & & 0.097 & \\
+    2 & 0.125 & 0.028 \ci{0.020}{0.036} & 0.134 & 0.038 \ci{0.030}{0.045} \\
+    3 & 0.134 & 0.009 \ci{0.004}{0.015} & 0.149 & 0.015 \ci{0.008}{0.021} \\
+    4 & & & 0.167 & 0.018 \ci{0.012}{0.024} \\
+    5 & & & 0.176 & 0.010 \ci{0.005}{0.015} \\
+    6 & & & \pending{} & \pending{} \\
+    All depths in one mixture & 0.146 & & 0.181 & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{What changes with rating}
+Moves are about equally predictable at every rating: the principles-only NLL varies by less than 0.06 nats across bands. What changes is the weights (\cref{fig:weights}). The weight on material rises steadily with rating in every cell (opening 3.7 $\to$ 5.3 per standard deviation), and so does the weight on not leaving material to capture (2.8 $\to$ 4.3). Stronger players follow their own band's opening choices more closely (1.72 $\to$ 2.64). One weight points against intuition: among moves equally popular at one's own rating, a move that 2200+ players favour more is slightly \emph{less} likely, at every band. Players copy their peers, not masters.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{v3_weights.png}
+  \caption{Posterior median and 90\% interval of selected weights, by band, in the opening, the middlegame with queens and rook endgames.}
+  \label{fig:weights}
+\end{figure}
+
+\subsection{Design checks}
+On the development sample, with Stockfish scores for every move, four comparisons test whether the search does what it is meant to.
+\begin{itemize}
+  \item \textbf{It is lookahead, not flexibility.} A mixture of the principles with flattened copies of themselves gains 0.022--0.026 nats; the search at depth 1 beats it by 0.075 \ci{0.064}{0.086}.
+  \item \textbf{Principles at the leaves beat material.} A material-only search fitted the same way gains 0.032 \ci{0.020}{0.043} nats less at depth 1 and 0.027 less at depth 2.
+  \item \textbf{Most of the gap to an engine is evaluation.} Stockfish's depth-10 evaluation, fitted as the same kind of mixture, gains 0.218 nats; our best search gains 0.146, about two thirds. Stockfish at depth 1 already gives 80\% of its depth-10 gain.
+  \item \textbf{A named mechanism against an unnamed one.} A free latent mixture over the same principles ($K = 8$ classes) gains 0.078; the search gains 0.146; together 0.197. The comparison is not like for like, since the search adds information (values of positions ahead) and the latent only reweights.
+\end{itemize}
+
+\subsection{Playing strength}
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{v3_elo.png}
+  \caption{Lichess rapid Elo of bots built from the model, by the band they imitate (90\% intervals about $\pm$60).}
+  \label{fig:elo}
+\end{figure}
+
+Lookahead makes the bots stronger (\cref{fig:elo}). Playing their most likely move, the final bots rate 1576--1765 on the Lichess rapid scale and the principles-only bots 1355--1519: the search adds 245 \ci{208}{286} Elo averaged over bands, and 200--300 in every band. The final bots also get stronger with the band they imitate, though less than the bands themselves: 2200 minus 1000 is 112 \ci{27}{181} Elo when playing the most likely move and 263 when sampling. Sampling bots are much weaker (1144--1407), because sampling occasionally picks a bad move.
+
+\subsection{Blunders}
+The model does not avoid bad moves the way strong humans do. On the development sample, with Lichess's rule (a drop of at least 0.3 in winning chance by Stockfish at depth 10), humans blunder on 10.4\% of moves at 1000 and 3.3\% at 2200. Bots sampling from the development fit of the model blunder at 14.7\% and 12.4\%: lookahead removes about a third of the excess over humans, but the bots' rate barely falls with rating. Part of the excess is the tail of a softmax over all legal moves, each obvious blunder getting a little probability; playing the most likely move removes most of it. Deeper search helps but does not close the gap: with the mixture over full-width depths 1--5, the sampling rate falls to 13.9\% at 1000 and 9.8\% at 2200, halving the excess over humans and starting a gradient (a factor of 1.4 against humans' 3.2), and its most likely move blunders at 4.2\% at 2200 against 3.3\% for humans. The rest is judgement the model lacks: of the blunders that the development model (with the temperature-mixture component) rates at 5\% or more at 1800--2200, only about 11\% lose material within the three plies its search sees, and 44\% lose no material at all along Stockfish's refutation.
+
+\section{Explanations}
+\label{sec:explanations}
+
+The exact split makes explanations a readout of the model. In the Two Knights Defence after 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6, the model gives a 1200 player 36\% for 4.Ng5 and 22\% for 4.d3, and a 2000 player 20\% and 49\%. It attributes the difference almost entirely to principles (a factor of about 3.8 towards d3) rather than lookahead (about 1.1): the 2000 band is less drawn to moving a knight, gives more weight to d3 being the more common choice at its own rating in this line, and values the centre control d3 keeps.
+
+Turning terms into sentences was harder than computing them. Three phrases were simply inverted: a feature that is minus the best capture the opponent has was phrased as ``leaves bigger captures'', one that is $-1$ when the opponent has mate in one as ``threatens mate'', and a king's distance to the pawns as ``closer''. When reasons were split into columns for each move, the clause carrying a weight's sign was dropped, so a property counting \emph{against} a move read as a reason for it. And piece-type features (``Ne8 moves a knight; Rae8 does not'') are true but explain nothing; they are base rates of moving each piece and are now merged into one ``habit'' term. None of these affected the model, and all were found by reading explanations in the demo. A faithful model does not guarantee faithful sentences; the text needs its own review.
+
+\section{Limitations and Discussion}
+\label{sec:discussion}
+
+\begin{itemize}
+  \item \textbf{Accuracy.} The model trails both Maia networks by 0.42--0.46 nats. Its value is the explanation, not the prediction.
+  \item \textbf{Depth shares.} Their ordering across ratings is the finding; their size depends on how the principle weights were fitted. Depth is also confounded with the softmin temperature and the scale $\beta_b$.
+  \item \textbf{Development sample.} The search was developed on an earlier sample split by game, not by player. Its popularity counts may include some of its own games, which would favour the popularity features equally for every compared model; the test results are not affected, since test players are excluded from the counts by construction.
+  \item \textbf{Test split.} It was scored twice (a preview and the final fit), and one decision, against the preview's numbers, followed the preview.
+  \item \textbf{Inference.} The weights come from one run of mean-field variational inference, which understates posterior uncertainty; on a reduced problem its posterior standard deviations were 0.82 times those of NUTS at the median.
+  \item \textbf{Ratings.} The Maia anchors span only 1533--1727, so ratings outside are extrapolated, and most-likely-move games are deterministic once the opening is set, so their intervals mostly reflect the choice of ten openings.
+  \item \textbf{Features.} The features are heuristics; a few weights are counter-intuitive and probably stand in for something else, and they surface in explanations.
+\end{itemize}
+
+The flat blunder gradient points to the most promising extension: a consideration set~\cite{manski1977}, so that obviously bad moves are not in the softmax at all, and a search that goes deeper in forcing lines with the number of replies considered fitted per rating.
+
+\section{Conclusion}
+A linear model over named principles, pooled across ratings and given a shallow search over its own principles, predicts human moves at 1.949 nats per move on held-out players: well behind neural networks, but with every prediction split into reasons. Lookahead helps at every rating and more for stronger players, and the model, free to choose, gives more weight to deeper search as rating rises. Code, results and a browser demo that runs the model and its explanations are available at \url{https://github.com/coen-potgieter/explainable-chess-pgm} and \url{https://coen-potgieter.github.io/explainable-chess-pgm/}.
+
+\paragraph{Use of AI assistance} \pending{Check and edit.} The author used an AI assistant (Claude, by Anthropic) for writing code, running analyses and drafting text. The research questions, the design decisions and the choice of what to report were the author's, and the author checked and is responsible for all content.
+
+\printbibliography
+\end{document}

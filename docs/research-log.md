@@ -1406,3 +1406,38 @@ expected replies (dropped). Open for a paper: a single SVI seed for v3f; recompu
 baseline on the second test split; check that the development subsample's games are not in the
 new popularity tables; related work (Anderson et al., McIlroy-Young 2022, Allie, de Groot, Guid &
 Bratko, McGrath et al. 2022, Ruoss et al. 2024, consideration-set models).
+
+## 2026-12-27: full width at depths 1-5 (design §3.12), blunders by depth
+
+Depths 3, 4, 5 fetched from the cloud VM (`B_d{3,4,5}ab_rs.npz`, each 5/5 positions identical when
+rerun alone); depth 6 still running (21% on 2026-12-26 evening, about 39 h left).
+`fit_b.py --suffix _rs --out _fullwidth --mixture-only --modes d1full d2full d3ab d4ab d5ab --combine ...`,
+`scripts/report_fullwidth.py`; `results/v3/search_fullwidth.md`. Development subsample, 7,000 validation:
+
+| Full width | NLL | Gain over v3f | Step |
+|:--|--:|--:|--:|
+| Depth 1 | 2.0499 | +0.097 | |
+| Depth 2 | 2.0124 | +0.134 | +0.038 [0.030, 0.045] |
+| Depth 3 | 1.9979 | +0.149 | +0.015 [0.008, 0.021] |
+| Depth 4 | 1.9801 | +0.167 | +0.018 [0.012, 0.024] |
+| Depth 5 | 1.9704 | +0.176 | +0.010 [0.005, 0.015] |
+| Depths 1-5, one mixture | **1.9653** | **+0.181** [0.167, 0.196] | +0.005 over depth 5 |
+
+- **H35 holds:** full width beats candidates at depth 3 by 0.015 [0.010, 0.019] (bar 0.005).
+- **H36 fails:** 3 → 4 gains more than 2 → 3. Steps ending on our own move (even depths) gain more
+  (odd-even effect). Depth still pays at 5.
+- **H37 holds** (1600 outlier again): no lookahead 0.50 → 0.09, depth ≥ 3 share 0.38 → 0.85.
+- The all-depths mixture closes about half of the candidate ladder's gap to Stockfish's depth-10
+  mixture (+0.146 → +0.181, vs +0.218). The final model keeps the depth-3 candidates (browser cost).
+
+**Blunders by depth** (`scripts/blunders_depth.py`, `results/v3/blunders_depth.md`; same rule and
+positions as `blunders_final.md`): sampling bots, all bands, v3f 16.8%, depth 3 13.0%, all depths
+11.9% (humans 6.8%): the excess halves (10.0 → 5.1 points). All depths 13.9% at 1000 → 9.8% at 2200
+(×1.4; humans ×3.2). Most-likely-move bots: all depths 5.1% → 4.2% (humans 10.4% → 3.3%); v3f's top
+move gets worse with rating (8.7% → 11.9%).
+
+**Also:** uniform baseline on the second test split 3.271 nats (final model covers 74% of
+Maia-1's distance). Leakage check on the development subsample: cannot be verified (the first
+dataset kept no player names); its games may be in the popularity counts without leave-one-out.
+Affects only development-subsample comparisons, equally for all models; the test split is clean by
+construction. Stated as a limitation. Paper draft started in `docs/paper/` (depth 6 marked pending).

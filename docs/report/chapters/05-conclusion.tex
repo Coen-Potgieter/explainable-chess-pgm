@@ -12,7 +12,7 @@ The first stage fitted 34 features (10 tactical and 24 principle features) to 28
   \item \textbf{Skill shows up as weights, not as predictability.} Moves are about equally predictable at every rating. What changes is how features are weighted, above all material and not leaving material to capture, whose weights rise steadily with rating in every phase; stronger players also follow their own band's opening book more closely.
   \item \textbf{Principles matter most in quiet openings,} where they carry about 70\% of the unique explanatory gain, and almost not at all in tactical positions (first stage). In the second stage, much of the opening gain came from a bounded lookup of what players at each rating actually play.
   \item \textbf{Features matter far more than data.} New features gained 0.12 nats; nearly doubling the data gained under 0.01.
-  \item \textbf{Stronger players look further ahead.} A search scored by the player's own principles improves the fit at every rating, and more for stronger players (0.057 nats at 1000, 0.152 at 2200 on test). The fitted share of decisions that look three plies ahead rises from 12\% to 34\% across the bands, without the model being told to order them. The ordering is robust; the magnitudes depend on the setup (34\% at 2200 here, 49\% with refitted weights).
+  \item \textbf{Stronger players look further ahead.} A search scored by the player's own principles improves the fit at every rating, and more for stronger players (0.057 nats at 1000, 0.152 at 2200 on test). The fitted share of decisions that look three plies ahead rises from 12\% to 34\% across the bands, without the model being told to order them. The ordering is robust; the magnitudes depend on the setup (34\% at 2200 here, 49\% with refitted weights). At full width on the development subsample, depth keeps paying to depth 5, and the weight on depth 3 or more rises from 38\% to 85\% across the bands.
   \item \textbf{Lookahead beats an unnamed latent.} On the development subsample, lookahead is worth about twice what a free latent variable on the same principles finds (0.146 against 0.078 nats), and about a third of the latent's gain overlaps with it. The search also brings new information, which the latent does not, so this is not a pure contest of mechanisms.
   \item \textbf{Most of the gap to an engine is evaluation, not depth.} Leaves scored by the player's principles beat leaves scored by material by about 0.03 nats, and B reaches about two thirds of the gain of Stockfish's verdict fitted the same way; at equal nominal depth, Stockfish's evaluation is what makes the difference, though that evaluation was itself trained on deep search and its depth-1 search extends forcing lines.
   \item \textbf{Lookahead makes the bots stronger, and stronger with the band they imitate.} For bots that play their most likely move, it adds about 245 Elo on the Lichess scale, and these bots range from about 1575 to 1765; and the demo's top-3 bots from about 1440 to 1660.
@@ -26,7 +26,7 @@ The first stage fitted 34 features (10 tactical and 24 principle features) to 28
   \centering
   \caption{Outcome of the hypotheses of \cref{tab:hypotheses,tab:hypotheses-v3}. Verdicts compare the point estimate with the pre-set bar; ``narrowly'' marks those whose 90\% interval straddles the bar (for example H31 and H32, both 0.009 against a bar of 0.01).}
   \label{tab:verdicts}
-  \footnotesize
+  \scriptsize
   \begin{tabularx}{\textwidth}{@{}lXl@{}}
     \toprule
     \textbf{ID} & \textbf{Hypothesis} & \textbf{Outcome} \\
@@ -66,7 +66,9 @@ The first stage fitted 34 features (10 tactical and 24 principle features) to 28
     H32 & Depth 3 beats depth 2 by more than 0.01 & Fails narrowly (0.009) \\
     H33 & Depth 4 beats depth 3 by more than 0.005 & Not tested \\
     H34 & Higher bands weight deeper components more & Holds \\
-    H35--H37 & Full width at depths 3--6 & \textbf{Pending} \\
+    H35 & Full width beats candidates at depth 3 by more than 0.005 & Holds (0.015) \\
+    H36 & Full-width step gains keep shrinking & Fails (3 $\to$ 4 beats 2 $\to$ 3) \\
+    H37 & Deeper full-width components gain weight with rating & Holds (1600 outlier) \\
     H38 & A free latent gains 0.10--0.15 & Fails (0.078) \\
     H39 & After B, a free latent adds under 0.03 & Fails (0.051) \\
     H40 & Most of the remainder is looseness & Fails narrowly (46\%) \\
@@ -80,12 +82,11 @@ The first stage fitted 34 features (10 tactical and 24 principle features) to 28
 \section{Still Pending}
 \label{sec:pending}
 
-Two analyses were still running or queued when this report was written.
+One run was still open when this report was revised.
 \begin{itemize}
-  \item \textbf{Full width at depths 3--6} (\cref{sec:res-fullwidth}, H35--H37), on the cloud machine. TODO: fill in the results and verdicts, then delete the machine.
-  \item \textbf{Blunder rates by depth.} With the full-width searches, how much of the bots' excess blunder rate deeper principled search removes (\cref{sec:res-blunders-v3}). The blunder-type analysis suggests at most the ``material lost at ply 4 or later'' share. TODO.
+  \item \textbf{Full width at depth 6} (\cref{sec:res-fullwidth}), still on the cloud machine. Depths 3--5 are in. TODO: add depth 6 and the mixture over depths 1--6, check H36 and H37 with it, then delete the machine.
 \end{itemize}
-Neither changes the final model, its test results or its playing strength.
+It does not change the final model, its test results or its playing strength.
 
 \section{Limitations}
 \label{sec:limitations}
@@ -98,6 +99,7 @@ Neither changes the final model, its test results or its playing strength.
   \item \textbf{The search.} It was developed on 10,500 training and 7,000 validation positions of the first dataset and then refitted on the second. Its leaves resolve only captures and promotions and are scored with the same frozen weights as the root (two-stage); its pruning is within 0.01 nats of full width only at depth 2; and the final model looks at most three plies ahead. A checkmating move gets no credit from lookahead.
   \item \textbf{Blunders.} The bots' blunder rate does not fall with rating as humans' does, which makes the sampling bots too weak at high ratings and the most-likely-move bots too strong at low ones.
   \item \textbf{Ratings.} The Maia anchors span only 1533--1727, so ratings outside are extrapolated (the fixed-depth bots support the extrapolation down to about 1200). Maia's bots are assumed to play the one-node top policy move. The most-likely-move bots played 60 games each and the others 120, so intervals are about $\pm 60$. Most-likely-move games are deterministic once the opening is set, so their intervals mostly reflect the choice of the 10 openings. The bots use fixed weights, not posterior draws.
+  \item \textbf{Development subsample.} Its popularity counts come from all training-split games of the month, and its own games, from the same month, may be among them without leave-one-out (the first dataset kept no player names, so this cannot be checked). This would favour the popularity features equally in every model compared on it; the test results are not affected, since test players are excluded from the counts by construction.
   \item \textbf{Test split.} The second test split was scored twice, for a preview and for the full fit, and the careless component was dropped after the preview, against its test numbers (\cref{sec:method-final}). The first stage's lookahead and calculation experiments were evaluated on validation only.
   \item \textbf{Explanations.} They were checked for faithfulness and stability and by reading many examples, but not with a study of how players judge them.
   \item \textbf{The demo} ships popularity counts trimmed to opening lines with at least 50 games, which costs 0.018 nats on validation against the exact feature.
