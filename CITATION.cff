@@ -4,7 +4,7 @@ title: "An Interpretable, Rating-Conditioned Model of Human Chess Moves with Sha
 type: software
 authors:
   - family-names: Potgieter
-    given-names: Gerhardus Coenraad
+    given-names: Coen
 repository-code: "https://github.com/coen-potgieter/explainable-chess-pgm"
 url: "https://coen-potgieter.github.io/explainable-chess-pgm/"
 license: MIT
@@ -14,6 +14,6 @@ preferred-citation:
   title: "An Interpretable, Rating-Conditioned Model of Human Chess Moves with Shallow Lookahead"
   authors:
     - family-names: Potgieter
-      given-names: Gerhardus Coenraad
+      given-names: Coen
   year: 2026
   url: "https://github.com/coen-potgieter/explainable-chess-pgm"

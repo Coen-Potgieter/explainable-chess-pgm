@@ -126,7 +126,7 @@ If you use this work, please cite the paper:
 ```bibtex
 @misc{potgieter2026interpretable,
   title  = {An Interpretable, Rating-Conditioned Model of Human Chess Moves with Shallow Lookahead},
-  author = {Potgieter, Gerhardus Coenraad},
+  author = {Potgieter, Coen},
   year   = {2026},
   url    = {https://github.com/coen-potgieter/explainable-chess-pgm}
 }
