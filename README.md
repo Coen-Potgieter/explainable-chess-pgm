@@ -9,9 +9,7 @@ move. Everything runs in your browser.
 **[Read the paper](docs/paper/main.pdf)** (14 pages). The full write-up, with every experiment, is the
 [report](docs/report/main.pdf).
 
-<!-- Demo GIF: save it as docs/demo.gif and uncomment the line below.
-![The demo comparing what a 1200 and a 2000 would play](docs/demo.gif)
--->
+![The demo: after 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6, a 1200 plays Ng5 and a 2000 prefers d3, with the reasons](docs/demo.gif)
 
 ## The idea
 
