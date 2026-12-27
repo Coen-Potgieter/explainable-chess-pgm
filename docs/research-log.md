@@ -1461,3 +1461,29 @@ construction. Stated as a limitation. Paper draft started in `docs/paper/` (dept
   rather than changing the favourite) is **not supported in aggregate**: NLL and top-1 gains grow in
   proportion (about 0.04 nats per point of top-1 at every depth; on test 0.036). Depth 1 already gives
   about half of both final gains. Single steps differ: 3 → 4 gains 0.018 nats with no top-1 change.
+
+## 2026-12-27: depth 4 with the selection (H33), rerun
+
+Rerun of the depth-4 F7 search stopped on 25 December, after full width showed that deeper search
+keeps paying. `b_search.py --engine rust --workers 0 --isolate --chunk 50 --verify 5 --modes
+d4_rd6c_fv12` (27,577 s on the laptop, 8 threads, every chunk in a fresh process; 5 random positions
+identical when rerun alone; no crashes). `fit_b.py --suffix _rs --out _ladder4 --mixture-only --modes
+d1..d4_rd6c_fv12 --combine d1..d4_rd6c_fv12`, `report_ladder.py --tag _ladder4 --depths 1 2 3 4`,
+`topk_b.py --mixture d4_rd6c_fv12 --mixture d1..d4_rd6c_fv12 --out sel_d4`; `results/v3/search_ladder4.md`,
+`search_B_topksel_d4.md` (and `search_B_topksel_d2.md` for depth 2). Development subsample, 7,000 validation.
+
+| Selection | NLL | Gain over v3f | Step | Top-1 | Top-3 | Cost against full width |
+|:--|--:|--:|--:|--:|--:|--:|
+| Depth 2 | 2.0217 | 0.125 | 0.028 | 40.3% | 67.9% | 0.009 |
+| Depth 3 | 2.0126 | 0.134 | 0.009 [0.004, 0.015] | 40.8% | 69.2% | 0.015 [0.010, 0.019] |
+| Depth 4 | 1.9982 | 0.149 | 0.014 [0.009, 0.021] | 41.3% | 69.1% | 0.018 [0.012, 0.024] |
+| Depths 0-4 in one mixture | 1.9853 | 0.161 [0.148, 0.176] | 0.013 over depth 4 | 41.6% | 69.5% | |
+
+- **H33 holds:** depth 4 beats depth 3 by 0.014 (bar 0.005). As at full width, the step 3 → 4 is
+  larger than 2 → 3: steps ending on the player's own move gain more.
+- The selection's cost grows with depth (0.009, 0.015, 0.018). Selective depth 4 matches full-width
+  depth 3 (0.149 each).
+- Depth shares in the 0-4 mixture: no lookahead 0.51 at 1000 → 0.09 at 2200; depth 4 0.20 → 0.57
+  (1600 again an outlier, 0.52).
+- The final model stays at depth 3 (fixed before the test split was scored). Selective depths 5 and 6
+  were not run (depth 5 about 125 h locally). Paper `tab:ladder` and report `tab:ladder` updated.

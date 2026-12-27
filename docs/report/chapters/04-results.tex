@@ -591,7 +591,9 @@ With F7 at every depth, \cref{tab:ladder} shows what each further ply adds. Full
     Depth 1 (equal to full width) & 2.0499 & $+0.097$ & \\
     Depth 2 & 2.0217 & $+0.125$ & $+0.028$ \ci{0.020}{0.036} \\
     Depth 3 & 2.0126 & $+0.134$ & $+0.009$ \ci{0.004}{0.015} \\
-    Depths 0--3 in one mixture & \textbf{2.0007} & $+0.146$ \ci{0.133}{0.158} & $+0.012$ over depth 3 \\
+    Depths 0--3 in one mixture & 2.0007 & $+0.146$ \ci{0.133}{0.158} & $+0.012$ over depth 3 \\
+    Depth 4 & 1.9982 & $+0.149$ & $+0.014$ \ci{0.009}{0.021} \\
+    Depths 0--4 in one mixture & \textbf{1.9853} & $+0.161$ \ci{0.148}{0.176} & $+0.013$ over depth 4 \\
     \midrule
     Full width, depth 2 (reference) & 2.0124 & $+0.134$ & \\
     \bottomrule
@@ -602,7 +604,7 @@ Depth 3 beats depth 2 by 0.009, just under the pre-set 0.01, so \textbf{H32 fail
 
 Lookahead adds 3.5 points of top-1 accuracy (37.5\% $\to$ 41.0\%) and 4 of top-3 (65.2\% $\to$ 69.2\%); most of the NLL gain is better calibrated probabilities rather than more first-choice hits.
 
-Depth 4 was started and stopped. It needed about seven hours on the laptop, and it died at 5,100 of 17,500 positions in the rare memory fault described in \cref{ch:method}. The ladder had answered its question, and the browser demo could not afford depth 4 anyway, so it was not rerun and \textbf{H33 was not tested}.
+Depth 4 was started and stopped on 25 December: it needed about seven hours on the laptop, and it died at 5,100 of 17,500 positions in the rare memory fault described in \cref{ch:method}. It was rerun on 27 December with every chunk in a fresh process (7.7 hours; five random positions identical when recomputed alone), after the full-width results of \cref{sec:res-fullwidth} showed that deeper search keeps paying. Depth 4 beats depth 3 by 0.014 \ci{0.009}{0.021}, so \textbf{H33 holds}. The step from depth 3 to 4 is larger than the step from 2 to 3, as it is at full width: steps that end on the player's own move gain more. Depth 4 loses 0.018 \ci{0.012}{0.024} to full width at depth 4, so the selection's cost keeps growing with depth (0.009 at depth 2, 0.015 at depth 3), and selective depth 4 does about as well as full-width depth 3 (+0.149 each). Top-1 and top-3 accuracy at depth 4 are 41.3\% and 69.1\% (41.6\% and 69.5\% for the mixture over depths 0--4). The final model stays at depth 3, which was fixed before the test split was scored.
 
 \section{Full Width at Depths 3--6}
 \label{sec:res-fullwidth}

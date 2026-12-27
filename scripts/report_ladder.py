@@ -7,7 +7,7 @@ width at depths 1 and 2 for reference, and the mixture over all depths with its 
 by band (H34).
 
 Usage: python scripts/report_ladder.py --tag _ladder --sel rd6c_fv12 --depths 1 2 3 4
-Writes results/v3/search_ladder.md/.csv.
+Writes results/v3/search_ladder.md/.csv (renamed per run, e.g. search_ladder3.md, search_ladder4.md).
 """
 
 from __future__ import annotations
