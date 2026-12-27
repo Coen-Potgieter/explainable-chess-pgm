@@ -234,34 +234,37 @@ The gain from lookahead grows steadily with rating, from 0.057 through 0.073, 0.
 The depth shares are free to vary per band. The only constraint is the random-walk prior, which ties neighbouring bands together without favouring any direction. Even so, the share of decisions with no lookahead falls from 0.75 at 1000 to 0.51 at 2200, and the depth-3 share rises from 0.12 to 0.34, steadily from band to band (\cref{fig:depth}, left). This ordering holds across every setup we fitted, but the sizes of the shares do not. With the principle weights refitted, the depth-3 share at 2200 is 0.49, and on the development sample it is 0.54, because weights fitted without lookahead leave less work for the search. The shares are therefore best read as the weight the model gives to deeper search, rather than as how often players actually calculate.
 
 \paragraph{Deeper search, at full width}\label{sec:fullwidth}
-The final model searches a selection to depth 3. To measure what the selection costs, and whether searching deeper keeps helping, the same tree was searched at full width on the development sample on a 32-core cloud machine, by exact alpha-beta below the first layer of replies (bit-identical to plain minimax). \Cref{tab:ladder} compares the two. \pending{Depth 6 is still running.} The selection costs more as depth grows (0.009 nats at depth 2, 0.015 \ci{0.010}{0.019} at depth 3), and searching deeper keeps helping up to depth 5, although the gains do not shrink steadily. Steps that end on the player's own move (depths 2 and 4) gain more than those that end on the opponent's reply. The mixture over full-width depths 1--5 gains 0.181 nats, against 0.218 for Stockfish's depth-10 evaluation fitted the same way, so the deeper search closes about half of the gap that the selection leaves to Stockfish. The same ordering by rating appears here as well. The share with no lookahead falls from 0.50 at 1000 to 0.09 at 2200 and the share at depth 3 or more rises from 0.38 to 0.85, with the 1600 band an outlier in both ladders. The final model keeps the depth-3 selection, since it is cheap enough to run in a browser.
-
-Deeper search improves top-1 accuracy as well as NLL, and the two improve together. At full width, top-1 accuracy rises from 37.5\% without lookahead to 39.7\% at depth 1, 41.1\% at depth 3, 41.6\% at depth 5 and 41.8\% for the mixture over depths 1--5. Each point of top-1 accuracy comes with about 0.04 nats of NLL at every depth (0.036 on the test split), and depth 1 already gives about half of both final gains. Lookahead therefore does not only redistribute probability among the moves the principles already favour; it often changes which move is the most likely. The blunder results below point the same way, since the blunder rate of a bot playing the most likely move falls from 10.0\% without lookahead to 5.1\% with the mixture over full-width depths 1--5.
+The final model searches a selection to depth 3. To measure what the selection costs, and whether searching deeper keeps helping, the same tree was also searched at full width on the development sample, by exact alpha-beta below the first layer of replies (plain minimax). \Cref{tab:ladder} compares the two. \pending{Depth 6 is still running.} The selection costs more as depth grows (0.009 nats at depth 2 and 0.015 \ci{0.010}{0.019} at depth 3). Searching deeper keeps helping up to depth 5, although the gains do not shrink steadily: steps that end on the player's own move (depths 2 and 4) gain more than those that end on the opponent's reply. Top-1 and top-3 accuracy rise with depth along with NLL. As a reference, Stockfish's depth-10 evaluation, fitted as the same kind of mixture, gains 0.218 nats. The mixture over full-width depths 1--5 gains 0.181, so it closes about half of the gap between the selection (0.146) and Stockfish. The same ordering by rating appears at full width. The share with no lookahead falls from 0.50 at 1000 to 0.09 at 2200, and the share at depth 3 or more rises from 0.38 to 0.85, with the 1600 band an outlier in both ladders. The final model keeps the depth-3 selection because its search could be run on the whole training split and scored on the test split, whereas full-width search to these depths was affordable only on the development sample.
 
 \begin{table}[t]
   \centering
-  \caption{Depth ladder on the development sample (7,000 validation positions): each depth mixed with depth 0, as \cref{eq:mixture}. Gain over the principles alone (2.147); step = gain over the previous depth, 90\% intervals.}
+  \caption{Depth ladder on the development sample (7,000 validation positions): each depth mixed with depth 0, as \cref{eq:mixture}. Gain in NLL over the principles alone (2.147 nats); step = gain over the previous depth, with 90\% intervals; top-1 and top-3 accuracy in percent. With the selection, depth 1 is identical to full width. Stockfish's depth-10 evaluation, fitted as the same mixture, is a reference.}
   \label{tab:ladder}
   \small
-  \begin{tabular}{@{}lcccc@{}}
+  \begin{tabular}{@{}lccccccc@{}}
     \toprule
-    & \multicolumn{2}{c}{\textbf{Selection (final model)}} & \multicolumn{2}{c}{\textbf{Full width}} \\
-    \cmidrule(lr){2-3}\cmidrule(l){4-5}
-    \textbf{Depth} & \textbf{Gain} & \textbf{Step} & \textbf{Gain} & \textbf{Step} \\
+    & \multicolumn{3}{c}{\textbf{Selection (final model)}} & \multicolumn{4}{c}{\textbf{Full width}} \\
+    \cmidrule(lr){2-4}\cmidrule(l){5-8}
+    \textbf{Depth} & \textbf{Gain} & \textbf{Top-1} & \textbf{Top-3} & \textbf{Gain} & \textbf{Step} & \textbf{Top-1} & \textbf{Top-3} \\
     \midrule
-    1 & 0.097 & & 0.097 & \\
-    2 & 0.125 & 0.028 \ci{0.020}{0.036} & 0.134 & 0.038 \ci{0.030}{0.045} \\
-    3 & 0.134 & 0.009 \ci{0.004}{0.015} & 0.149 & 0.015 \ci{0.008}{0.021} \\
-    4 & & & 0.167 & 0.018 \ci{0.012}{0.024} \\
-    5 & & & 0.176 & 0.010 \ci{0.005}{0.015} \\
-    6 & & & \pending{} & \pending{} \\
-    All depths in one mixture & 0.146 & & 0.181 & \\
+    0 (principles alone) & & 37.5 & 65.2 & & & 37.5 & 65.2 \\
+    1 & 0.097 & 39.7 & 67.4 & 0.097 & & 39.7 & 67.4 \\
+    2 & 0.125 & 40.3 & 67.9 & 0.134 & 0.038 \ci{0.030}{0.045} & 40.3 & 68.2 \\
+    3 & 0.134 & 40.8 & 69.2 & 0.149 & 0.015 \ci{0.008}{0.021} & 41.1 & 69.2 \\
+    4 & & & & 0.167 & 0.018 \ci{0.012}{0.024} & 41.0 & 69.4 \\
+    5 & & & & 0.176 & 0.010 \ci{0.005}{0.015} & 41.6 & 70.2 \\
+    6 & & & & \pending{} & \pending{} & \pending{} & \pending{} \\
+    All depths, one mixture & 0.146 & 41.0 & 69.2 & 0.181 & & 41.8 & 70.3 \\
+    \midrule
+    Stockfish, depth 10 & & & & 0.218 & & 43.6 & 71.3 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 \subsection{What changes with rating}
-Moves are about equally predictable at every rating, with the principles-only NLL varying by less than 0.06 nats across bands. What changes with rating is how the principles are weighted (\cref{fig:weights}). The weight on material rises steadily with rating in every cell (opening 3.7 $\to$ 5.3 per standard deviation), and so does the weight on not leaving material to capture (2.8 $\to$ 4.3). Stronger players follow their own band's opening choices more closely (1.72 $\to$ 2.64). One weight goes against intuition. Among moves that are equally popular at one's own rating, a move that 2200+ players favour more is slightly \emph{less} likely to be played, at every band, which suggests that players follow what their peers play rather than what masters play.
+Moves are about equally predictable at every rating, with the principles-only NLL varying by less than 0.06 nats across bands. What changes with rating is how the principles are weighted (\cref{fig:weights}). The weight on material rises steadily with rating in every cell (opening 3.7 $\to$ 5.3 per standard deviation), and so does the weight on not leaving material to capture (2.8 $\to$ 4.3). In the opening, stronger players also stick more closely to the moves most often played at their own rating (1.72 $\to$ 2.64). This is not a pull towards what masters play. Among moves that are equally popular at one's own rating, a move that 2200+ players favour more is slightly \emph{less} likely to be played, at every band ($-0.04$ to $-0.26$), so players follow their peers rather than masters.
+
+The weights also change sensibly with the phase of the game. King pawn cover has a positive weight in openings and middlegames and a negative one in every endgame cell, where the king should become active, and centre control loses its value in rook and minor-piece endgames. In the opening, stronger players give more weight to centre control (0.14 $\to$ 0.33) and less to their own threats (0.30 $\to$ 0.21) and to pressure on the enemy king ($-0.07 \to -0.34$), that is, they avoid premature attacks.
 
 \begin{figure}[t]
   \centering
@@ -271,12 +274,11 @@ Moves are about equally predictable at every rating, with the principles-only NL
 \end{figure}
 
 \subsection{Design checks}
-Four comparisons on the development sample, where Stockfish scores are available for every move, check whether the search does what it is meant to do.
+Three further comparisons on the development sample, where Stockfish scores are available for every move, help interpret the gain from the search.
 \begin{itemize}
   \item \textbf{Mixture control.} Part of the gain could come from the extra flexibility of a mixture rather than from lookahead. A mixture of the principles with flattened copies of themselves gains 0.022--0.026 nats, and the search at depth 1 beats it by 0.075 \ci{0.064}{0.086}.
   \item \textbf{Material-only leaves.} A search that scores its leaves by material alone, fitted the same way, gains 0.032 \ci{0.020}{0.043} nats less at depth 1 and 0.027 less at depth 2.
-  \item \textbf{Stockfish.} Stockfish's depth-10 evaluation, fitted as the same kind of mixture, gains 0.218 nats, and our search with the selection gains 0.146, about two thirds of that. Stockfish at depth 1 already gives 80\% of its depth-10 gain, so most of the difference lies in how positions are evaluated rather than in how deep the search goes.
-  \item \textbf{Unnamed latent.} A free latent mixture over the same principles ($K = 8$ classes) gains 0.078, the search gains 0.146, and the two together gain 0.197. The comparison is not entirely fair, since the search adds information (the values of positions ahead) while the latent only reweights the existing features.
+  \item \textbf{Stockfish.} Our search with the selection gains about two thirds of what Stockfish's depth-10 evaluation gains (0.146 against 0.218 nats). Stockfish at depth 1 already gives 80\% of its depth-10 gain, so most of the difference lies in how positions are evaluated rather than in how deep the search goes.
 \end{itemize}
 
 \subsection{Playing strength}
