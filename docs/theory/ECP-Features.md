@@ -48,7 +48,7 @@ See [[ECP-Notation]]. The features feed the model in [[ECP-ConditionalLogit]].
 
 ## Principles (24)
 
-- **Development and king safety**: `develops` (knight or bishop off its home square), `castles`, `forfeits_castling`, `king_shield` (pawns in front of the king), `king_exposure` (enemy attacks on our king zone), `king_pressure` (our attacks on theirs), `early_queen` (any queen move in the first 10 moves, regardless of where it goes)
+- **Development and king safety**: `develops` (knight or bishop off its home square), `castles`, `forfeits_castling`, `king_shield` (pawns in front of the king), `king_exposure` (enemy attacks on our king zone), `king_pressure` (our attacks on theirs), `early_queen` (any queen move in the first 10 moves, regardless of where it goes — captures the maxim of "Don't bring out the queen early where it can be chased around by minor pieces")
 - **Centre and activity**: `center_control` (attacks on d4, e4, d5, e5), `center_pawn`, `mobility` (our legal moves next turn), `opp_mobility`, `rook_open_file`, `king_activity`
 - **Pawn structure**: `passed_push`, `creates_isolated`, `creates_doubled`
 - **Strategy**: `simplify_when_ahead` (trading pieces when ahead in material)
