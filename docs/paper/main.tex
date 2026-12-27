@@ -298,7 +298,7 @@ The model does not avoid bad moves the way strong humans do. On the development 
 \section{Explanations}
 \label{sec:explanations}
 
-Because of the exact split, an explanation is read directly from the model. \Cref{fig:example} shows the Two Knights Defence, with White to move. The model gives a 1200 player 36\% for Ng5 and 22\% for d3, and a 2000 player 20\% and 49\%. It attributes the difference almost entirely to principles (a factor of about 3.8 towards d3) rather than to lookahead (about 1.1). The largest terms are that the 2000 band is less drawn to moving a knight, gives more weight to d3 being the more common choice at its own rating in this line, and values the centre control that d3 keeps. The demo shows such a breakdown for any position, band and pair of moves.
+Because of the exact split, an explanation is read directly from the model. \Cref{fig:example} shows the Two Knights Defence, with White to move. The model gives a 1200 player 36\% for Ng5 (blue arrow) and 22\% for d3 (red arrow), and a 2000 player 20\% and 49\%. It attributes the difference almost entirely to principles (a factor of about 3.8 towards d3) rather than to lookahead (about 1.1). The largest terms are that the 2000 band is less drawn to moving a knight, gives more weight to d3 being the more common choice at its own rating in this line, and values the centre control that d3 keeps. The demo shows such a breakdown for any position, band and pair of moves.
 
 \begin{figure}[t]
   \centering
@@ -336,7 +336,8 @@ This work built a linear model over named chess principles, pooled across rating
   \caption{The 44 features. Position features are computed on the position after the move, own side minus opponent unless stated. Twenty of them, all but \feat{s_swing}, \feat{s_threat} and \feat{s_mate_threat}, also score the leaves of the search ($\tilde{\bm\phi}$).}
   \label{tab:features}
   \footnotesize
-  \begin{tabularx}{\textwidth}{@{}p{52mm}X@{}}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{52mm}X@{}}
     \toprule
     \textbf{Feature} & \textbf{Definition} \\
     \midrule

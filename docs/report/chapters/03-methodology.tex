@@ -165,7 +165,8 @@ The second stage changed the features in three ways. They were rewritten in the 
   \caption[The v3f feature set.]{The v3f feature set (44 features). Position features are computed on the position after the move, own side minus opponent unless stated. Twenty of them, all but \feat{s_swing}, \feat{s_threat} and \feat{s_mate_threat}, also score the leaves of the search ($\tilde{\boldsymbol\phi}$).}
   \label{tab:v3f}
   \footnotesize
-  \begin{tabularx}{\textwidth}{@{}p{52mm}X@{}}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{52mm}X@{}}
     \toprule
     \textbf{Feature} & \textbf{Definition} \\
     \midrule
