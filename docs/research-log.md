@@ -1441,3 +1441,23 @@ Maia-1's distance). Leakage check on the development subsample: cannot be verifi
 dataset kept no player names); its games may be in the popularity counts without leave-one-out.
 Affects only development-subsample comparisons, equally for all models; the test split is clean by
 construction. Stated as a limitation. Paper draft started in `docs/paper/` (depth 6 marked pending).
+
+## 2026-12-27: top-1 by full-width depth (does lookahead redistribute or change the favourite?)
+
+`scripts/topk_b.py --suffix _rs --out _fullwidth --mixture d1full ... --mixture d1full d2full d3ab d4ab d5ab`;
+`results/v3/search_B_topk_fullwidth.md`. Development subsample, 7,000 validation.
+
+| Full width | NLL gain over v3f | Top-1 | Top-1 gain (points) |
+|:--|--:|--:|--:|
+| v3f | | 37.5% | |
+| Depth 1 | 0.097 | 39.7% | 2.2 |
+| Depth 2 | 0.134 | 40.3% | 2.8 |
+| Depth 3 | 0.149 | 41.1% | 3.5 |
+| Depth 4 | 0.167 | 41.0% | 3.5 |
+| Depth 5 | 0.176 | 41.6% | 4.1 |
+| Depths 1-5 | 0.181 | 41.8% | 4.3 |
+
+- The user's hypothesis (NLL improves faster than top-1, so lookahead mostly redistributes probability
+  rather than changing the favourite) is **not supported in aggregate**: NLL and top-1 gains grow in
+  proportion (about 0.04 nats per point of top-1 at every depth; on test 0.036). Depth 1 already gives
+  about half of both final gains. Single steps differ: 3 → 4 gains 0.018 nats with no top-1 change.

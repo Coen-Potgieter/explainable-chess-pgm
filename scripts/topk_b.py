@@ -49,6 +49,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--suffix", default="_rs")
     ap.add_argument("--mixture", nargs="+", action="append", required=True)
+    ap.add_argument("--out", default="", help="name tag for the output files")
     a = ap.parse_args()
     fit_b.SUFFIX = a.suffix
     ids = set(pd.read_parquet("data/processed/engine/evals.parquet", columns=["pos_id"]).pos_id)
@@ -72,11 +73,11 @@ def main() -> None:
                      "top3": m.top3.mean(), "iterations": nit})
         print(rows[-1], flush=True)
     df = pd.DataFrame(rows)
-    df.to_csv(OUT / "search_B_topk.csv", index=False)
+    df.to_csv(OUT / f"search_B_topk{a.out}.csv", index=False)
     md = ["# Variant B mixtures: NLL, top-1 and top-3 (M10 subsample, validation 7,000 positions)\n",
           "`scripts/topk_b.py`: refit as fit_b.py; every legal move scored with the full mixture probability. "
           "Ties share credit.\n", df.round(4).to_markdown(index=False), ""]
-    (OUT / "search_B_topk.md").write_text("\n".join(md) + "\n")
+    (OUT / f"search_B_topk{a.out}.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
 
 
