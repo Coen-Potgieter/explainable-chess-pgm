@@ -1487,3 +1487,25 @@ d1..d4_rd6c_fv12 --combine d1..d4_rd6c_fv12`, `report_ladder.py --tag _ladder4 -
   (1600 again an outlier, 0.52).
 - The final model stays at depth 3 (fixed before the test split was scored). Selective depths 5 and 6
   were not run (depth 5 about 125 h locally). Paper `tab:ladder` and report `tab:ladder` updated.
+
+## 2026-12-28: second review of the paper, fixes
+
+A fresh agent reviewed the paper as a TMLR reviewer (`docs/paper-review.md`, 43 findings; response at the
+end). Headline numbers all matched. Fixed in the paper, and the factual errors also in the report:
+- The depth shares have no random-walk prior: `fit_latent.py` and `fit_b.py` fit shares, temperature and
+  scale per band by maximum likelihood (L2 only on the weights). The paper and the report said otherwise.
+  The ordering by rating therefore emerges with nothing linking the bands.
+- The depth shares are now described as mixture weights, with the caveat that any component pointing to
+  better moves gains weight with rating (the Stockfish component: 0.57 → 0.72 at depth 1, 0.51 → 0.82 at
+  depth 10). Among the lookahead components alone, the depth-3 share rises 0.49 → 0.69.
+- The development-sample setup (per-band ML weights refitted with the search, baseline 2.147) is described;
+  its gains compare with the test gain over the per-band model (0.135), not 0.101.
+- "Moves are equally predictable at every rating" restricted to the principles alone.
+- Opening popularity weight 1.71 → 2.62 (official fit; the old 1.72 → 2.64 came from v3r).
+- New `scripts/paper_numbers.py` → `results/v3/paper_numbers.md`: uniform baseline (3.271, 5.4%), test
+  intervals resampling games and players (identical to three decimals), selected weights, depth-3 share
+  among lookahead, selection cost by depth (depth 4: 0.018 [0.012, 0.024], checked: not a copy), the Two
+  Knights example (35.5/21.6%, 19.9/48.7%, factors 3.81 and 1.06), Stockfish d10 top-1/top-3 (43.6/71.3).
+- Figures regenerated: "principles alone", plies, feature names, intervals on the gain by band.
+- Not done: refitting with β and T shared across bands (CL1b); evaluating the explanations (CL3, stated
+  as a limitation).
