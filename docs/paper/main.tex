@@ -190,7 +190,7 @@ For two moves at one band, $\log P(a) - \log P(a') = [U(a) - U(a')] + R(a,a')$. 
 
 \paragraph{References} Maia-1 is scored with the network nearest each band's centre (capped at 1900), run in Lc0~\cite{lc0} with the game history, one node and policy temperature 1; Maia-2 with its rapid model and raw policy. Neither was tuned. Maia-1 was trained on Lichess games up to 2019, Maia-2 on games from 2018 to 2023, and our test games are from 2026.
 
-\paragraph{Playing strength} Bots play the model's most likely move, sample from it, or sample among its top three. They are rated by a Bradley--Terry fit against Maia-1's networks at 1100, 1500 and 1900 playing their top policy move, anchored at the Lichess rapid ratings of the corresponding Lichess bots (1533, 1617, 1727), from ten fixed openings with both colours; three fixed-depth open-source Lichess bots~\cite{morlock} check the extrapolation below the anchors. (all within about 100 points).
+\paragraph{Playing strength} Bots play the model's most likely move, sample from it, or sample among its top three. They are rated by a Bradley--Terry fit against Maia-1's networks at 1100, 1500 and 1900 playing their top policy move, anchored at the Lichess rapid ratings of the corresponding Lichess bots (1533, 1617, 1727), from ten fixed openings with both colours; three fixed-depth open-source Lichess bots~\cite{morlock} check the extrapolation below the anchors (all three within about 100 points of their Lichess ratings).
 
 \section{Results}
 \label{sec:results}
