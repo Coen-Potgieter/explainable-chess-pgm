@@ -314,12 +314,11 @@ Because of the exact split, an explanation is read directly from the model. \Cre
 
 \begin{itemize}
   \item \textbf{Accuracy.} The model trails both Maia networks by 0.42--0.46 nats, so as a predictor of moves it is clearly weaker. Its purpose is the explanations.
-  \item \textbf{Explanations.} The split into principles and lookahead is exact, but we have not tested whether the explanations are stable across refits, whether they identify what actually drives a prediction, or whether they help players. The example in \cref{sec:explanations} was chosen by hand. Such checks, and a study with players, are left for future work.
   \item \textbf{Depth weights.} Deeper search has more weight at higher ratings in every setup, but the size of the weights depends on how the principle weights were fitted. The weights also trade off against the softmin temperature and the scale $\beta_b$, and part of their rise may come from better moves at higher ratings rather than from deeper calculation (\cref{sec:lookahead}).
   \item \textbf{Development sample.} The search was developed on an earlier sample split by game, not by player. Its popularity counts may include some of its own games, which would favour the popularity features equally for every compared model; the test results are not affected, since test players are excluded from the counts by construction.
   \item \textbf{Inference.} The weights come from one run of mean-field variational inference, which understates posterior uncertainty. On a reduced problem from an earlier version of the model, its posterior standard deviations were 0.82 times those of NUTS at the median and 0.46 times in the worst decile.
   \item \textbf{Ratings.} The Maia anchors span only 1533--1727, so ratings outside are extrapolated, and most-likely-move games are deterministic once the opening is set, so their intervals mostly reflect the choice of ten openings.
-  \item \textbf{Features.} The features are heuristics, and a few weights are counter-intuitive and probably stand in for something else. These weights also show up in the explanations.
+  \item \textbf{Features.} The features are heuristics, and a few weights are counter-intuitive and probably stand in for something else. These weights also show up in the explanations, and whether the explanations help players has not been tested.
 \end{itemize}
 
 The blunder results suggest the most promising extensions. A consideration set~\cite{manski1977} would keep obviously bad moves out of the softmax altogether, and a search that goes deeper in forcing lines, with the number of replies considered fitted per rating, would be closer to how players calculate.
